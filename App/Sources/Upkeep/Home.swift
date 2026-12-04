@@ -1,0 +1,279 @@
+import SwiftUI
+import AppKit
+import UpkeepCore
+
+// 主窗口第十一轮（2026-12-04 22:0x，作者 选 G4「悬浮标签」）：
+// 起因：「这个侧边栏能放到上面吗？放在旁边还是太奇怪了，不够显眼……这个看起来非常不协调」。
+// 去掉侧栏，四个入口做成浮在内容上方的一条胶囊（参照 macOS 26 / iPadOS 18 悬浮标签栏），数字只挂在「有新版本」。
+// 需要确认、没装上、退出后更新都并进「有新版本」一页；已忽略放进设置的「更新规则」；整个窗口只用常新绿。
+
+// 标签三个：严选、我的 App、更新（⌘1–⌘3），打开先进严选（12-04 23:2x 作者「加了严选，用户就应该把它当做一个分发通道」，第十四轮方向 A）。
+// 记录是安全网，不占标签：最近 3 天的在「更新」页底部，全部的在右上角时钟按钮和 ⌘Y（12-04 23:1x 作者「记录就应该藏起来」）。
+enum HomePage: Hashable, CaseIterable { case discover, home, updates, history }
+let tabPages: [HomePage] = [.discover, .home, .updates]
+
+struct HomeView: View {
+    @EnvironmentObject var model: Model
+    @State var page: HomePage
+    @State var selected: String?
+    @State private var query = ""
+    /// 大版本确认、换签名确认共用一个弹框：同一个视图挂两个 .alert 时只有后挂的那个会弹（12-04 作者「这几个更新点不动」）
+    @State private var asking: Asking?
+    enum Asking: Identifiable {
+        case major(Update), team(Update)
+        var id: String { switch self { case .major(let u): return "m" + u.result.id; case .team(let u): return "t" + u.result.id } }
+    }
+    @Environment(\.openSettings) private var openSettings
+
+    init(page: HomePage = .discover, selected: String? = nil) {
+        _page = State(initialValue: page)
+        _selected = State(initialValue: selected)
+    }
+
+    var body: some View {
+        detail
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                FloatingTabs(page: $page).padding(.top, 10).padding(.bottom, 6)
+            }
+            .background(UP.panel)
+            .tint(UP.accent)
+            .frame(minWidth: 960, minHeight: 560)
+            .toolbarBackground(.hidden, for: .windowToolbar)   // 标题栏和内容同一个底，标签浮在上面
+            .searchable(text: $query, placement: .toolbar, prompt: Text(L10n.t("搜索 App", "Search Apps")))
+            .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button { page = page == .history ? .home : .history } label: {
+                        Image(systemName: "clock.arrow.circlepath").foregroundStyle(page == .history ? UP.accent : Color.primary)
+                    }
+                    .help(L10n.t("记录（⌘Y）", "History (⌘Y)"))
+                    .accessibilityLabel(L10n.t("记录", "History"))
+                    Button { Task { await model.check() } } label: {
+                        if model.checking { ProgressView().controlSize(.small) } else { Image(systemName: "arrow.clockwise") }
+                    }
+                    .help(L10n.t("重新检查（⌘R）", "Check Again (⌘R)"))
+                    .disabled(model.checking || model.installingAll)
+                    // 设置从侧栏底部搬到右上角（12-04 作者「设置页面太不明显了」：放在工具栏最右，和系统 App 一样）
+                    Button { model.settingsTab = .general; openSettings(); model.ui(.open_settings) } label: { Image(systemName: "gearshape") }
+                        .help(L10n.t("设置（⌘,）", "Settings (⌘,)"))
+                }
+            }
+            .task { if model.results.isEmpty { await model.check() } }
+            .onChange(of: page) { _, p in
+                switch p {
+                case .history: model.ui(.tab_history)
+                case .home: model.ui(.open_all_apps)
+                case .discover: model.ui(.tab_picks)
+                case .updates: model.ui(.tab_updates)
+                }
+            }
+            .background {
+                // ⌘1–⌘3 切换三个标签，⌘Y 打开记录（和 Safari 的历史记录同一个键）
+                ForEach(Array(tabPages.enumerated()), id: \.offset) { i, p in
+                    Button("") { page = p }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command).hidden()
+                }
+                Button("") { page = .history }.keyboardShortcut("y", modifiers: .command).hidden()
+            }
+            .overlay(alignment: .bottom) {
+                if let n = model.notice {
+                    HStack(spacing: 10) {
+                        Text(n).font(UP.small)
+                        if n.contains("「更新」页") || n.contains("in Updates") {
+                            Button(L10n.t("去看看", "Show")) { model.notice = nil; page = .updates }.controlSize(.small)
+                        }
+                        Button(L10n.t("好", "OK")) { model.notice = nil }.controlSize(.small)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(.regularMaterial, in: Capsule())
+                    .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
+                    .padding(.bottom, 16)
+                }
+            }
+            .sheet(item: $model.uninstallPlan) { UninstallSheet(plan: $0).environmentObject(model) }
+            .alert(item: $asking) { a in
+                switch a {
+                case .major(let u): return Alert(title: Text(L10n.t("更新 \(u.result.app.name) 到 \(u.info.version)？", "Update \(u.result.app.name) to \(u.info.version)?")),
+                             message: Text(u.verdict.fact + L10n.t("\n旧版本和数据保留 3 天，可以还原。", "\nThe old version and data are kept for 3 days.")),
+                             primaryButton: .default(Text(L10n.t("更新", "Update"))) { model.ui(.confirm_major); Task { await model.install(u) } },
+                             secondaryButton: .cancel(Text(L10n.t("取消", "Cancel"))))
+                case .team(let u): return Alert(title: Text(L10n.t("仍然更新 \(u.result.app.name)？", "Update \(u.result.app.name) anyway?")),
+                             message: Text(failReason(u) + L10n.t("\n开发者换了签名账号时会这样，安装包被人替换时也会这样。新版本仍要通过 Apple 公证才会安装；旧版本保留 3 天，可以还原。", "\nThis happens when a developer changes accounts, or when a package was replaced. The new version must still pass Apple notarization; the old one is kept 3 days.")),
+                             primaryButton: .destructive(Text(L10n.t("仍然更新", "Update Anyway"))) { model.ui(.allow_team_change); Task { await model.install(u, allowTeamChange: true) } },
+                             secondaryButton: .cancel(Text(L10n.t("取消", "Cancel"))))
+                }
+            }
+    }
+
+    func failReason(_ u: Update) -> String {
+        if case .failed(let m) = model.rowStates[u.result.id] { return m }
+        return ""
+    }
+
+    @ViewBuilder var detail: some View {
+        switch page {
+        case .home: library
+        case .updates: TimelineView(query: query, go: { page = $0 }, ask: { asking = .major($0) }, allow: { asking = .team($0) })
+        case .history: HistoryPage()
+        case .discover: DiscoverView()
+        }
+    }
+
+    /// 图标墙占满整个宽度；某个 App 的详情点开才出现（浮窗），不再常驻右栏（12-04 作者「这个侧边栏感觉很奇怪」）
+    var library: some View {
+        LibraryView(scope: .all, selection: $selected, query: query, ask: { asking = .major($0) }, allow: { asking = .team($0) })
+    }
+}
+
+// MARK: - 悬浮标签：一条毛玻璃胶囊，选中的是实心绿；数字只挂在「有新版本」
+
+struct FloatingTabs: View {
+    @EnvironmentObject var model: Model
+    @Binding var page: HomePage
+    @Namespace private var ns
+
+    /// 要你动手的都算：能直接装的、要确认的、没装上的、等退出的
+    var pending: Int { model.safeUpdates.count + model.toConfirm.count + model.failedInstalls.count + model.waitingForQuit.count }
+
+    // 12-05 00:0x 作者「设计感有点 AI 的感觉」：原来是浮在页面上的胶囊、绿色实心选中块、每个标签带图标和角标，
+    // 像网页模板。改成 Mac 分段控件的样子：灰底槽、选中段是白色浅投影、只有字，数字跟在字后面用强调色。
+    var body: some View {
+        HStack(spacing: 0) {
+            tab(.discover, L10n.t("严选", "Picks"))
+            tab(.home, L10n.t("我的 App", "My Apps"))
+            tab(.updates, L10n.t("更新", "Updates"), count: pending)
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.065)))
+    }
+
+    func tab(_ p: HomePage, _ title: String, count: Int = 0) -> some View {
+        let on = page == p
+        return Button { withAnimation(.snappy(duration: 0.2)) { page = p } } label: {
+            HStack(spacing: 5) {
+                Text(title).font(.system(size: 13, weight: on ? .semibold : .regular))
+                if count > 0 {
+                    Text("\(count)").font(.system(size: 12, weight: .semibold)).monospacedDigit().foregroundStyle(UP.accent)
+                }
+            }
+            .foregroundStyle(on ? Color.primary : Color.primary.opacity(0.7))
+            .padding(.horizontal, 18).frame(minWidth: 92).frame(height: 26)
+            .background {
+                if on {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(TabFill())
+                        .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
+                        .matchedGeometryEffect(id: "sel", in: ns)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// 分段控件选中段：浅色是白，深色是浅一档的灰
+private struct TabFill: ShapeStyle {
+    func resolve(in env: EnvironmentValues) -> Color { env.colorScheme == .dark ? Color.white.opacity(0.16) : Color.white }
+}
+
+/// 链接按钮统一用常新绿（系统 .link 样式固定是蓝色，和窗口里其他绿色打架）
+struct UPLink: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(UP.accent)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(Rectangle())
+            .onHover { h in if h { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+    }
+}
+
+// MARK: - 页面外框：大标题 + 右上动作 + 一行灰字，下面是一行行内容
+
+struct PageFrame<Action: View, C: View>: View {
+    let title: String
+    var subtitle: String? = nil
+    @ViewBuilder var action: Action
+    @ViewBuilder var content: C
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).font(UP.pageTitle)
+                    Spacer(minLength: 16)
+                    action
+                }
+                if let s = subtitle {
+                    Text(s).font(UP.small).foregroundStyle(.secondary).padding(.top, 4)
+                }
+                VStack(alignment: .leading, spacing: 0) { content }.padding(.top, 18)
+            }
+            .padding(.horizontal, 36).padding(.top, 26).padding(.bottom, 32)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+extension PageFrame where Action == EmptyView {
+    init(title: String, subtitle: String? = nil, @ViewBuilder content: () -> C) {
+        self.init(title: title, subtitle: subtitle, action: { EmptyView() }, content: content)
+    }
+}
+
+/// App Store 式的一行：大图标、名称、一行灰字，右侧胶囊按钮
+struct AppLine<Trailing: View>: View {
+    let path: String
+    let name: String
+    let detail: String
+    var note: String? = nil
+    var first = false
+    @ViewBuilder var trailing: Trailing
+    var body: some View {
+        VStack(spacing: 0) {
+            if !first { Divider().overlay(UP.hairline).padding(.leading, 60) }
+            HStack(spacing: 14) {
+                AppIcon(path: path, size: 44)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(name).font(UP.rowTitle).lineLimit(1)
+                    Text(detail).font(UP.small).foregroundStyle(.secondary).lineLimit(1)
+                    if let n = note { Text(n).font(UP.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                }
+                Spacer(minLength: 16)
+                trailing
+            }
+            .padding(.vertical, 11)
+        }
+    }
+}
+
+/// App Store 式胶囊按钮：浅灰底 + 强调色字；prominent 是实心强调色底 + 白字（每页最多一个）
+struct PillButton: View {
+    let title: String
+    var prominent = false
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) { Text(title) }.buttonStyle(PillStyle(prominent: prominent))
+    }
+}
+
+struct PillStyle: ButtonStyle {
+    var prominent = false
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: prominent ? 14 : 13, weight: .semibold))
+            .foregroundStyle(prominent ? Color.white : UP.accent)
+            .padding(.horizontal, prominent ? 18 : 14).frame(minWidth: 64, minHeight: prominent ? 32 : 26)
+            .background(Capsule().fill(prominent ? AnyShapeStyle(UP.accent) : AnyShapeStyle(Color.primary.opacity(0.07))))
+            .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+            .contentShape(Capsule())
+    }
+}
+
+struct MoreMenu<Items: View>: View {
+    @ViewBuilder var items: Items
+    var body: some View {
+        Menu { items } label: { Image(systemName: "ellipsis").frame(width: 24, height: 24).contentShape(Rectangle()) }
+            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().foregroundStyle(.secondary)
+    }
+}

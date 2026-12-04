@@ -1,0 +1,70 @@
+# 常新 Freshen
+
+[English](README.en.md)
+
+常新是一个 Mac 应用更新管家：扫描「应用程序」里装的 App，查出哪些有新版本，一键装好；装错了可以还原到上一版。除了图形界面，还带一个命令行工具 `upk`，也能当 MCP 服务给 AI 助手用。
+
+## 它做什么
+
+- 读取每个 App 的名称、版本和开发者签名，在本机比较新旧。
+- 查新版本时，直接问各 App 自己的更新地址（Sparkle、Electron）、Homebrew 公开目录、GitHub 和 App Store；每次请求只带要查的那个 App 的标识，不带你的 App 列表。
+- 安装前核对下载校验值和开发者签名；换了签名的更新会先问你。
+- 每次安装都留记录和旧版本、数据备份，可以还原。
+- 卸载：App 连同它的设置和缓存一起移进备份，3 天内可以撤销。
+- 「严选」页：一份人工核过的 App 目录，在常新里直接获取。
+
+## 构建
+
+需要 macOS 14 或更新、Xcode 或 Command Line Tools（Swift 5.9 以上）。没有第三方依赖，不用联网拉包。
+
+```
+git clone https://github.com/depthsky2016/freshen.git
+cd freshen
+./build.sh
+open dist/Freshen.app
+```
+
+`./build.sh` 会编译、组装 `dist/Freshen.app`，用 ad-hoc 签名，并用 `codesign --verify` 校验。Bundle ID 是 `dev.local.freshen`。因为没有 Apple 开发者签名，第一次打开可能被系统拦住：右键 → 打开，或运行 `xattr -dr com.apple.quarantine dist/Freshen.app`。
+
+跑测试：
+
+```
+cd App && swift test
+```
+
+## 命令行 upk
+
+构建后在 `dist/Freshen.app/Contents/Resources/upk`。
+
+```
+upk status [--json]                       列出有更新的 App 及结论（可直接装 / 大版本 / 新发布）
+upk update --safe | <App>… [--confirmed]  安装；--safe 只装修复版和小版本
+upk rollback <App|记录 id>                还原到上一版本
+upk log [--json] [--limit N]              安装记录
+upk ignore <App> [--version|--major|--app]  忽略：跳过这个版本 / 停在当前大版本 / 不更新
+upk unignore <App>                        取消忽略
+upk ignored [--json]                      忽略列表
+upk probe [<App>…] [--json]               试装（下载、核对、解包、验签，不替换）
+upk mcp                                   以 MCP（stdio）方式给 AI 用
+upk guide                                 给 AI 读的说明
+```
+
+## 隐私
+
+- 这份源码构建出来的版本**不发送任何统计**：统计地址和 key 只会从 Info.plist 读，`./build.sh` 默认不写，设置里的「匿名使用统计」开关因此不显示，而是写明「这个版本没有配置统计地址」。
+- 联网的只有：查更新（见上）、打开「严选」时从 `freshen.gatheon.com/picks/` 取目录（一天最多一次，不带本机信息，目录有签名，公钥在源码里）。
+- 安装记录、旧版本和数据备份只存在你的 Mac 上。
+
+## 和官方构建的区别
+
+| | 官方发行版 | 自行构建 |
+|---|---|---|
+| 签名 | Developer ID 签名、公证 | ad-hoc 签名，首次打开要手动放行 |
+| Bundle ID | 官方的 | `dev.local.freshen`（偏好、记录目录与官方版分开） |
+| 匿名使用统计 | 默认开，可关 | 没有，不显示开关 |
+| 自动更新 | 官方渠道推送 | 没有，自己 `git pull` 后重新构建 |
+| 名称与图标 | 官方 | 不随代码授权，见 `TRADEMARK.md` |
+
+## 许可
+
+代码 MIT（`LICENSE`）。名称和图标见 `TRADEMARK.md`，第三方声明见 `THIRD-PARTY-NOTICES.md`。

@@ -1,0 +1,728 @@
+import Foundation
+import AppKit
+import CryptoKit
+
+/// B4 安装器：下载 → 解包 → 三查 → 旧版移备份 → 替换。
+/// App 正在运行时先把新版准备好，等它退出再换（不打断用户）。
+public final class Installer: @unchecked Sendable {
+    public static let shared = Installer()
+
+    public enum Stage: String, Sendable { case downloading = "下载", verifying = "校验", installing = "安装", waiting = "等退出" }
+    public struct Progress: Sendable { public let stage: Stage; public let fraction: Double }
+
+    public enum Outcome: Sendable, CustomStringConvertible, Equatable {
+        case installed(String)          // 新版本号
+        case waitingForQuit             // 新版已备好，App 退出后自动换
+        case openedAppStore
+        case handedToInstaller          // pkg 交给系统安装器
+        case brewUpgraded(String)
+        public var description: String {
+            switch self {
+            case .installed(let v): return L10n.t("已更新到 \(v)", "Updated to \(v)")
+            case .waitingForQuit: return L10n.t("已备好，退出后自动更新", "Ready, updates when you quit it")
+            case .openedAppStore: return L10n.t("已在 App Store 打开", "Opened in App Store")
+            case .handedToInstaller: return L10n.t("已交给系统安装器", "Opened in Installer")
+            case .brewUpgraded(let v): return L10n.t("已通过 Homebrew 更新到 \(v)", "Updated via Homebrew to \(v)")
+            }
+        }
+    }
+
+    public enum InstallError: Error, CustomStringConvertible {
+        case noDownload, unsupportedArchive, appNotFoundInArchive, bundleMismatch(String)
+        case signatureInvalid(String), teamMismatch(old: String, new: String), notNewer(String), alreadyCurrent
+        case checksumMismatch, edSignatureInvalid, permissionDenied(String), brewFailed(String), shell(String), appRunning
+        case extractFailed(String), download(String)
+        /// 新版改了名字、换了 Bundle ID（Hve Notes → Gridea）：不是同一个 App，不替换
+        case renamed(name: String, id: String)
+        /// dmg 里真正的安装包是 pkg（Synology Note Station：外面是 Automator 小助手）
+        case pkgInside(URL)
+        /// 要用系统安装器装，自动更新时不替用户弹安装器
+        case needsInstaller
+        /// 已核对开发者，交给系统安装器，等用户在安装器里点完（严选里的 pkg）
+        case handedToInstaller
+        /// 安全类失败不再换路径重试（也不交给 brew：Synology 的 cask 会把安装助手当 App 装上）
+        public var isSecurity: Bool {
+            switch self {
+            case .signatureInvalid, .teamMismatch, .checksumMismatch, .edSignatureInvalid, .bundleMismatch, .notNewer,
+                 .renamed, .pkgInside, .needsInstaller, .handedToInstaller: return true
+            default: return false
+            }
+        }
+        public var description: String {
+            switch self {
+            case .noDownload: return L10n.t("没有下载地址", "No download URL")
+            case .unsupportedArchive: return L10n.t("不认识的安装包格式", "Unsupported package format")
+            case .appNotFoundInArchive: return L10n.t("安装包里没找到这个 App", "App not found in package")
+            case .bundleMismatch(let b): return L10n.t("安装包里是另一个 App（\(b)），没替换", "Package contains a different app (\(b))")
+            case .signatureInvalid(let m): return L10n.t("签名校验没过，没替换：\(m)", "Signature check failed: \(m)")
+            case .teamMismatch(let o, let n): return L10n.t("开发者签名变了：旧版是 \(o)，新版是 \(n)", "Developer signature changed: \(o) → \(n)")
+            case .alreadyCurrent: return L10n.t("本机已是这一版", "Already this version")
+            case .notNewer(let v): return L10n.t("下载到的版本（\(v)）并不比本机新，没替换", "Downloaded version (\(v)) is not newer")
+            case .checksumMismatch: return L10n.t("下载的文件校验和不符", "Checksum mismatch")
+            case .edSignatureInvalid: return L10n.t("Sparkle 签名不符", "Sparkle signature mismatch")
+            case .permissionDenied(let p): return L10n.t("没有权限替换 \(p)", "No permission to replace \(p)")
+            case .brewFailed(let m): return "Homebrew: \(m)"
+            case .shell(let m): return m
+            case .appRunning: return L10n.t("正在运行，退出后再装", "App is running; quit it first")
+            case .extractFailed(let k): return L10n.t("安装包解不开（\(k)）", "Could not open the package (\(k))")
+            case .download(let m): return L10n.t("下载没成功：\(m)", "Download failed: \(m)")
+            case .renamed(let n, _): return L10n.t("新版改名叫「\(n)」了，是另一个 App，没替换旧的。要用新版请到开发者网站下载", "The app was renamed to \(n); not replaced. Get it from the developer’s site")
+            case .pkgInside: return L10n.t("这个 App 用系统安装器装", "Installs with the system Installer")
+            case .handedToInstaller: return L10n.t("已核对开发者，安装器已经打开，在里面点继续装完", "Developer checked; finish in the Installer")
+            case .needsInstaller: return L10n.t("这个 App 要用系统安装器装，点「再试一次」会打开安装器", "Needs the system Installer; click Try Again to open it")
+            }
+        }
+    }
+
+    let fm = FileManager.default
+    public let workDir: URL
+    public let backupDir: URL
+    public var dataDir: URL { backupDir.appendingPathComponent("Data") }
+    /// 等退出的：bundleID → (旧 App, 备好的新 App, 版本, 记录 id, 数据快照)
+    private var pending: [String: (InstalledApp, URL, String, UUID)] = [:]
+    private let lock = NSLock()
+    /// 退出后完成安装时回调（UI 用来刷新）
+    public var onPendingFinished: (@Sendable (InstalledApp, Result<String, Error>) -> Void)?
+    /// 没权限时请求管理员授权执行的命令（App 里用 AppleScript 实现；命令行为 nil）
+    public var privilegedRunner: (@Sendable (String) -> Bool)?
+    let records = RecordStore.shared
+
+    /// 旧版本与数据快照保留天数、总量上限
+    public static let keepDays: Double = 3
+    public static let maxBackupBytes: Int64 = 5_000_000_000   // 和界面显示同口径（十进制 GB）
+
+    init() {
+        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("dev.local.freshen")
+        workDir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("dev.local.freshen/work")
+        backupDir = support.appendingPathComponent("Backups")
+        try? fm.createDirectory(at: workDir, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: backupDir, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: backupDir.appendingPathComponent("Data"), withIntermediateDirectories: true)
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: nil) { [weak self] note in
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                  let id = app.bundleIdentifier else { return }
+            self?.finishPending(bundleID: id)
+        }
+    }
+
+    public var pendingIDs: Set<String> { lock.lock(); defer { lock.unlock() }; return Set(pending.keys) }
+
+    public static func isRunning(_ bundleID: String) -> Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+    }
+
+    // MARK: 主流程
+
+    /// 装一个更新。无论成败都写一条记录（谁发起、依据、下载地址、签名、公证、旧版与数据备份）。
+    /// stageIfRunning=false 时（命令行、AI），正在运行的 App 不装，抛 appRunning。
+    public func install(_ app: InstalledApp, _ info: UpdateInfo, initiator: Initiator = .manual, stageIfRunning: Bool = true,
+                        allowTeamChange: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
+        let start = Date()
+        func report(_ r: TelemetryEvent.InstallResult, _ reason: TelemetryEvent.Reason) {
+            Telemetry.shared.track(.installResult(bundleID: app.bundleID, toVersion: info.version, source: info.source.rawValue,
+                                                  initiator: TelemetryEvent.initiator(initiator), verdict: Verdict.of(app, info).kind.rawValue,
+                                                  result: r, reason: reason, seconds: Date().timeIntervalSince(start)))
+        }
+        do {
+            let out = try await installInner(app, info, initiator: initiator, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange, progress: progress)
+            switch out {
+            case .installed, .brewUpgraded: report(.installed, .none)
+            case .waitingForQuit: report(.waiting, .none)
+            case .openedAppStore: report(.app_store, .none)
+            case .handedToInstaller: report(.installer, .none)
+            }
+            return out
+        } catch {
+            if case InstallError.alreadyCurrent = error { report(.already_current, .none) } else { report(.failed, TelemetryEvent.reason(error)) }
+            throw error
+        }
+    }
+
+    func installInner(_ app: InstalledApp, _ info: UpdateInfo, initiator: Initiator, stageIfRunning: Bool,
+                      allowTeamChange: Bool, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
+        var rec = Record(app: app, to: info.version, initiator: initiator, source: info.source)
+        rec.downloadURL = info.downloadURL?.absoluteString
+        if info.source == .appStore {
+            if let u = info.storeURL { await MainActor.run { _ = NSWorkspace.shared.open(u) } }
+            rec.outcome = .openedAppStore; rec.downloadURL = info.storeURL?.absoluteString
+            records.upsert(rec)
+            return .openedAppStore
+        }
+        if !stageIfRunning && Installer.isRunning(app.bundleID) { throw InstallError.appRunning }
+        do {
+            let out = try await installDirect(app, info, rec: &rec, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange,
+                                              auto: initiator.rule != nil, progress: progress)
+            records.upsert(rec)
+            return out
+        } catch InstallError.alreadyCurrent {
+            throw InstallError.alreadyCurrent          // 我们误报的更新，不算失败，不写记录
+        } catch let e as InstallError where e.isSecurity {
+            rec.outcome = .failed; rec.error = e.description; records.upsert(rec)
+            throw e
+        } catch {
+            // 下载或解包这类问题：Homebrew 装的再试一次 brew
+            if let token = app.hints.brewCask, Brew.path != nil, !Installer.isRunning(app.bundleID) {
+                do {
+                    let out = try brewUpgrade(app, token: token, rec: &rec, progress: progress)
+                    records.upsert(rec)
+                    return out
+                } catch let e2 {
+                    rec.outcome = .failed; rec.error = "\(error)；Homebrew：\(e2)"; records.upsert(rec)
+                    throw e2
+                }
+            }
+            rec.outcome = .failed; rec.error = "\(error)"; records.upsert(rec)
+            throw error
+        }
+    }
+
+    /// 试装：下载、核对、解包、验签都走一遍，不替换、不写记录。用来一次查出所有更新会卡在哪一步。
+    public func probe(_ app: InstalledApp, _ info: UpdateInfo) async -> (ok: Bool, detail: String, note: String?) {
+        var rec = Record(app: app, to: info.version, initiator: .cli, source: info.source)
+        do {
+            let out = try await installDirect(app, info, rec: &rec, stageIfRunning: true, dryRun: true) { _ in }
+            switch out {
+            case .handedToInstaller: return (true, "pkg", rec.note)
+            default: return (true, [rec.packageCheck, rec.teamName, rec.notarized == true ? "notarized" : nil].compactMap { $0 }.joined(separator: " · "), rec.note)
+            }
+        } catch {
+            let brew = app.hints.brewCask != nil && Brew.path != nil
+            return (false, "\(error)" + (brew ? " [brew fallback]" : ""), rec.note)
+        }
+    }
+
+    func installDirect(_ app: InstalledApp, _ info: UpdateInfo, rec: inout Record, stageIfRunning: Bool, dryRun: Bool = false, allowTeamChange: Bool = false,
+                       auto: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
+        guard let url = info.downloadURL else { throw InstallError.noDownload }
+        let job = workDir.appendingPathComponent("\(app.bundleID)-\(UUID().uuidString.prefix(8))")
+        try fm.createDirectory(at: job, withIntermediateDirectories: true)
+        var keepJob = false
+        defer { if !keepJob { try? fm.removeItem(at: job) } }
+        let file: URL
+        do { file = try await download(url, to: job, progress: progress) }
+        catch let e as HTTP.StatusError { throw InstallError.download("HTTP \(e.code)") }
+        catch let e as URLError { throw InstallError.download(e.localizedDescription) }
+
+        progress(Progress(stage: .verifying, fraction: 0))
+        let data = try Data(contentsOf: file, options: .mappedIfSafe)
+        if let sha = info.sha512 {
+            let got = Data(SHA512.hash(data: data)).base64EncodedString()
+            if got != sha { throw InstallError.checksumMismatch }
+            rec.packageCheck = L10n.t("SHA-512 一致", "SHA-512 matches")
+        }
+        if let sig = info.edSignature, let key = app.hints.sparkleEDKey {
+            guard Installer.verifyEd25519(data: data, signatureB64: sig, publicKeyB64: key) else { throw InstallError.edSignatureInvalid }
+            rec.packageCheck = L10n.t("EdDSA 一致", "EdDSA matches")
+        }
+        if rec.packageCheck == nil { rec.packageCheck = L10n.t("来源未提供，只核对代码签名", "None provided; code signature checked") }
+
+        let kind = Installer.sniff(file)
+        /// pkg 交给系统安装器：先核对安装包签名和旧版是同一个开发者；自动更新时不替用户弹安装器
+        func handToInstaller(_ pkg: URL) async throws -> Outcome {
+            let oldTeam = Installer.teamInfo(app.url).id
+            let pkgTeam = Installer.pkgTeam(pkg)
+            rec.teamID = pkgTeam; rec.sameTeam = oldTeam == nil ? nil : oldTeam == pkgTeam
+            if let o = oldTeam, pkgTeam != o { throw InstallError.teamMismatch(old: o, new: pkgTeam ?? L10n.t("没有开发者签名", "unsigned")) }
+            rec.packageCheck = L10n.t("安装包签名：\(pkgTeam ?? "无")", "Installer signature: \(pkgTeam ?? "none")")
+            if dryRun { return .handedToInstaller }
+            if auto { throw InstallError.needsInstaller }
+            await MainActor.run { _ = NSWorkspace.shared.open(pkg) }
+            keepJob = true
+            rec.outcome = .handedToInstaller
+            return .handedToInstaller
+        }
+        if kind == .pkg { return try await handToInstaller(file) }
+        let staged: URL
+        do { staged = try extractApp(file, kind: kind, bundleID: app.bundleID, name: app.name, into: job) }
+        catch InstallError.pkgInside(let pkg) { return try await handToInstaller(pkg) }
+        let newVersion = try verify(new: staged, old: app, rec: &rec, allowTeamChange: allowTeamChange, info: info)
+        rec.toVersion = newVersion
+        if dryRun { return .installed(newVersion) }
+
+        if Installer.isRunning(app.bundleID) {
+            guard stageIfRunning else { throw InstallError.appRunning }
+            lock.withLock { pending[app.bundleID] = (app, staged, newVersion, rec.id) }
+            savePending()
+            keepJob = true
+            rec.outcome = .waitingForQuit
+            progress(Progress(stage: .waiting, fraction: 1))
+            return .waitingForQuit
+        }
+        progress(Progress(stage: .installing, fraction: 0.5))
+        try finishReplace(app, staged: staged, rec: &rec)
+        progress(Progress(stage: .installing, fraction: 1))
+        return .installed(newVersion)
+    }
+
+    /// 快照数据 → 旧版移进备份 → 新版放进去，结果写进 rec。
+    func finishReplace(_ app: InstalledApp, staged: URL, rec: inout Record) throws {
+        let snap = snapshotData(app, id: rec.id)
+        rec.dataSnapshotPath = snap.0?.path; rec.dataSnapshotBytes = snap.1
+        let backup = try replace(old: app, with: staged)
+        rec.backupPath = backup.path
+        rec.keptUntil = Date().addingTimeInterval(Installer.keepDays * 86400)
+        rec.outcome = .installed
+        rec.date = Date()
+    }
+
+    func brewUpgrade(_ app: InstalledApp, token: String, rec: inout Record, progress: @escaping @Sendable (Progress) -> Void) throws -> Outcome {
+        guard let brew = Brew.path else { throw InstallError.brewFailed("not installed") }
+        progress(Progress(stage: .installing, fraction: 0.3))
+        let oldTeam = Installer.teamInfo(app.url)
+        // brew 不留旧版：先克隆一份进备份，保证能还原
+        let snap = snapshotData(app, id: rec.id)
+        let backup = backupURL(for: app)
+        _ = Shell.run("/bin/cp", ["-cR", app.path, backup.path], timeout: 300)
+        let r = Shell.run(brew, ["upgrade", "--cask", "--greedy", token], timeout: 900,
+                          env: ["HOMEBREW_NO_AUTO_UPDATE": "1", "HOMEBREW_NO_ENV_HINTS": "1", "NONINTERACTIVE": "1"])
+        guard r?.status == 0, let now = Inventory.read(app.url) else {
+            try? fm.removeItem(at: backup)
+            throw InstallError.brewFailed((r?.stderr ?? "").split(separator: "\n").last.map(String.init) ?? "")
+        }
+        let newTeam = Installer.teamInfo(app.url)
+        rec.teamID = newTeam.id; rec.teamName = newTeam.name; rec.sameTeam = oldTeam.id == newTeam.id
+        rec.notarized = newTeam.id == nil ? nil : (Shell.run("/usr/sbin/spctl", ["--assess", "--type", "execute", app.path], timeout: 120)?.status == 0)
+        rec.packageCheck = L10n.t("Homebrew 校验", "Checked by Homebrew")
+        rec.backupPath = backup.path; rec.dataSnapshotPath = snap.0?.path; rec.dataSnapshotBytes = snap.1
+        rec.keptUntil = Date().addingTimeInterval(Installer.keepDays * 86400)
+        rec.toVersion = now.version; rec.outcome = .installed; rec.date = Date()
+        try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: backup.path)
+        pruneBackups()
+        return .brewUpgraded(now.version)
+    }
+
+    public enum QuitResult: Sendable, Equatable { case quit, forced, refused }
+
+    /// 让正在运行的 App 退出（退出后自动换上备好的新版），可选在装好后重新打开。
+    /// 12-04 作者「退出并更新没有生效」：Fantastical 这类只在菜单栏的 App 收到退出请求会答应、但不退。
+    /// 所以先礼貌请它退出，8 秒后还在：没有普通窗口的（菜单栏 / 后台 App，没有要保存的文档）强制退出；
+    /// 普通 App 可能有没保存的内容，不强退，返回 refused 让界面告诉用户。
+    @MainActor
+    public func quitAndUpdate(_ bundleID: String, relaunch: Bool = true) async -> QuitResult {
+        if relaunch { relaunchAfter.insert(bundleID) }
+        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        if apps.isEmpty { finishPending(bundleID: bundleID); return .quit }
+        for r in apps { r.terminate() }
+        func gone() -> Bool { apps.allSatisfy(\.isTerminated) }
+        for _ in 0..<16 { if gone() { return .quit }; try? await Task.sleep(nanoseconds: 500_000_000) }
+        if apps.allSatisfy({ $0.activationPolicy != .regular }) {
+            for r in apps where !r.isTerminated { r.forceTerminate() }
+            for _ in 0..<10 { if gone() { return .forced }; try? await Task.sleep(nanoseconds: 500_000_000) }
+        }
+        relaunchAfter.remove(bundleID)
+        return .refused
+    }
+
+    // MARK: 等退出的新版落盘（12-04：只记在内存里，常新一重启就丢，新版本白下载）
+
+    struct PendingEntry: Codable { let app: InstalledApp; let staged: String; let version: String; let record: UUID }
+    var pendingFile: URL { backupDir.deletingLastPathComponent().appendingPathComponent("pending.json") }
+
+    func savePending() {
+        lock.lock()
+        let list = pending.values.map { PendingEntry(app: $0.0, staged: $0.1.path, version: $0.2, record: $0.3) }
+        lock.unlock()
+        if let d = try? JSONEncoder().encode(list) { try? d.write(to: pendingFile, options: .atomic) }
+    }
+
+    /// 启动时：读回等退出的新版；App 已经不在运行的当场换上；工作目录里没人认领的旧下载清掉
+    /// 只在主窗口 App 里调（命令行 upk 短命，不接手别人的等退出任务，也不清工作目录）
+    public func restorePending() {
+        let list = (try? JSONDecoder().decode([PendingEntry].self, from: Data(contentsOf: pendingFile))) ?? []
+        lock.lock()
+        for e in list where fm.fileExists(atPath: e.staged) && fm.fileExists(atPath: e.app.path) {
+            pending[e.app.bundleID] = (e.app, URL(fileURLWithPath: e.staged), e.version, e.record)
+        }
+        let keep = Set(pending.values.map { $0.1.deletingLastPathComponent().deletingLastPathComponent().path })
+        let ids = Array(pending.keys)
+        lock.unlock()
+        savePending()
+        for d in (try? fm.contentsOfDirectory(at: workDir, includingPropertiesForKeys: nil)) ?? [] where !keep.contains(d.path) {
+            // 一小时内的可能是别的进程（upk）正在下的，不动
+            let m = (try? d.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+            guard Date().timeIntervalSince(m) > 3600 else { continue }
+            try? fm.removeItem(at: d)
+        }
+        for id in ids where !Installer.isRunning(id) { finishPending(bundleID: id) }
+    }
+    private var relaunchAfter = Set<String>()
+
+    func finishPending(bundleID: String) {
+        lock.lock(); let p = pending.removeValue(forKey: bundleID); lock.unlock()
+        guard let (app, staged, version, recID) = p else { return }
+        savePending()
+        // 等进程完全退干净
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1.0) { [self] in
+            guard var rec = records.all().first(where: { $0.id == recID }) else { return }
+            do {
+                try finishReplace(app, staged: staged, rec: &rec)
+                records.upsert(rec)
+                try? fm.removeItem(at: staged.deletingLastPathComponent().deletingLastPathComponent())
+                onPendingFinished?(app, .success(version))
+                DispatchQueue.main.async { [self] in
+                    if relaunchAfter.remove(bundleID) != nil {
+                        NSWorkspace.shared.openApplication(at: app.url, configuration: .init())
+                    }
+                }
+            } catch {
+                rec.outcome = .failed; rec.error = "\(error)"; records.upsert(rec)
+                onPendingFinished?(app, .failure(error))
+            }
+        }
+    }
+
+    // MARK: 下载
+
+    func download(_ url: URL, to dir: URL, progress: @escaping @Sendable (Progress) -> Void) async throws -> URL {
+        progress(Progress(stage: .downloading, fraction: 0))
+        let delegate = DownloadDelegate { f in progress(Progress(stage: .downloading, fraction: f)) }
+        let (tmp, resp): (URL, URLResponse)
+        do { (tmp, resp) = try await HTTP.downloadSession.download(from: url, delegate: delegate) }
+        catch let e as URLError where [.timedOut, .networkConnectionLost, .cannotConnectToHost].contains(e.code) {
+            (tmp, resp) = try await HTTP.downloadSession.download(from: url, delegate: delegate)   // 网络抖动重试一次
+        }
+        if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) { throw HTTP.StatusError(code: h.statusCode, url: url) }
+        var name = resp.suggestedFilename ?? url.lastPathComponent
+        if name.isEmpty { name = "download" }
+        let dest = dir.appendingPathComponent(name)
+        try? fm.removeItem(at: dest)
+        try fm.moveItem(at: tmp, to: dest)
+        progress(Progress(stage: .downloading, fraction: 1))
+        return dest
+    }
+
+    final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+        let onProgress: (Double) -> Void
+        init(_ f: @escaping (Double) -> Void) { onProgress = f }
+        func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+            if totalBytesExpectedToWrite > 0 { onProgress(Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)) }
+        }
+        func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}
+    }
+
+    // MARK: 解包
+
+    public enum ArchiveKind { case zip, dmg, pkg, tar, unknown }
+
+    public static func sniff(_ file: URL) -> ArchiveKind {
+        let ext = file.pathExtension.lowercased()
+        guard let h = try? FileHandle(forReadingFrom: file) else { return .unknown }
+        defer { try? h.close() }
+        let head = (try? h.read(upToCount: 8)) ?? Data()
+        if head.starts(with: [0x50, 0x4B]) { return .zip }
+        if head.starts(with: Array("xar!".utf8)) { return .pkg }
+        // dmg 先认：尾部 512 字节以 koly 开头。压缩 dmg 的开头可能就是 xz / bzip2 / gzip 数据（元宝 2.95 是 xz），不能先按 tar 认
+        if let size = try? h.seekToEnd(), size > 512 {
+            try? h.seek(toOffset: size - 512)
+            if let tail = try? h.read(upToCount: 4), tail == Data("koly".utf8) { return .dmg }
+        }
+        if ext == "dmg" { return .dmg }
+        if head.starts(with: [0x1F, 0x8B]) || head.starts(with: [0x42, 0x5A, 0x68]) || head.starts(with: [0xFD, 0x37, 0x7A, 0x58]) { return .tar }
+        switch ext { case "zip": return .zip; case "pkg", "mpkg": return .pkg; default: return .unknown }
+    }
+
+    func extractApp(_ file: URL, kind: ArchiveKind, bundleID: String, name: String = "", into job: URL) throws -> URL {
+        let out = job.appendingPathComponent("extracted")
+        try? fm.removeItem(at: out)
+        try fm.createDirectory(at: out, withIntermediateDirectories: true)
+        switch kind {
+        case .zip:
+            guard Shell.run("/usr/bin/ditto", ["-x", "-k", file.path, out.path], timeout: 600)?.status == 0 else { throw InstallError.extractFailed("zip") }
+            return try findApp(in: out, bundleID: bundleID, expectedName: name)
+        case .tar:
+            guard Shell.run("/usr/bin/tar", ["-xf", file.path, "-C", out.path], timeout: 600)?.status == 0 else { throw InstallError.extractFailed("tar") }
+            return try findApp(in: out, bundleID: bundleID, expectedName: name)
+        case .dmg:
+            let mount = job.appendingPathComponent("mnt")
+            try fm.createDirectory(at: mount, withIntermediateDirectories: true)
+            // 带许可协议的 dmg：往 stdin 喂 Y
+            let attach = Shell.run("/bin/sh", ["-c", "yes | /usr/bin/hdiutil attach -nobrowse -readonly -noautoopen -noverify -mountpoint '\(mount.path)' '\(file.path)' >/dev/null"], timeout: 300)
+            guard attach?.status == 0 else { throw InstallError.extractFailed("dmg：" + (attach?.stderr ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) }
+            defer { Shell.run("/usr/bin/hdiutil", ["detach", "-force", mount.path], timeout: 60) }
+            let inDmg: URL
+            do { inDmg = try findApp(in: mount, bundleID: bundleID, expectedName: name) }
+            catch let e as InstallError {
+                // 外面的 App 不是正主、但盘里有 pkg（可能藏成 .xxx.pkg）：真正的安装包是它
+                guard case .renamed = e else {
+                    if let pkg = Installer.findPkg(in: mount) {
+                        let dest = job.appendingPathComponent(pkg.lastPathComponent.trimmingCharacters(in: CharacterSet(charactersIn: ".")))
+                        guard Shell.run("/usr/bin/ditto", [pkg.path, dest.path], timeout: 600)?.status == 0 else { throw e }
+                        throw InstallError.pkgInside(dest)
+                    }
+                    throw e
+                }
+                throw e
+            }
+            let dest = out.appendingPathComponent(inDmg.lastPathComponent)
+            guard Shell.run("/usr/bin/ditto", [inDmg.path, dest.path], timeout: 600)?.status == 0 else { throw InstallError.extractFailed(L10n.t("dmg 拷贝", "dmg copy")) }
+            return dest
+        case .pkg, .unknown:
+            throw InstallError.unsupportedArchive
+        }
+    }
+
+    /// 盘里的 pkg，包括藏起来的（Synology 把真正的安装包叫 .synology-note-station-client.installer.pkg）
+    static func findPkg(in dir: URL) -> URL? {
+        let items = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil, options: [])) ?? []
+        return items.first { ["pkg", "mpkg"].contains($0.pathExtension.lowercased()) }
+    }
+
+    /// pkg 的签名开发者 Team ID（pkgutil 里「Developer ID Installer: 名字 (TEAMID)」）；没签名或校验不过返回 nil
+    static func pkgTeam(_ pkg: URL) -> String? {
+        guard let r = Shell.run("/usr/sbin/pkgutil", ["--check-signature", pkg.path], timeout: 120), r.status == 0 else { return nil }
+        guard let line = r.stdout.split(separator: "\n").first(where: { $0.contains("Developer ID Installer:") }),
+              let open = line.lastIndex(of: "("), let close = line.lastIndex(of: ")"), open < close else { return nil }
+        return String(line[line.index(after: open)..<close])
+    }
+
+    func findApp(in dir: URL, bundleID: String, expectedName: String = "") throws -> URL {
+        var candidates: [URL] = []
+        func walk(_ d: URL, _ depth: Int) {
+            guard depth >= 0, let items = try? fm.contentsOfDirectory(at: d, includingPropertiesForKeys: nil, options: []) else { return }
+            for i in items {
+                if i.lastPathComponent == "__MACOSX" { continue }
+                if i.pathExtension == "app" { candidates.append(i) } else { walk(i, depth - 1) }
+            }
+        }
+        walk(dir, 3)
+        if let exact = candidates.first(where: { Inventory.read($0)?.bundleID == bundleID }) { return exact }
+        // 只有一个 App 且名字相同：交给 verify 判断（开发者相同才允许 Bundle ID 变更）。
+        // 名字不同的（Synology 的 dmg 里是一个安装助手）不当成新版本。
+        // Automator 包出来的安装助手（Synology Note Station 的 dmg）名字和正主一样，但 Bundle ID 是 com.apple.automator.*：不是 App 本身。
+        if candidates.count == 1, let n = Inventory.read(candidates[0]), n.name == expectedName,
+           !n.bundleID.hasPrefix("com.apple.automator.") { return candidates[0] }
+        if candidates.count == 1, let n = Inventory.read(candidates[0]), !expectedName.isEmpty, n.name != expectedName,
+           !n.bundleID.hasPrefix("com.apple.automator.") { throw InstallError.renamed(name: n.name, id: n.bundleID) }
+        if let other = candidates.first, let id = Inventory.read(other)?.bundleID { throw InstallError.bundleMismatch(id) }
+        throw InstallError.appNotFoundInArchive
+    }
+
+    // MARK: 三查
+
+    /// 新包：签名有效、通过公证评估、Team ID 与旧版一致、版本确实更新。返回新版本号，校验结果写进 rec。
+    func verify(new: URL, old: InstalledApp, rec: inout Record, allowTeamChange: Bool = false, info: UpdateInfo? = nil) throws -> String {
+        guard let n = Inventory.read(new) else { throw InstallError.appNotFoundInArchive }
+        // 从 dmg / zip 拷出来的文件可能带 Finder 信息等扩展属性，严格验签会报 detritus（Edge、ProtonVPN、TG Pro）。
+        // 扩展属性不在代码签名范围内，清掉再验。
+        _ = Shell.run("/usr/bin/xattr", ["-cr", new.path], timeout: 120)
+        let sig = Shell.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", new.path], timeout: 300)
+        guard sig?.status == 0 else { throw InstallError.signatureInvalid(sig?.stderr.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") }
+        let oldTeam = Installer.teamInfo(old.url), newTeam = Installer.teamInfo(new)
+        rec.teamID = newTeam.id; rec.teamName = newTeam.name; rec.sameTeam = oldTeam.id == newTeam.id
+        func who(_ t: (id: String?, name: String?)) -> String {
+            guard let id = t.id else { return L10n.t("没有开发者签名", "unsigned") }
+            return t.name.map { "\($0)（\(id)）" } ?? id
+        }
+        if oldTeam.id != newTeam.id {
+            if oldTeam.id == nil, newTeam.id != nil {
+                // 旧版没签名、新版有签名并会经过公证检查：是变好了
+                rec.note = L10n.t("旧版没有开发者签名，新版由 \(who(newTeam)) 签名", "Old version was unsigned; new one is signed by \(who(newTeam))")
+            } else if allowTeamChange, newTeam.id != nil {
+                rec.note = L10n.t("开发者签名变了：\(who(oldTeam)) → \(who(newTeam))，用户已确认", "Developer changed: \(who(oldTeam)) → \(who(newTeam)); user confirmed")
+            } else {
+                throw InstallError.teamMismatch(old: who(oldTeam), new: who(newTeam))
+            }
+        }
+        // Bundle ID 换了：只有同一个开发者签的才接受（Baron 1.0.5 从 com.baron.ai 改成 com.baronz.ai）
+        if n.bundleID != old.bundleID {
+            guard newTeam.id != nil, oldTeam.id == newTeam.id else { throw InstallError.bundleMismatch(n.bundleID) }
+            rec.note = L10n.t("Bundle ID 从 \(old.bundleID) 改为 \(n.bundleID)，开发者签名相同", "Bundle ID changed from \(old.bundleID) to \(n.bundleID), same developer")
+        }
+        if newTeam.id != nil {
+            let gate = Shell.run("/usr/sbin/spctl", ["--assess", "--type", "execute", new.path], timeout: 120)
+            rec.notarized = gate?.status == 0
+            guard gate?.status == 0 else { throw InstallError.signatureInvalid(L10n.t("没有通过 Apple 公证检查", "Did not pass Apple notarization check")) }
+        }
+        let newer = Version.isOutdated(installedVersion: old.version, installedBuild: old.build, remoteVersion: n.version, remoteBuild: n.build)
+        if !newer {
+            // 下载到的就是本机这一版：来源的版本号写法不同（iStat Menus 7.50.3 / 7.50），记下来以后不再列
+            if Version.compare(old.version, n.version) == .orderedSame && old.build == n.build {
+                if let i = info { KnownSame.add(old, i.version) }
+                throw InstallError.alreadyCurrent
+            }
+            throw InstallError.notNewer(n.version)
+        }
+        return n.version
+    }
+
+    /// 开发者签名：Team ID 与「Developer ID Application: 名字 (ID)」里的名字。
+    public static func teamInfo(_ app: URL) -> (id: String?, name: String?) {
+        guard let r = Shell.run("/usr/bin/codesign", ["-dv", "--verbose=2", app.path], timeout: 60) else { return (nil, nil) }
+        var id: String?, name: String?
+        for line in (r.stderr + r.stdout).split(separator: "\n") {
+            if line.hasPrefix("TeamIdentifier=") {
+                let v = String(line.dropFirst("TeamIdentifier=".count)); id = v == "not set" ? nil : v
+            } else if name == nil, line.hasPrefix("Authority=") {
+                var v = String(line.dropFirst("Authority=".count))
+                for p in ["Developer ID Application: ", "Apple Mac OS Application Signing", "Apple Development: "] where v.hasPrefix(p) { v = String(v.dropFirst(p.count)) }
+                if let i = v.range(of: " (", options: .backwards) { v = String(v[..<i.lowerBound]) }
+                name = v.isEmpty ? nil : v
+            }
+        }
+        return (id, name)
+    }
+
+    public static func teamID(_ app: URL) -> String? {
+        guard let r = Shell.run("/usr/bin/codesign", ["-dv", app.path], timeout: 60) else { return nil }
+        for line in (r.stderr + r.stdout).split(separator: "\n") where line.hasPrefix("TeamIdentifier=") {
+            let v = String(line.dropFirst("TeamIdentifier=".count))
+            return v == "not set" ? nil : v
+        }
+        return nil
+    }
+
+    public static func verifyEd25519(data: Data, signatureB64: String, publicKeyB64: String) -> Bool {
+        guard let sig = Data(base64Encoded: signatureB64), let keyData = Data(base64Encoded: publicKeyB64),
+              let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData) else { return false }
+        return key.isValidSignature(sig, for: data)
+    }
+
+    // MARK: 替换
+
+    func backupURL(for app: InstalledApp, note: String = "") -> URL {
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        return backupDir.appendingPathComponent("\(app.name) \(app.version)\(note) \(stamp).app")
+    }
+
+    @discardableResult
+    func replace(old: InstalledApp, with staged: URL) throws -> URL {
+        let backup = backupURL(for: old)
+        try move(old.url, to: backup, thenPut: staged, at: old.url)
+        // 备份按「挪进来的时间」计保留期
+        try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: backup.path)
+        // 让 Launch Services 认新版
+        Shell.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", old.path], timeout: 30)
+        pruneBackups()
+        return backup
+    }
+
+    /// 把 a 挪到 aDest，再把 b 放到 bDest；没权限时请管理员授权一次做完。
+    func move(_ a: URL, to aDest: URL, thenPut b: URL, at bDest: URL) throws {
+        do {
+            try fm.moveItem(at: a, to: aDest)
+            do { try fm.moveItem(at: b, to: bDest) }
+            catch { try? fm.moveItem(at: aDest, to: a); throw error }
+        } catch {
+            guard let runner = privilegedRunner else { throw InstallError.permissionDenied(a.path) }
+            let cmd = "/bin/mv \(q(a.path)) \(q(aDest.path)) && /bin/mv \(q(b.path)) \(q(bDest.path)) && /usr/sbin/chown -R \(NSUserName()) \(q(aDest.path)) && /usr/bin/touch \(q(aDest.path))"
+            guard runner(cmd) else { throw InstallError.permissionDenied(a.path) }
+        }
+    }
+
+    func q(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+
+    // MARK: 数据快照（APFS 克隆，几乎不占空间）
+
+    /// 偏好设置 plist 与 Application Support 下以 Bundle ID 或 App 名命名的目录。不碰 Containers（会触发访问其他 App 数据的授权）。
+    func dataLocations(_ app: InstalledApp) -> [URL] {
+        let lib = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library")
+        var c = [lib.appendingPathComponent("Preferences/\(app.bundleID).plist"),
+                 lib.appendingPathComponent("Application Support/\(app.bundleID)")]
+        if app.name != app.bundleID { c.append(lib.appendingPathComponent("Application Support/\(app.name)")) }
+        return c.filter { fm.fileExists(atPath: $0.path) }
+    }
+
+    func snapshotData(_ app: InstalledApp, id: UUID) -> (URL?, Int64?) {
+        let src = dataLocations(app)
+        guard !src.isEmpty else { return (nil, nil) }
+        let dest = dataDir.appendingPathComponent(id.uuidString)
+        try? fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        var total: Int64 = 0
+        var manifest: [String: String] = [:]
+        for (i, s) in src.enumerated() {
+            let size = Installer.size(of: s)
+            if size > 2 * 1024 * 1024 * 1024 { continue }      // 单个超过 2 GB 的不快照
+            let d = dest.appendingPathComponent("\(i)-\(s.lastPathComponent)")
+            if Shell.run("/bin/cp", ["-cR", s.path, d.path], timeout: 120)?.status == 0 {
+                manifest[d.lastPathComponent] = s.path
+                total += size
+            }
+        }
+        guard !manifest.isEmpty else { try? fm.removeItem(at: dest); return (nil, nil) }
+        try? JSONSerialization.data(withJSONObject: manifest).write(to: dest.appendingPathComponent("manifest.json"))
+        return (dest, total)
+    }
+
+    public static func size(of url: URL) -> Int64 {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { return 0 }
+        if !isDir.boolValue { return (try? fm.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0 }
+        var total: Int64 = 0
+        if let e = fm.enumerator(at: url, includingPropertiesForKeys: [.totalFileAllocatedSizeKey], options: []) {
+            for case let f as URL in e { total += Int64((try? f.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize) ?? 0) }
+        }
+        return total
+    }
+
+    // MARK: 还原
+
+    /// 把一次更新还原：新版移进备份，旧版放回原处；有数据快照的连数据一起还原；这个版本记为跳过。
+    public func rollback(_ recordID: UUID, initiator: Initiator = .manual) throws -> Record {
+        guard var orig = records.all().first(where: { $0.id == recordID }) else { throw InstallError.shell(L10n.t("找不到这条记录", "Record not found")) }
+        guard orig.canRollBack, let backupPath = orig.backupPath else { throw InstallError.shell(L10n.t("旧版本已不在备份里，无法还原", "The old version is no longer in backups")) }
+        if Installer.isRunning(orig.bundleID) { throw InstallError.appRunning }
+        let current = URL(fileURLWithPath: orig.path)
+        guard let now = Inventory.read(current) else { throw InstallError.appNotFoundInArchive }
+        var rec = Record(app: now, to: orig.fromVersion, initiator: initiator, source: nil)
+        rec.kind = .rollback; rec.rollbackOf = orig.id
+        let parked = backupURL(for: now, note: L10n.t(" 还原前", " before rollback"))
+        try move(current, to: parked, thenPut: URL(fileURLWithPath: backupPath), at: current)
+        try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: parked.path)
+        Shell.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", current.path], timeout: 30)
+        rec.backupPath = parked.path
+        rec.keptUntil = Date().addingTimeInterval(Installer.keepDays * 86400)
+        // 数据：先给现状拍一份，再放回更新前的
+        if let snap = orig.dataSnapshotPath {
+            let before = snapshotData(now, id: rec.id)
+            rec.dataSnapshotPath = before.0?.path; rec.dataSnapshotBytes = before.1
+            restoreData(from: URL(fileURLWithPath: snap), bundleID: orig.bundleID)
+        }
+        let team = Installer.teamInfo(current)
+        rec.teamID = team.id; rec.teamName = team.name
+        rec.outcome = .installed
+        records.upsert(rec)
+        orig.rolledBackAt = Date()
+        records.upsert(orig)
+        IgnoreStore.shared.ignoreVersion(orig.bundleID, orig.toVersion, name: orig.appName, by: initiator.name)
+        Telemetry.shared.track(.rollback(bundleID: orig.bundleID, badVersion: orig.toVersion, initiator: TelemetryEvent.initiator(initiator),
+                                         ok: true, hoursSinceInstall: Date().timeIntervalSince(orig.date) / 3600))
+        return rec
+    }
+
+    func restoreData(from snap: URL, bundleID: String) {
+        guard let d = try? Data(contentsOf: snap.appendingPathComponent("manifest.json")),
+              let manifest = try? JSONSerialization.jsonObject(with: d) as? [String: String] else { return }
+        for (name, original) in manifest {
+            let src = snap.appendingPathComponent(name), dst = URL(fileURLWithPath: original)
+            if dst.pathExtension == "plist" && dst.path.contains("/Preferences/") {
+                // 走 cfprefsd，避免缓存把旧值写回去
+                Shell.run("/usr/bin/defaults", ["import", bundleID, src.path], timeout: 30)
+            } else {
+                try? fm.removeItem(at: dst)
+                Shell.run("/bin/cp", ["-cR", src.path, dst.path], timeout: 120)
+            }
+        }
+    }
+
+    // MARK: 清理
+
+    /// 旧版本与数据快照保留 3 天；总量超过 5 GB 时从最老的删起。
+    public func pruneBackups() {
+        let keys: [URLResourceKey] = [.contentModificationDateKey]
+        var items = ((try? fm.contentsOfDirectory(at: backupDir, includingPropertiesForKeys: keys)) ?? []).filter { $0.lastPathComponent != "Data" }
+        items += (try? fm.contentsOfDirectory(at: dataDir, includingPropertiesForKeys: keys)) ?? []
+        let cutoff = Date().addingTimeInterval(-Installer.keepDays * 86400)
+        var alive: [(URL, Date, Int64)] = []
+        for i in items {
+            let d = (try? i.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            if d < cutoff { try? fm.removeItem(at: i) } else { alive.append((i, d, Installer.size(of: i))) }
+        }
+        var total = alive.reduce(0) { $0 + $1.2 }
+        for (u, _, s) in alive.sorted(by: { $0.1 < $1.1 }) where total > Installer.maxBackupBytes {
+            try? fm.removeItem(at: u); total -= s
+        }
+    }
+
+    public func backupBytes() -> Int64 { Installer.size(of: backupDir) }
+}

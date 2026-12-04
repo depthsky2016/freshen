@@ -1,0 +1,178 @@
+import Foundation
+import AppKit
+
+// 卸载（2026-12-04 作者「照做」「卸载和严选一起做吧」）。
+// 底线：只动有出处的路径，全部先挪进常新的备份，3 天内能原样放回；不扫描、不按名字猜。
+// 出处两种：Homebrew 条目里写明的卸载路径（zap），以及以 App 的 Bundle ID 命名的偏好、缓存、存档。
+// 只动当前用户 ~/Library 下的东西；/Library 系统级的、Containers（会弹「访问其他 App 的数据」授权）不碰。
+
+public struct UninstallPlan: Sendable, Identifiable {
+    public var id: String { app.path }
+    public struct Item: Sendable, Hashable {
+        public let url: URL
+        public let bytes: Int64
+        public let isApp: Bool
+        public var display: String { url.path.replacingOccurrences(of: NSHomeDirectory(), with: "~") }
+    }
+    public let app: InstalledApp
+    public let items: [Item]
+    /// 残留清单来自 Homebrew 条目；false 时只按 Bundle ID 找，可能还有残留
+    public let fromCatalog: Bool
+    public var total: Int64 { items.reduce(0) { $0 + $1.bytes } }
+    public var leftovers: [Item] { items.filter { !$0.isApp } }
+}
+
+extension Installer {
+    /// 这些 App 不给卸载：系统自带的、常新自己
+    public static func canUninstall(_ app: InstalledApp) -> Bool {
+        if app.hints.isApple || app.bundleID.hasPrefix("com.apple.") { return false }
+        if app.bundleID == Bundle.main.bundleIdentifier || app.bundleID == "dev.local.freshen" { return false }
+        return !app.path.hasPrefix("/System/")
+    }
+
+    public func planUninstall(_ app: InstalledApp, cask: HomebrewCatalog.Cask?) -> UninstallPlan {
+        let home = fm.homeDirectoryForCurrentUser.path
+        let lib = home + "/Library/"
+        var paths: [String] = []
+        let id = app.bundleID
+        if !id.isEmpty {
+            for rel in ["Preferences/\(id).plist", "Application Support/\(id)", "Caches/\(id)", "HTTPStorages/\(id)", "HTTPStorages/\(id).binarycookies",
+                        "Saved Application State/\(id).savedState", "Logs/\(id)", "WebKit/\(id)", "Cookies/\(id).binarycookies",
+                        "Application Scripts/\(id)", "LaunchAgents/\(id).plist"] {
+                paths.append(lib + rel)
+            }
+        }
+        var fromCatalog = false
+        if let c = cask, !c.leftovers.isEmpty {
+            fromCatalog = true
+            for raw in c.leftovers { paths += Installer.expand(raw, home: home) }
+        }
+        var seen = Set<String>()
+        var items = [UninstallPlan.Item(url: app.url, bytes: Installer.size(of: app.url), isApp: true)]
+        for p in paths {
+            let std = (p as NSString).standardizingPath
+            guard Installer.safeLeftover(std, home: home), !seen.contains(std), fm.fileExists(atPath: std) else { continue }
+            // 已经被前面某个目录包含的不重复列
+            if seen.contains(where: { std.hasPrefix($0 + "/") }) { continue }
+            seen.insert(std)
+            items.append(.init(url: URL(fileURLWithPath: std), bytes: Installer.size(of: URL(fileURLWithPath: std)), isApp: false))
+        }
+        return UninstallPlan(app: app, items: items, fromCatalog: fromCatalog)
+    }
+
+    /// 只认 ~/Library 下第二层以下的具体项：不碰 ~/Library 本身和「Application Support」这类公共目录，不碰文稿、桌面、Containers。
+    static func safeLeftover(_ p: String, home: String) -> Bool {
+        let lib = home + "/Library/"
+        guard p.hasPrefix(lib) else { return false }
+        let rel = String(p.dropFirst(lib.count))
+        let parts = rel.split(separator: "/")
+        guard parts.count >= 2 else { return false }
+        let top = String(parts[0])
+        if ["Containers", "Group Containers", "Mobile Documents", "Mail", "Messages", "Keychains", "CloudStorage", "Photos", "Accounts"].contains(top) { return false }
+        // 「Application Support/Google」这类公司级公共目录只有 Homebrew 写明时才会进来，但也不能是第二层的公共容器本身
+        if parts.count == 2 && ["com.apple.sharedfilelist"].contains(String(parts[1])) { return false }
+        if p.contains("/com.apple.") { return false }
+        return true
+    }
+
+    /// 展开 ~ 和通配符（只在最后一段支持 *，和 Homebrew 的写法一致）
+    static func expand(_ raw: String, home: String) -> [String] {
+        let p = raw.hasPrefix("~") ? home + raw.dropFirst() : raw
+        guard p.contains("*") || p.contains("?") else { return [p] }
+        let dir = (p as NSString).deletingLastPathComponent, pat = (p as NSString).lastPathComponent
+        guard !dir.contains("*"), let list = try? FileManager.default.contentsOfDirectory(atPath: dir) else { return [] }
+        return list.filter { fnmatch(pat, $0, 0) == 0 }.map { dir + "/" + $0 }
+    }
+
+    /// 卸载：App 和残留全部挪进备份目录里的一个文件夹，记一条「卸载」记录，3 天内可还原。
+    public func uninstall(_ plan: UninstallPlan, initiator: Initiator = .manual) throws -> Record {
+        let app = plan.app
+        if Installer.isRunning(app.bundleID) { throw InstallError.appRunning }
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let box = backupDir.appendingPathComponent("\(app.name) \(app.version) \(L10n.t("卸载", "uninstalled")) \(stamp)")
+        try fm.createDirectory(at: box, withIntermediateDirectories: true)
+        var manifest: [String: String] = [:]
+        var rec = Record(app: app, to: app.version, initiator: initiator, source: nil)
+        rec.kind = .uninstall
+        let team = Installer.teamInfo(app.url)
+        rec.teamID = team.id; rec.teamName = team.name
+
+        // 先挪 App 本体：挪不动就整个作罢
+        let appDest = box.appendingPathComponent(app.url.lastPathComponent)
+        do { try fm.moveItem(at: app.url, to: appDest) }
+        catch {
+            guard let runner = privilegedRunner,
+                  runner("/bin/mv \(q(app.path)) \(q(appDest.path)) && /usr/sbin/chown -R \(NSUserName()) \(q(appDest.path))") else {
+                try? fm.removeItem(at: box)
+                throw InstallError.permissionDenied(app.path)
+            }
+        }
+        manifest[appDest.lastPathComponent] = app.path
+        var moved = 1, skipped = 0
+        for (i, item) in plan.leftovers.enumerated() {
+            let d = box.appendingPathComponent("\(i)-\(item.url.lastPathComponent)")
+            if (try? fm.moveItem(at: item.url, to: d)) != nil { manifest[d.lastPathComponent] = item.url.path; moved += 1 } else { skipped += 1 }
+        }
+        try? JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted]).write(to: box.appendingPathComponent("manifest.json"))
+        try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: box.path)
+        // 偏好设置有 cfprefsd 缓存，挪走后让它忘掉
+        Shell.run("/usr/bin/defaults", ["delete", app.bundleID], timeout: 10)
+        Shell.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-u", app.path], timeout: 30)
+        // brew 装的：只让 brew 忘掉它（App 已经不在原处，brew 不会再删东西）
+        if let token = app.hints.brewCask, let brew = Installer.brewPath {
+            Shell.run(brew, ["uninstall", "--cask", "--force", token], timeout: 120)
+        }
+        rec.backupPath = box.path
+        rec.dataSnapshotBytes = plan.total
+        rec.keptUntil = Date().addingTimeInterval(Installer.keepDays * 86400)
+        rec.note = skipped == 0
+            ? L10n.t("移走 App 和 \(moved - 1) 项残留，共 \(ByteCountFormatter.string(fromByteCount: plan.total, countStyle: .file))", "Moved the app and \(moved - 1) leftovers")
+            : L10n.t("移走 App 和 \(moved - 1) 项残留，\(skipped) 项没挪动（可能没有权限）", "Moved the app and \(moved - 1) leftovers; \(skipped) could not be moved")
+        records.upsert(rec)
+        Telemetry.shared.track(.uninstall(leftovers: moved - 1, fromCatalog: plan.fromCatalog, initiator: TelemetryEvent.initiator(initiator)))
+        pruneBackups()
+        return rec
+    }
+
+    /// 还原一次卸载：备份里的东西按原路放回；原处已经有同名的就跳过那一项。
+    public func restoreUninstall(_ recordID: UUID, initiator: Initiator = .manual) throws -> Record {
+        guard var orig = records.all().first(where: { $0.id == recordID }), orig.kind == .uninstall,
+              orig.canRollBack, let boxPath = orig.backupPath else {
+            throw InstallError.shell(L10n.t("备份已经不在了，无法还原", "The backup is gone"))
+        }
+        let box = URL(fileURLWithPath: boxPath)
+        guard let d = try? Data(contentsOf: box.appendingPathComponent("manifest.json")),
+              let manifest = try? JSONSerialization.jsonObject(with: d) as? [String: String] else {
+            throw InstallError.shell(L10n.t("备份清单读不到，无法还原", "Backup manifest is unreadable"))
+        }
+        if fm.fileExists(atPath: orig.path) {
+            throw InstallError.shell(L10n.t("「应用程序」里已经有 \(URL(fileURLWithPath: orig.path).lastPathComponent)，先删掉它再还原", "\(orig.appName) is already installed"))
+        }
+        for (name, original) in manifest.sorted(by: { $0.value.hasSuffix(".app") && !$1.value.hasSuffix(".app") }) {
+            let src = box.appendingPathComponent(name), dst = URL(fileURLWithPath: original)
+            guard fm.fileExists(atPath: src.path), !fm.fileExists(atPath: dst.path) else { continue }
+            try? fm.createDirectory(at: dst.deletingLastPathComponent(), withIntermediateDirectories: true)
+            do { try fm.moveItem(at: src, to: dst) }
+            catch {
+                if original == orig.path, let runner = privilegedRunner,
+                   runner("/bin/mv \(q(src.path)) \(q(dst.path))") { continue }
+                if original == orig.path { throw InstallError.permissionDenied(dst.path) }
+            }
+        }
+        Shell.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", orig.path], timeout: 30)
+        try? fm.removeItem(at: box)
+        var rec = orig
+        rec.id = UUID(); rec.date = Date(); rec.kind = .rollback; rec.rollbackOf = orig.id
+        rec.initiator = initiator; rec.backupPath = nil; rec.keptUntil = nil; rec.dataSnapshotBytes = nil
+        rec.fromVersion = "—"; rec.note = L10n.t("撤销卸载，App 和设置放回原处", "Uninstall undone")
+        records.upsert(rec)
+        orig.rolledBackAt = Date()
+        records.upsert(orig)
+        Telemetry.shared.track(.uninstallRestored(hoursSince: Date().timeIntervalSince(orig.date) / 3600))
+        return rec
+    }
+
+    static var brewPath: String? {
+        ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+}

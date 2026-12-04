@@ -1,0 +1,1359 @@
+{
+ "version": 2,
+ "updated": "2026-12-04",
+ "groups": [
+  {
+   "id": "daily",
+   "title": "中文用户常用",
+   "titleEn": "Everyday apps in China"
+  },
+  {
+   "id": "ai",
+   "title": "AI 助手",
+   "titleEn": "AI assistants"
+  },
+  {
+   "id": "tools",
+   "title": "效率工具",
+   "titleEn": "Utilities"
+  },
+  {
+   "id": "notes",
+   "title": "笔记",
+   "titleEn": "Notes"
+  },
+  {
+   "id": "web",
+   "title": "浏览器和开发",
+   "titleEn": "Browsers and developer tools"
+  }
+ ],
+ "featured": [
+  {
+   "id": "raycast",
+   "kicker": "效率",
+   "kickerEn": "Productivity",
+   "why": "按一下快捷键，打开 App、算数、找回复制过的内容，都在一个框里。",
+   "whyEn": "One shortcut to open apps, do quick math and find things you copied, all in one box.",
+   "tint": "#F3E7E4"
+  },
+  {
+   "id": "iina",
+   "kicker": "看视频",
+   "kickerEn": "Video",
+   "why": "mkv、rmvb 拖进来就能放，字幕可以在线找，Mac 上看片最顺手。",
+   "whyEn": "Drop in an mkv or rmvb and it plays. Finds subtitles online too.",
+   "tint": "#E6ECF6"
+  },
+  {
+   "id": "obsidian",
+   "kicker": "笔记",
+   "kickerEn": "Notes",
+   "why": "笔记就是你电脑上的文件，用链接把想法串起来，哪天不用了文件还在。",
+   "whyEn": "Your notes are plain files on your Mac, linked together. They stay yours if you ever leave.",
+   "tint": "#ECE7F5"
+  },
+  {
+   "id": "input-source-pro",
+   "kicker": "输入法",
+   "kickerEn": "Input",
+   "why": "切到微信自动换中文，切到终端自动换英文，不用再按切换键。",
+   "whyEn": "Switches to Chinese in WeChat and English in Terminal automatically.",
+   "tint": "#EEEAE2"
+  },
+  {
+   "id": "snipaste",
+   "kicker": "截图",
+   "kickerEn": "Screenshots",
+   "why": "截完图可以贴在屏幕上，一边看一边对照着做。",
+   "whyEn": "Pin a screenshot on top of everything and work against it.",
+   "tint": "#E5EEF0"
+  },
+  {
+   "id": "maccy",
+   "kicker": "剪贴板",
+   "kickerEn": "Clipboard",
+   "why": "复制过的东西都记着，按快捷键搜一下就能贴回来。",
+   "whyEn": "Remembers what you copied. Press a shortcut, search, paste.",
+   "tint": "#F1ECE2"
+  }
+ ],
+ "ours": [
+  {
+   "id": "zapthen",
+   "group": "tools",
+   "about": "按住鼠标右键弹出一个面板，开 App、算个数、找刚才复制的东西都在里面，不用记快捷键。我们自己做的，免费。",
+   "aboutEn": "Hold right-click for one panel that opens apps, does quick math and finds what you just copied. Made by us, free.",
+   "uses": [
+    "按住右键打开常用的 App 和网页",
+    "在面板里直接算个数",
+    "找回刚才复制过的内容"
+   ],
+   "usesEn": [
+    "Open apps and sites with a held right-click",
+    "Do quick math in the panel",
+    "Find what you just copied"
+   ],
+   "notes": [
+    "要给它「辅助功能」权限才能接住右键"
+   ],
+   "notesEn": [
+    "Needs Accessibility permission to use right-click"
+   ]
+  },
+  {
+   "id": "voiceinput",
+   "group": "ai",
+   "about": "按住一个键说话，松手时字已经打进输入框，在任何 App 里都能用。我们自己做的。",
+   "aboutEn": "Hold a key and talk; let go and the words are already typed, in any app. Made by us.",
+   "uses": [
+    "在任何 App 的输入框里用说的代替打字",
+    "写长消息、回邮件时省去打字"
+   ],
+   "usesEn": [
+    "Talk instead of typing in any text field",
+    "Write long messages and email without typing"
+   ],
+   "notes": [
+    "要给它麦克风和「辅助功能」权限"
+   ],
+   "notesEn": [
+    "Needs Microphone and Accessibility permission"
+   ]
+  },
+  {
+   "id": "shotbox",
+   "group": "tools",
+   "about": "截过的图都存下来，图里的字也认出来，记得图里一个词就能搜到那张图。我们自己做的，免费。",
+   "aboutEn": "Every screenshot is kept and its text recognized, so any word in it finds it again. Made by us, free.",
+   "uses": [
+    "搜一个词，找回以前的截图",
+    "按日期翻看截过的图"
+   ],
+   "usesEn": [
+    "Find an old screenshot by any word in it",
+    "Browse screenshots by date"
+   ]
+  },
+  {
+   "id": "filewise",
+   "group": "tools",
+   "about": "下载的文件和截图自动改成看得懂的名字，放进该去的文件夹。我们自己做的，免费。",
+   "aboutEn": "Downloads and screenshots get readable names and land in the right folder. Made by us, free.",
+   "uses": [
+    "给名字乱七八糟的文件改名",
+    "把文件自动归到对应的文件夹"
+   ],
+   "usesEn": [
+    "Rename files with meaningless names",
+    "File them into the right folders automatically"
+   ]
+  },
+  {
+   "id": "twinsub",
+   "group": "ai",
+   "about": "Mac 上正在放的外语视频和会议，边播边出双语字幕。我们自己做的，在 Mac App Store 上架。",
+   "aboutEn": "Bilingual captions for whatever your Mac is playing, as it plays. Made by us, on the Mac App Store.",
+   "uses": [
+    "看没有字幕的外语视频",
+    "开外语会议时看实时双语字幕"
+   ],
+   "usesEn": [
+    "Watch foreign-language videos without subtitles",
+    "Follow foreign-language meetings with live captions"
+   ],
+   "notes": [
+    "付费 App，在 Mac App Store 购买和更新"
+   ],
+   "notesEn": [
+    "A paid app, bought and updated in the Mac App Store"
+   ]
+  }
+ ],
+ "picks": [
+  {
+   "id": "wechat",
+   "name": "微信",
+   "nameEn": "WeChat",
+   "bundleID": "com.tencent.xinWeChat",
+   "team": "5A4RE8SF68",
+   "developer": "腾讯",
+   "group": "daily",
+   "tagline": "聊天、传文件、看公众号",
+   "taglineEn": "Messaging from Tencent",
+   "price": "free",
+   "homepage": "https://mac.weixin.qq.com",
+   "about": "腾讯的聊天软件。在 Mac 上回消息、拖文件进对话框，比在手机上快得多。",
+   "aboutEn": "Tencent's messaging app. Replying and dragging files into chats is much faster on a Mac than on the phone.",
+   "uses": [
+    "在电脑上回微信，文件直接拖进对话框",
+    "看公众号文章和视频号",
+    "用「文件传输助手」在手机和电脑之间传文件"
+   ],
+   "usesEn": [
+    "Reply to WeChat from your Mac and drop files into chats",
+    "Read Official Account articles and Channels",
+    "Move files between phone and Mac with File Transfer"
+   ],
+   "notes": [
+    "第一次登录要用手机微信扫码确认",
+    "手机上的聊天记录要在手机微信里手动迁移过来"
+   ],
+   "notesEn": [
+    "The first sign-in is confirmed by scanning a code with WeChat on your phone",
+    "Chat history has to be migrated manually from the phone"
+   ]
+  },
+  {
+   "id": "feishu",
+   "name": "飞书",
+   "nameEn": "Feishu",
+   "bundleID": "com.electron.lark",
+   "team": "XY6NLV7YTS",
+   "developer": "飞书",
+   "group": "daily",
+   "tagline": "工作消息、文档和会议",
+   "taglineEn": "Work chat, docs and meetings",
+   "price": "freemium",
+   "homepage": "https://www.feishu.cn/download",
+   "about": "字节跳动的办公软件，消息、文档、表格、日历和视频会议都在一个 App 里。公司在用飞书，电脑上装一个最方便。",
+   "aboutEn": "ByteDance's work suite: chat, docs, sheets, calendar and meetings in one app.",
+   "uses": [
+    "收工作消息，和同事开会",
+    "写飞书文档、改多维表格",
+    "看日历、约会议室"
+   ],
+   "usesEn": [
+    "Work chat and meetings",
+    "Write docs and edit Base tables",
+    "Check your calendar and book rooms"
+   ],
+   "notes": [
+    "要用公司或团队的飞书账号，个人也能免费注册",
+    "海外版叫 Lark，账号和飞书不通用"
+   ],
+   "notesEn": [
+    "You need a Feishu account; individuals can sign up free",
+    "The international version, Lark, uses separate accounts"
+   ]
+  },
+  {
+   "id": "tencent-meeting",
+   "name": "腾讯会议",
+   "nameEn": "Tencent Meeting",
+   "bundleID": "com.tencent.meeting",
+   "team": "88L2Q4487U",
+   "developer": "腾讯",
+   "group": "daily",
+   "tagline": "开视频会议、共享屏幕",
+   "taglineEn": "Video meetings and screen sharing",
+   "price": "freemium",
+   "homepage": "https://meeting.tencent.com/download",
+   "about": "开视频会议、共享屏幕用的。别人发来腾讯会议的会议号，在 Mac 上入会看共享的内容比手机清楚。",
+   "aboutEn": "Video meetings and screen sharing. Joining a Tencent Meeting on a Mac makes shared screens far easier to read.",
+   "uses": [
+    "输入会议号入会",
+    "共享整个屏幕或某一个窗口",
+    "会议录制和实时字幕"
+   ],
+   "usesEn": [
+    "Join with a meeting ID",
+    "Share your whole screen or one window",
+    "Record meetings and show live captions"
+   ],
+   "notes": [
+    "共享屏幕要在系统设置里给它「屏幕录制」权限",
+    "免费版多人会议有时长限制"
+   ],
+   "notesEn": [
+    "Screen sharing needs Screen Recording permission",
+    "Free group meetings have a time limit"
+   ]
+  },
+  {
+   "id": "wpsoffice-cn",
+   "name": "WPS Office",
+   "nameEn": "WPS Office",
+   "bundleID": "com.kingsoft.wpsoffice.mac",
+   "team": "YK4WKE5WAM",
+   "developer": "金山办公",
+   "group": "daily",
+   "tagline": "打开和编辑 Word、Excel、PPT",
+   "taglineEn": "Opens and edits Office documents",
+   "price": "freemium",
+   "homepage": "https://www.wps.cn",
+   "about": "金山的办公软件，打开 Word、Excel、PPT 和 PDF。别人发来的 Office 文件，用它打开格式基本不乱。",
+   "aboutEn": "Kingsoft's office suite for Word, Excel, PowerPoint and PDF files, with formatting that stays intact.",
+   "uses": [
+    "打开和编辑 docx、xlsx、pptx",
+    "看 PDF、做批注",
+    "文档存到 WPS 云，在手机上接着改"
+   ],
+   "usesEn": [
+    "Open and edit docx, xlsx and pptx",
+    "Read and annotate PDFs",
+    "Keep files in WPS Cloud and continue on your phone"
+   ],
+   "notes": [
+    "云文档要登录 WPS 账号",
+    "PDF 转换等部分功能要会员"
+   ],
+   "notesEn": [
+    "Cloud documents need a WPS account",
+    "Some features, such as PDF conversion, need a membership"
+   ]
+  },
+  {
+   "id": "baidunetdisk",
+   "name": "百度网盘",
+   "nameEn": "Baidu Netdisk",
+   "bundleID": "com.baidu.BaiduNetdisk-mac",
+   "team": "738UU3Y57V",
+   "developer": "百度",
+   "group": "daily",
+   "tagline": "存文件、收别人分享的文件",
+   "taglineEn": "Cloud storage from Baidu",
+   "price": "freemium",
+   "homepage": "https://pan.baidu.com/download",
+   "about": "国内用得最多的网盘。别人分享给你的百度网盘链接，在 Mac 上用它保存和下载。",
+   "aboutEn": "China's most widely used cloud drive. Save and download Baidu share links on your Mac.",
+   "uses": [
+    "保存别人分享的文件",
+    "备份电脑里的文件夹",
+    "把大文件分享给别人"
+   ],
+   "usesEn": [
+    "Save files others share with you",
+    "Back up folders",
+    "Share large files"
+   ],
+   "notes": [
+    "要登录百度账号",
+    "不开会员时下载速度有限制"
+   ],
+   "notesEn": [
+    "Needs a Baidu account",
+    "Downloads are throttled without a membership"
+   ]
+  },
+  {
+   "id": "adrive",
+   "name": "阿里云盘",
+   "nameEn": "Alibaba Cloud Drive",
+   "bundleID": "com.alicloud.smartdrive",
+   "team": "94F2JS8SWX",
+   "developer": "阿里巴巴",
+   "group": "daily",
+   "tagline": "存照片和文件，多设备同步",
+   "taglineEn": "Cloud storage from Alibaba",
+   "price": "freemium",
+   "homepage": "https://www.alipan.com/download",
+   "about": "阿里的网盘，存照片和文件，在手机和电脑之间同步。",
+   "aboutEn": "Alibaba's cloud drive for photos and files, synced between phone and Mac.",
+   "uses": [
+    "备份照片和文件",
+    "在电脑和手机之间同步文件夹",
+    "保存别人分享的阿里云盘链接"
+   ],
+   "usesEn": [
+    "Back up photos and files",
+    "Sync folders between Mac and phone",
+    "Save Aliyun Drive share links"
+   ],
+   "notes": [
+    "要登录阿里云盘账号",
+    "更大的空间和部分功能要会员"
+   ],
+   "notesEn": [
+    "Needs an Aliyun Drive account",
+    "More space and some features need a membership"
+   ]
+  },
+  {
+   "id": "neteasemusic",
+   "name": "网易云音乐",
+   "nameEn": "NetEase Cloud Music",
+   "bundleID": "com.netease.163music",
+   "team": "43B53CMF9D",
+   "developer": "网易云音乐",
+   "group": "daily",
+   "tagline": "听歌、听播客、看歌词",
+   "taglineEn": "Music and podcasts",
+   "price": "freemium",
+   "homepage": "https://music.163.com/#/download",
+   "about": "网易的音乐 App，歌单和评论区是它的特色。Mac 版能在桌面上显示歌词。",
+   "aboutEn": "NetEase's music app, known for its playlists and comments. The Mac version can show lyrics on the desktop.",
+   "uses": [
+    "听歌、听每日推荐",
+    "桌面歌词，在菜单栏控制播放",
+    "听播客和有声书"
+   ],
+   "usesEn": [
+    "Listen to music and daily picks",
+    "Desktop lyrics and menu bar controls",
+    "Podcasts and audiobooks"
+   ],
+   "notes": [
+    "部分歌曲要黑胶 VIP 才能听全曲或下载"
+   ],
+   "notesEn": [
+    "Some songs need a VIP membership to play in full or download"
+   ]
+  },
+  {
+   "id": "qqmusic",
+   "name": "QQ 音乐",
+   "nameEn": "QQ Music",
+   "bundleID": "com.tencent.QQMusicMac",
+   "team": "FN2V63AD2J",
+   "developer": "腾讯",
+   "group": "daily",
+   "tagline": "听歌，曲库大",
+   "taglineEn": "Music from Tencent",
+   "price": "freemium",
+   "homepage": "https://y.qq.com/download/",
+   "about": "腾讯的音乐 App，曲库大，很多歌只在这里有版权。",
+   "aboutEn": "Tencent's music app with a large catalog; many songs are only licensed here.",
+   "uses": [
+    "听歌、搜歌",
+    "下载歌曲离线听",
+    "看歌词"
+   ],
+   "usesEn": [
+    "Listen and search",
+    "Download songs for offline listening",
+    "Read lyrics"
+   ],
+   "notes": [
+    "不少歌要绿钻会员才能听全曲或下载"
+   ],
+   "notesEn": [
+    "Many songs need a Green Diamond membership to play in full or download"
+   ]
+  },
+  {
+   "id": "eudic",
+   "name": "欧路词典",
+   "nameEn": "Eudic",
+   "bundleID": "com.eusoft.eudic",
+   "team": "7L3ARZ2SN3",
+   "developer": "欧路软件",
+   "group": "daily",
+   "tagline": "查单词、划词翻译",
+   "taglineEn": "Dictionary and translation",
+   "price": "freemium",
+   "homepage": "https://www.eudic.net",
+   "about": "查单词用的词典，可以加载各种词库，查词时能看到例句和发音。看英文资料时，选中就能查。",
+   "aboutEn": "A dictionary with add-on word lists, example sentences and pronunciation. Select a word anywhere to look it up.",
+   "uses": [
+    "查英文单词、看例句、听发音",
+    "选中文字，用快捷键翻译",
+    "生词本和手机同步，背单词"
+   ],
+   "usesEn": [
+    "Look up words with examples and audio",
+    "Translate selected text with a shortcut",
+    "Sync your word list with your phone"
+   ],
+   "notes": [
+    "选中翻译要在系统设置里给它「辅助功能」权限",
+    "部分词库和同步功能要付费"
+   ],
+   "notesEn": [
+    "Selection lookup needs Accessibility permission",
+    "Some dictionaries and sync are paid"
+   ]
+  },
+  {
+   "id": "yuque",
+   "name": "语雀",
+   "nameEn": "Yuque",
+   "bundleID": "com.yuque.app",
+   "team": "BPM6A296T5",
+   "developer": "蚂蚁集团",
+   "group": "daily",
+   "tagline": "写文档、建知识库，团队一起编辑",
+   "taglineEn": "Docs and knowledge bases for teams",
+   "price": "freemium",
+   "homepage": "https://www.yuque.com/download",
+   "about": "蚂蚁集团的在线文档，适合写成体系的内容：一个知识库里分章节，团队一起编辑。",
+   "aboutEn": "Ant Group's online docs, built for structured knowledge bases that teams edit together.",
+   "uses": [
+    "写文档、做笔记",
+    "团队一起维护知识库",
+    "把文档分享成网页给别人看"
+   ],
+   "usesEn": [
+    "Write docs and notes",
+    "Maintain a team knowledge base",
+    "Share docs as web pages"
+   ],
+   "notes": [
+    "要登录语雀账号",
+    "团队空间要付费"
+   ],
+   "notesEn": [
+    "Needs a Yuque account",
+    "Team spaces are paid"
+   ]
+  },
+  {
+   "id": "yuanbao",
+   "name": "元宝",
+   "nameEn": "Yuanbao",
+   "bundleID": "com.tencent.yuanbao",
+   "team": "88L2Q4487U",
+   "developer": "腾讯",
+   "group": "ai",
+   "tagline": "问问题、读文档、搜微信公众号文章",
+   "taglineEn": "AI assistant from Tencent",
+   "price": "free",
+   "homepage": "https://yuanbao.tencent.com",
+   "about": "腾讯的 AI 助手，能搜到微信公众号文章，问中文互联网上的事情比较准。",
+   "aboutEn": "Tencent's AI assistant. It can search WeChat articles, which helps with questions about the Chinese web.",
+   "uses": [
+    "问问题、写东西",
+    "上传 PDF、Word，让它总结",
+    "搜公众号文章，回答带出处"
+   ],
+   "usesEn": [
+    "Ask questions and write",
+    "Summarize PDFs and Word files",
+    "Search WeChat articles with sources"
+   ],
+   "notes": [
+    "要用微信或 QQ 登录"
+   ],
+   "notesEn": [
+    "Sign in with WeChat or QQ"
+   ]
+  },
+  {
+   "id": "doubao",
+   "name": "豆包",
+   "nameEn": "Doubao",
+   "bundleID": "com.bot.pc.doubao",
+   "team": "96L78H6LMH",
+   "developer": "字节跳动",
+   "group": "ai",
+   "tagline": "问问题、写东西、划词翻译",
+   "taglineEn": "AI assistant from ByteDance",
+   "price": "free",
+   "homepage": "https://www.doubao.com/download/desktop",
+   "about": "字节跳动的 AI 助手，中文写作和日常问答好用，免费。Mac 版可以选中文字问它，也可以截图问它。",
+   "aboutEn": "ByteDance's free AI assistant, good at Chinese writing and everyday questions. On the Mac you can ask about selected text or a screenshot.",
+   "uses": [
+    "问问题、写和改文章",
+    "选中文字翻译或解释",
+    "读网页和文档，做总结"
+   ],
+   "usesEn": [
+    "Ask questions, write and edit",
+    "Translate or explain selected text",
+    "Summarize pages and documents"
+   ],
+   "notes": [
+    "要登录抖音账号或手机号",
+    "选中文字提问要给它「辅助功能」权限"
+   ],
+   "notesEn": [
+    "Needs a Douyin or phone-number account",
+    "Asking about selected text needs Accessibility permission"
+   ]
+  },
+  {
+   "id": "claude",
+   "name": "Claude",
+   "nameEn": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "team": "Q6L2SF6YDW",
+   "developer": "Anthropic",
+   "group": "ai",
+   "tagline": "写作、编程、读长文档",
+   "taglineEn": "AI assistant from Anthropic",
+   "price": "freemium",
+   "homepage": "https://claude.ai/download",
+   "about": "Anthropic 的 AI 助手，读长文档、写作和编程是强项。Mac 版用快捷键随时叫出来。",
+   "aboutEn": "Anthropic's AI assistant, strongest at long documents, writing and code. Summon it anywhere with a shortcut.",
+   "uses": [
+    "读几百页的 PDF，回答里面的问题",
+    "改稿子、写邮件",
+    "写代码、解释代码"
+   ],
+   "usesEn": [
+    "Answer questions about long PDFs",
+    "Edit drafts and write email",
+    "Write and explain code"
+   ],
+   "notes": [
+    "要 Claude 账号，免费版有用量限制",
+    "在中国大陆要能访问它的服务才能用"
+   ],
+   "notesEn": [
+    "Needs a Claude account; the free plan has usage limits",
+    "Not available in mainland China without access to the service"
+   ]
+  },
+  {
+   "id": "chatgpt",
+   "name": "ChatGPT",
+   "nameEn": "ChatGPT",
+   "bundleID": "com.openai.codex",
+   "team": "2DC432GLL2",
+   "developer": "OpenAI",
+   "group": "ai",
+   "tagline": "问问题、写东西，快捷键随时叫出来",
+   "taglineEn": "AI assistant from OpenAI",
+   "price": "freemium",
+   "homepage": "https://chatgpt.com/download",
+   "about": "OpenAI 的 AI 助手。Mac 版按 Option + 空格，在任何地方都能叫出来问问题。",
+   "aboutEn": "OpenAI's assistant. On the Mac, Option-Space brings it up from anywhere.",
+   "uses": [
+    "随时问问题",
+    "看截图、读文件",
+    "语音对话"
+   ],
+   "usesEn": [
+    "Ask anything, anytime",
+    "Read screenshots and files",
+    "Talk by voice"
+   ],
+   "notes": [
+    "要 OpenAI 账号，免费版有用量限制",
+    "在中国大陆要能访问它的服务才能用"
+   ],
+   "notesEn": [
+    "Needs an OpenAI account; the free plan has usage limits",
+    "Not available in mainland China without access to the service"
+   ]
+  },
+  {
+   "id": "google-gemini",
+   "name": "Gemini",
+   "nameEn": "Gemini",
+   "bundleID": "com.google.GeminiMacOS",
+   "team": "EQHXZ8M8AV",
+   "developer": "Google",
+   "group": "ai",
+   "tagline": "Google 的 AI 助手",
+   "taglineEn": "AI assistant from Google",
+   "price": "freemium",
+   "homepage": "https://gemini.google.com",
+   "about": "Google 的 AI 助手，和 Google 搜索、Gmail、Google 文档连在一起用最顺。",
+   "aboutEn": "Google's AI assistant, at its best alongside Search, Gmail and Docs.",
+   "uses": [
+    "问问题，回答带上搜索结果",
+    "总结 Gmail 和 Google 文档里的内容",
+    "看图片和文件"
+   ],
+   "usesEn": [
+    "Answers grounded in Google Search",
+    "Summarize Gmail and Google Docs",
+    "Understand images and files"
+   ],
+   "notes": [
+    "要 Google 账号",
+    "在中国大陆要能访问 Google 的服务才能用"
+   ],
+   "notesEn": [
+    "Needs a Google account",
+    "Not available in mainland China without access to Google"
+   ]
+  },
+  {
+   "id": "cherry-studio",
+   "name": "Cherry Studio",
+   "nameEn": "Cherry Studio",
+   "bundleID": "com.kangfenmao.CherryStudio",
+   "team": "87242QY66T",
+   "developer": "Cherry Studio",
+   "group": "ai",
+   "tagline": "一个窗口里用多家 AI 模型",
+   "taglineEn": "Many AI models in one app",
+   "price": "free",
+   "homepage": "https://www.cherry-ai.com",
+   "about": "一个桌面客户端里接多家 AI 模型。填上 DeepSeek、通义、OpenAI 等平台的密钥就能用，对话记录存在本机。",
+   "aboutEn": "One desktop client for many AI models. Add keys for DeepSeek, Qwen, OpenAI and others; chats stay on your Mac.",
+   "uses": [
+    "同一个问题问几家模型，对比回答",
+    "在本机保存对话和资料库",
+    "接本机运行的模型"
+   ],
+   "usesEn": [
+    "Ask several models the same question",
+    "Keep chats and knowledge bases on your Mac",
+    "Connect models running locally"
+   ],
+   "notes": [
+    "要自己去各家平台申请密钥，按用量付费"
+   ],
+   "notesEn": [
+    "You bring your own keys and pay each provider for usage"
+   ]
+  },
+  {
+   "id": "raycast",
+   "name": "Raycast",
+   "nameEn": "Raycast",
+   "bundleID": "com.raycast.macos",
+   "team": "SY64MV22J9",
+   "developer": "Raycast",
+   "group": "tools",
+   "tagline": "比聚焦搜索更快的启动器，还能管剪贴板和窗口",
+   "taglineEn": "A faster launcher with clipboard and window tools",
+   "price": "freemium",
+   "homepage": "https://www.raycast.com",
+   "about": "取代聚焦搜索的启动器。按一个快捷键打开搜索框，开 App、算数、翻剪贴板历史、摆窗口都在里面。",
+   "aboutEn": "A Spotlight replacement. One shortcut opens a search bar for apps, math, clipboard history and window layout.",
+   "uses": [
+    "用快捷键开 App、找文件",
+    "翻剪贴板历史",
+    "装扩展做更多事，比如翻译、查日历"
+   ],
+   "usesEn": [
+    "Open apps and files with a shortcut",
+    "Search clipboard history",
+    "Add extensions for translation, calendars and more"
+   ],
+   "notes": [
+    "AI 功能和云同步要订阅 Pro",
+    "第一次打开会建议你把聚焦搜索的快捷键让给它"
+   ],
+   "notesEn": [
+    "AI features and cloud sync need Raycast Pro",
+    "It suggests taking over the Spotlight shortcut on first launch"
+   ]
+  },
+  {
+   "id": "snipaste",
+   "name": "Snipaste",
+   "nameEn": "Snipaste",
+   "bundleID": "com.Snipaste",
+   "team": "NGTL73P583",
+   "developer": "Le Liu",
+   "group": "tools",
+   "tagline": "截图，再把截图贴在屏幕上对照",
+   "taglineEn": "Screenshot and pin it on screen",
+   "price": "freemium",
+   "homepage": "https://www.snipaste.com",
+   "about": "截图工具，特点是能把截图「贴」在屏幕最上层，对照着写东西、填表。",
+   "aboutEn": "A screenshot tool that can pin captures on top of everything, handy for side-by-side reference.",
+   "uses": [
+    "截图时自动识别窗口和按钮的边界",
+    "把截图贴在屏幕上对照",
+    "在截图上画框、打码、加文字"
+   ],
+   "usesEn": [
+    "Snap to windows and buttons while capturing",
+    "Pin screenshots on screen",
+    "Draw boxes, blur and add text"
+   ],
+   "notes": [
+    "要在系统设置里给它「屏幕录制」权限",
+    "基础功能免费，专业版付费"
+   ],
+   "notesEn": [
+    "Needs Screen Recording permission",
+    "Core features are free; Pro is paid"
+   ]
+  },
+  {
+   "id": "pixpin",
+   "name": "PixPin",
+   "nameEn": "PixPin",
+   "bundleID": "com.depthpicture.PixPin",
+   "team": "N6RUM69A6S",
+   "developer": "深度图景",
+   "group": "tools",
+   "tagline": "截图、长截图、贴图、识别文字",
+   "taglineEn": "Screenshots, scrolling capture and text recognition",
+   "price": "freemium",
+   "homepage": "https://pixpinapp.com",
+   "about": "国产截图工具，长截图和识别文字做得好，免费版就够日常用。",
+   "aboutEn": "A screenshot tool with excellent scrolling capture and text recognition; the free tier covers daily use.",
+   "uses": [
+    "长截图：滚动的网页一次截完",
+    "把截图里的文字直接复制出来",
+    "把截图贴在屏幕上对照"
+   ],
+   "usesEn": [
+    "Scrolling capture of long pages",
+    "Copy text straight out of screenshots",
+    "Pin screenshots on screen"
+   ],
+   "notes": [
+    "要给它「屏幕录制」权限",
+    "部分高级功能要会员"
+   ],
+   "notesEn": [
+    "Needs Screen Recording permission",
+    "Some advanced features need a membership"
+   ]
+  },
+  {
+   "id": "utools",
+   "name": "uTools",
+   "nameEn": "uTools",
+   "bundleID": "org.yuanli.utools",
+   "team": "9RRPKPTRUT",
+   "developer": "uTools",
+   "group": "tools",
+   "tagline": "一个快捷键打开搜索框，装插件做小事",
+   "taglineEn": "A launcher with plugins",
+   "price": "freemium",
+   "homepage": "https://www.u-tools.cn",
+   "about": "按一个快捷键打开的搜索框，靠插件做事：翻译、取色、二维码，插件市场里有上千个。",
+   "aboutEn": "A shortcut-launched search bar powered by plugins for translation, color picking, QR codes and much more.",
+   "uses": [
+    "输入名字就能开 App 和文件",
+    "装插件处理小事，比如翻译、取色",
+    "剪贴板历史"
+   ],
+   "usesEn": [
+    "Open apps and files by name",
+    "Use plugins for small jobs like translation",
+    "Clipboard history"
+   ],
+   "notes": [
+    "插件来自第三方开发者，装之前看看评价",
+    "部分功能要会员"
+   ],
+   "notesEn": [
+    "Plugins come from third parties; check reviews first",
+    "Some features need a membership"
+   ]
+  },
+  {
+   "id": "input-source-pro",
+   "name": "Input Source Pro",
+   "nameEn": "Input Source Pro",
+   "bundleID": "com.runjuu.Input-Source-Pro",
+   "team": "468WY4C4MA",
+   "developer": "Runju Huang",
+   "group": "tools",
+   "tagline": "切到哪个 App 就自动换成对应的输入法",
+   "taglineEn": "Switches input method per app",
+   "price": "free",
+   "homepage": "https://inputsource.pro",
+   "about": "切到哪个 App 就自动换成对应的输入法：微信里用中文，终端里用英文，不用每次手动切。",
+   "aboutEn": "Switches input methods per app automatically: Chinese in WeChat, English in Terminal.",
+   "uses": [
+    "给每个 App 设默认输入法",
+    "给某些网站设默认输入法",
+    "切换时在光标旁提示当前输入法"
+   ],
+   "usesEn": [
+    "Set a default input method per app",
+    "Set one per website",
+    "See the current input method next to the cursor"
+   ],
+   "notes": [
+    "要给它「辅助功能」权限才能切输入法"
+   ],
+   "notesEn": [
+    "Needs Accessibility permission to switch input methods"
+   ]
+  },
+  {
+   "id": "maccy",
+   "name": "Maccy",
+   "nameEn": "Maccy",
+   "bundleID": "org.p0deje.Maccy",
+   "team": "MN3X4648SC",
+   "developer": "Alexey Rodionov",
+   "group": "tools",
+   "tagline": "记住复制过的内容，随时找回来",
+   "taglineEn": "Clipboard history",
+   "price": "free",
+   "homepage": "https://maccy.app",
+   "about": "轻量的剪贴板历史。复制过的东西都记下来，按快捷键搜出来再粘贴。",
+   "aboutEn": "A lightweight clipboard history. Everything you copy is kept; search it with a shortcut and paste.",
+   "uses": [
+    "找回之前复制过的文字和链接",
+    "把常用内容置顶",
+    "密码管理器里复制的内容可以不记"
+   ],
+   "usesEn": [
+    "Find text and links you copied earlier",
+    "Pin frequently used items",
+    "Skip items copied from password managers"
+   ],
+   "notes": [
+    "要给它「辅助功能」权限才能直接粘贴",
+    "App Store 上的版本收费，这里装的是开发者官网的免费版"
+   ],
+   "notesEn": [
+    "Needs Accessibility permission to paste directly",
+    "The App Store version is paid; this is the free version from the developer"
+   ]
+  },
+  {
+   "id": "rectangle",
+   "name": "Rectangle",
+   "nameEn": "Rectangle",
+   "bundleID": "com.knollsoft.Rectangle",
+   "team": "XSYZ3E4B7D",
+   "developer": "Ryan Hanson",
+   "group": "tools",
+   "tagline": "用快捷键把窗口摆到左半边、右半边",
+   "taglineEn": "Move windows with shortcuts",
+   "price": "freemium",
+   "homepage": "https://rectangleapp.com",
+   "about": "用快捷键摆窗口：左半边、右半边、四分之一、最大化。也可以把窗口拖到屏幕边缘自动摆好。",
+   "aboutEn": "Arrange windows with shortcuts: halves, quarters, maximize. Or drag a window to a screen edge.",
+   "uses": [
+    "快捷键把窗口放到左半边或右半边",
+    "拖到屏幕角落，自动变成四分之一",
+    "两个窗口左右并排对照"
+   ],
+   "usesEn": [
+    "Snap windows to halves with a shortcut",
+    "Drag to a corner for a quarter",
+    "Put two windows side by side"
+   ],
+   "notes": [
+    "要给它「辅助功能」权限",
+    "Pro 版付费，多了自定义布局等功能"
+   ],
+   "notesEn": [
+    "Needs Accessibility permission",
+    "Pro is paid and adds custom layouts"
+   ]
+  },
+  {
+   "id": "stats",
+   "name": "Stats",
+   "nameEn": "Stats",
+   "bundleID": "eu.exelban.Stats",
+   "team": "RP2S87B72W",
+   "developer": "Serhiy Mytrovtsiy",
+   "group": "tools",
+   "tagline": "在菜单栏看 CPU、内存、网速",
+   "taglineEn": "System stats in the menu bar",
+   "price": "free",
+   "homepage": "https://github.com/exelban/stats",
+   "about": "在菜单栏显示 CPU、内存、磁盘、网速和电池，点开能看是哪个 App 在占用。开源，免费。",
+   "aboutEn": "CPU, memory, disk, network and battery in the menu bar, with the top apps one click away. Open source and free.",
+   "uses": [
+    "看电脑为什么变卡、风扇为什么转",
+    "看实时网速",
+    "看电池健康和温度"
+   ],
+   "usesEn": [
+    "See why the Mac is slow or the fan is spinning",
+    "Watch network speed",
+    "Check battery health and temperature"
+   ],
+   "notes": [
+    "每个模块可以单独开关，全开会挤满菜单栏"
+   ],
+   "notesEn": [
+    "Each module can be turned off; all of them together fill the menu bar"
+   ]
+  },
+  {
+   "id": "hiddenbar",
+   "name": "Hidden Bar",
+   "nameEn": "Hidden Bar",
+   "bundleID": "com.dwarvesv.minimalbar",
+   "team": "W777S7V8TN",
+   "developer": "Dwarves Foundation",
+   "group": "tools",
+   "tagline": "把菜单栏里用不上的图标收起来",
+   "taglineEn": "Hide menu bar icons",
+   "price": "free",
+   "homepage": "https://github.com/dwarvesf/hidden",
+   "about": "把菜单栏上不常用的图标收到一个箭头后面，需要时点开。",
+   "aboutEn": "Tucks rarely used menu bar icons behind an arrow until you need them.",
+   "uses": [
+    "收起菜单栏上的杂图标",
+    "在刘海屏上给常用图标腾出位置",
+    "一键展开全部图标"
+   ],
+   "usesEn": [
+    "Hide menu bar clutter",
+    "Make room for important icons on notched screens",
+    "Reveal everything with one click"
+   ],
+   "notes": [
+    "按住 ⌘ 拖动图标，决定哪些收起来"
+   ],
+   "notesEn": [
+    "Hold ⌘ and drag icons to choose which ones hide"
+   ]
+  },
+  {
+   "id": "keka",
+   "name": "Keka",
+   "nameEn": "Keka",
+   "bundleID": "com.aone.keka",
+   "team": "4FG648TM2A",
+   "developer": "Jorge Garcia",
+   "group": "tools",
+   "tagline": "解压 rar、7z，也能压缩",
+   "taglineEn": "Opens rar, 7z and more",
+   "price": "free",
+   "homepage": "https://www.keka.io",
+   "about": "压缩解压工具，rar、7z、zip 都能解，也能压成带密码的包。",
+   "aboutEn": "Compress and extract rar, 7z, zip and more, including password-protected archives.",
+   "uses": [
+    "解压 rar、7z、tar 等格式",
+    "压缩时设密码",
+    "把大文件分卷压缩"
+   ],
+   "usesEn": [
+    "Extract rar, 7z, tar and more",
+    "Password-protect archives",
+    "Split large files into volumes"
+   ],
+   "notes": [
+    "官网下载免费，App Store 版收费，付的钱用来支持开发者"
+   ],
+   "notesEn": [
+    "Free from the website; the paid App Store version supports the developer"
+   ]
+  },
+  {
+   "id": "iina",
+   "name": "IINA",
+   "nameEn": "IINA",
+   "bundleID": "com.colliderli.iina",
+   "team": "67CQ77V27R",
+   "developer": "IINA",
+   "group": "tools",
+   "tagline": "看视频，几乎什么格式都能放",
+   "taglineEn": "Plays almost any video",
+   "price": "free",
+   "homepage": "https://iina.io",
+   "about": "Mac 上的视频播放器，mkv、rmvb、带外挂字幕的都能直接放，界面和系统一致。开源，免费。",
+   "aboutEn": "A Mac-native video player for mkv, rmvb and external subtitles. Open source and free.",
+   "uses": [
+    "播放几乎所有格式的视频",
+    "在线找字幕，或把字幕文件拖进去",
+    "画中画、倍速、记住上次播到哪"
+   ],
+   "usesEn": [
+    "Play nearly any video format",
+    "Find subtitles online or drop in a file",
+    "Picture in picture, speed control and resume"
+   ]
+  },
+  {
+   "id": "shottr",
+   "name": "Shottr",
+   "nameEn": "Shottr",
+   "bundleID": "cc.ffitch.shottr",
+   "team": "2Y683PRQWN",
+   "developer": "Max Kovalenko",
+   "group": "tools",
+   "tagline": "截图后马上标注、量尺寸、取颜色",
+   "taglineEn": "Screenshot, annotate and measure",
+   "price": "freemium",
+   "homepage": "https://shottr.cc",
+   "about": "小巧的截图工具，截完马上能标注、量像素、取颜色，做设计和写文档时常用。",
+   "aboutEn": "A small screenshot tool for instant annotation, pixel measuring and color picking.",
+   "uses": [
+    "截图后加箭头、文字、打码",
+    "量两点之间的像素距离",
+    "识别截图里的文字"
+   ],
+   "usesEn": [
+    "Add arrows, text and blur",
+    "Measure pixel distances",
+    "Recognize text in screenshots"
+   ],
+   "notes": [
+    "要给它「屏幕录制」权限",
+    "可以免费用，付费去掉提示并支持开发者"
+   ],
+   "notesEn": [
+    "Needs Screen Recording permission",
+    "Free to use; paying removes reminders and supports the developer"
+   ]
+  },
+  {
+   "id": "itsycal",
+   "name": "Itsycal",
+   "nameEn": "Itsycal",
+   "bundleID": "com.mowglii.ItsycalApp",
+   "team": "HFT3T55WND",
+   "developer": "Mowglii",
+   "group": "tools",
+   "tagline": "点菜单栏的日期就能看日历",
+   "taglineEn": "A calendar in the menu bar",
+   "price": "free",
+   "homepage": "https://www.mowglii.com/itsycal/",
+   "about": "点菜单栏上的日期，弹出一个小日历，能看系统日历里的日程。",
+   "aboutEn": "Click the date in the menu bar for a small calendar with your events.",
+   "uses": [
+    "看这个月的日期和星期",
+    "看今天和接下来几天的日程",
+    "自定义菜单栏日期的格式"
+   ],
+   "usesEn": [
+    "See the month at a glance",
+    "See today's and upcoming events",
+    "Customize the menu bar date format"
+   ],
+   "notes": [
+    "要给它日历权限才能显示日程"
+   ],
+   "notesEn": [
+    "Needs Calendar permission to show events"
+   ]
+  },
+  {
+   "id": "obsidian",
+   "name": "Obsidian",
+   "nameEn": "Obsidian",
+   "bundleID": "md.obsidian",
+   "team": "6JSW4SJWN9",
+   "developer": "Obsidian",
+   "group": "notes",
+   "tagline": "笔记存成本机文件，互相链接",
+   "taglineEn": "Notes as local files, linked together",
+   "price": "freemium",
+   "homepage": "https://obsidian.md",
+   "about": "笔记存成电脑上的 Markdown 文件，笔记之间可以互相链接。文件在你自己手里，换软件也带得走。",
+   "aboutEn": "Notes are plain Markdown files on your Mac, linked to each other. Your files stay yours.",
+   "uses": [
+    "写笔记，用双向链接把相关内容串起来",
+    "在关系图里看笔记之间的联系",
+    "装社区插件扩展功能"
+   ],
+   "usesEn": [
+    "Write notes and connect them with links",
+    "See connections in the graph view",
+    "Extend it with community plugins"
+   ],
+   "notes": [
+    "多设备同步要自己用网盘，或订阅官方同步",
+    "个人使用免费"
+   ],
+   "notesEn": [
+    "Sync across devices with your own cloud drive or the paid Sync service",
+    "Free for personal use"
+   ]
+  },
+  {
+   "id": "siyuan",
+   "name": "思源笔记",
+   "nameEn": "SiYuan",
+   "bundleID": "org.b3log.siyuan",
+   "team": "FJT3K7XAD8",
+   "developer": "云南链滴",
+   "group": "notes",
+   "tagline": "块级引用的笔记，数据存在本机",
+   "taglineEn": "Block-based notes stored locally",
+   "price": "freemium",
+   "homepage": "https://b3log.org/siyuan/",
+   "about": "国产笔记软件，每一段内容都能在别处被引用，数据存在本机。",
+   "aboutEn": "A local-first note app where every block can be referenced elsewhere.",
+   "uses": [
+    "块级引用和嵌入",
+    "写日记、建知识库",
+    "导出 Markdown、PDF"
+   ],
+   "usesEn": [
+    "Reference and embed blocks",
+    "Journal and build a knowledge base",
+    "Export to Markdown and PDF"
+   ],
+   "notes": [
+    "官方云同步要付费，也可以用自己的 S3 或 WebDAV"
+   ],
+   "notesEn": [
+    "Official sync is paid; you can also use your own S3 or WebDAV"
+   ]
+  },
+  {
+   "id": "miaoyan",
+   "name": "妙言",
+   "nameEn": "MiaoYan",
+   "bundleID": "com.tw93.miaoyan",
+   "team": "5EH69Y5X38",
+   "developer": "tw93",
+   "group": "notes",
+   "tagline": "轻量的 Markdown 笔记",
+   "taglineEn": "A light Markdown notes app",
+   "price": "free",
+   "homepage": "https://miaoyan.app",
+   "about": "很轻的 Markdown 笔记，打开就写，文件存在你选的文件夹里。开源，免费。",
+   "aboutEn": "A minimal Markdown note app; files live in a folder you choose. Open source and free.",
+   "uses": [
+    "随手写 Markdown",
+    "预览，导出成图片和 PDF",
+    "用 iCloud 文件夹在多台 Mac 之间同步"
+   ],
+   "usesEn": [
+    "Write Markdown quickly",
+    "Preview and export to image or PDF",
+    "Sync across Macs via an iCloud folder"
+   ]
+  },
+  {
+   "id": "yinxiangbiji",
+   "name": "印象笔记",
+   "nameEn": "Yinxiang Biji",
+   "bundleID": "com.yinxiang.Mac",
+   "team": "7D498F54KM",
+   "developer": "印象笔记",
+   "group": "notes",
+   "tagline": "剪藏网页、记笔记、多设备同步",
+   "taglineEn": "Notes and web clipping",
+   "price": "freemium",
+   "homepage": "https://www.yinxiang.com/download/",
+   "about": "印象笔记，Evernote 在中国的版本。剪藏网页、存附件、多设备同步，老用户多。",
+   "aboutEn": "Evernote's China edition for web clipping, attachments and sync.",
+   "uses": [
+    "剪藏网页和公众号文章",
+    "记笔记、存附件",
+    "手机和电脑同步"
+   ],
+   "usesEn": [
+    "Clip web pages and articles",
+    "Take notes and store attachments",
+    "Sync between phone and Mac"
+   ],
+   "notes": [
+    "免费版有设备数和上传量限制",
+    "和国际版 Evernote 的账号不通用"
+   ],
+   "notesEn": [
+    "The free plan limits devices and uploads",
+    "Accounts are separate from international Evernote"
+   ]
+  },
+  {
+   "id": "microsoft-edge",
+   "name": "Microsoft Edge",
+   "nameEn": "Microsoft Edge",
+   "bundleID": "com.microsoft.edgemac",
+   "team": "UBF8T346G9",
+   "developer": "Microsoft",
+   "group": "web",
+   "tagline": "浏览器，国内访问快，能装 Chrome 扩展",
+   "taglineEn": "Browser from Microsoft",
+   "price": "free",
+   "homepage": "https://www.microsoft.com/edge",
+   "about": "微软的浏览器，内核和 Chrome 一样，能装 Chrome 扩展，在国内能直接登录和同步。",
+   "aboutEn": "Microsoft's Chromium browser. Runs Chrome extensions and syncs without extra network setup in China.",
+   "uses": [
+    "上网，装 Chrome 应用商店里的扩展",
+    "用微软账号同步书签和密码",
+    "网页翻译、阅读模式"
+   ],
+   "usesEn": [
+    "Browse and install Chrome Web Store extensions",
+    "Sync bookmarks and passwords with a Microsoft account",
+    "Translate pages and use reading mode"
+   ]
+  },
+  {
+   "id": "google-chrome",
+   "name": "Google Chrome",
+   "nameEn": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "team": "EQHXZ8M8AV",
+   "developer": "Google",
+   "group": "web",
+   "tagline": "浏览器，扩展最多",
+   "taglineEn": "Browser from Google",
+   "price": "free",
+   "homepage": "https://www.google.com/chrome/",
+   "about": "Google 的浏览器，扩展最多，网页兼容性最好。",
+   "aboutEn": "Google's browser, with the most extensions and the best site compatibility.",
+   "uses": [
+    "上网，装各种扩展",
+    "用 Google 账号同步书签和密码",
+    "用开发者工具调试网页"
+   ],
+   "usesEn": [
+    "Browse with any extension",
+    "Sync bookmarks and passwords with Google",
+    "Debug pages with DevTools"
+   ],
+   "notes": [
+    "同步要能访问 Google 的服务"
+   ],
+   "notesEn": [
+    "Sync needs access to Google services"
+   ]
+  },
+  {
+   "id": "visual-studio-code",
+   "name": "Visual Studio Code",
+   "nameEn": "Visual Studio Code",
+   "bundleID": "com.microsoft.VSCode",
+   "team": "UBF8T346G9",
+   "developer": "Microsoft",
+   "group": "web",
+   "tagline": "写代码的编辑器，插件多",
+   "taglineEn": "Code editor from Microsoft",
+   "price": "free",
+   "homepage": "https://code.visualstudio.com",
+   "about": "微软的免费代码编辑器，插件覆盖几乎所有语言。",
+   "aboutEn": "Microsoft's free code editor, with extensions for nearly every language.",
+   "uses": [
+    "写代码、调试",
+    "装插件支持各种语言",
+    "连远程服务器上的代码"
+   ],
+   "usesEn": [
+    "Write and debug code",
+    "Add language support with extensions",
+    "Work on code on remote servers"
+   ]
+  },
+  {
+   "id": "iterm2",
+   "name": "iTerm2",
+   "nameEn": "iTerm2",
+   "bundleID": "com.googlecode.iterm2",
+   "team": "H7V7XYVQ7D",
+   "developer": "George Nachman",
+   "group": "web",
+   "tagline": "比系统终端好用的终端",
+   "taglineEn": "A better Terminal",
+   "price": "free",
+   "homepage": "https://iterm2.com",
+   "about": "Mac 上最常用的第三方终端，分屏、搜索和配色都比系统终端多。",
+   "aboutEn": "The most popular Terminal replacement on the Mac, with split panes, search and themes.",
+   "uses": [
+    "一个窗口里分屏开多个终端",
+    "快捷键呼出下拉终端",
+    "搜索输出、自动补全"
+   ],
+   "usesEn": [
+    "Split panes in one window",
+    "A drop-down terminal on a hotkey",
+    "Search output and autocomplete"
+   ]
+  },
+  {
+   "id": "ghostty",
+   "name": "Ghostty",
+   "nameEn": "Ghostty",
+   "bundleID": "com.mitchellh.ghostty",
+   "team": "24VZTF6M5V",
+   "developer": "Mitchell Hashimoto",
+   "group": "web",
+   "tagline": "又快又轻的终端",
+   "taglineEn": "A fast terminal",
+   "price": "free",
+   "homepage": "https://ghostty.org",
+   "about": "新一代的终端，启动和滚动都很快，设置写在一个文本文件里。",
+   "aboutEn": "A fast modern terminal, configured with a single text file.",
+   "uses": [
+    "日常用命令行",
+    "分屏和标签页",
+    "在文本文件里设字体和配色"
+   ],
+   "usesEn": [
+    "Everyday command line",
+    "Splits and tabs",
+    "Set fonts and colors in a text file"
+   ]
+  }
+ ]
+}

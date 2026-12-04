@@ -1,0 +1,87 @@
+import SwiftUI
+import AppKit
+import UpkeepCore
+
+/// 离屏出图自检（界面核对用，不上屏）：Upkeep --snapshot-selftest <目录>，检查一遍、出深浅两张 PNG 后退出。
+enum Snapshot {
+    @MainActor
+    static func runIfRequested() -> Bool {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "--snapshot-selftest"), i + 1 < args.count else { return false }
+        let dir = args[i + 1]
+        NSApplication.shared.setActivationPolicy(.prohibited)
+        Task { @MainActor in
+            let model = Model()
+            model.allowAuto = false
+            await model.check()
+            let env = ProcessInfo.processInfo.environment
+            // 出图核对用：把第一个可安装的标成没装上
+            if env["UPKEEP_SNAPSHOT_FAIL"] != nil, let u = model.safeUpdates.first {
+                model.rowStates[u.result.id] = .failed(L10n.t("安装包解不开（dmg：image not recognized）", "Could not open the package"))
+            }
+            for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                let view: AnyView
+                switch env["UPKEEP_SNAPSHOT_SHEET"] {
+                case "ignored": view = AnyView(IgnoreListView().environmentObject(model))
+                case let t? where t.hasPrefix("settings-"):
+                    model.settingsTab = SettingsTab(rawValue: String(t.dropFirst(9))) ?? .general
+                    view = AnyView(SettingsRoot().environmentObject(model))
+                case "about": view = AnyView(AboutView())
+                case "uninstall":   // 卸载确认框：拿一个有 Homebrew 残留清单的 App
+                    let c = await model.catalog()
+                    let want = env["UPKEEP_SNAPSHOT_APP"] ?? "Raycast"
+                    let r = model.results.first { $0.app.name == want } ?? model.upToDate.first!
+                    let plan = Installer.shared.planUninstall(r.app, cask: c.cask(for: r.app))
+                    view = AnyView(UninstallSheet(plan: plan).environmentObject(model).background(UP.panel))
+                case "detail":      // 严选介绍页：UPKEEP_SNAPSHOT_APP 填目录 id，ours. 开头是我们自己的 App
+                    let want = env["UPKEEP_SNAPSHOT_APP"] ?? "raycast"
+                    let c = PickLibrary.shared.catalog!
+                    let app: ShelfApp
+                    if want.hasPrefix("ours."), let o = c.ours?.first(where: { "ours." + $0.id == want }),
+                       let i = DiscoverCatalog.load().first(where: { $0.id == o.id }) { app = .ours(i, o) }
+                    else { app = .pick(c.picks.first { $0.id == want } ?? c.picks[0]) }
+                    let g = c.groups.first { $0.id == app.groupID }?.displayTitle ?? ""
+                    view = AnyView(AppDetailView(app: app, groupTitle: g).environmentObject(model))
+                case "inspector":   // 简介浮窗的内容
+                    let id = model.toConfirm.first?.result.id ?? model.safeUpdates.first?.result.id ?? model.upToDate.first?.id
+                    view = AnyView(AppInspector(selection: id, ask: { _ in }, allow: { _ in }, inPopover: true).environmentObject(model).background(UP.panel))
+                default:
+                    let tab = env["UPKEEP_SNAPSHOT_TAB"] ?? ""
+                    if tab == "history" { model.expandedRecord = model.records.first(where: \.canRollBack)?.id ?? model.records.first?.id }
+                    let page: HomePage = ["updates": .updates, "confirm": .updates, "failed": .updates, "history": .history, "discover": .discover][tab] ?? .home
+                    // 出图核对用：选中一个 App，看右侧检查器
+                    let sel: String?
+                    switch env["UPKEEP_SNAPSHOT_SELECT"] {
+                    case "confirm": sel = model.toConfirm.first(where: { $0.verdict.kind == .major })?.result.id ?? model.toConfirm.first?.result.id
+                    case "update": sel = model.safeUpdates.first?.result.id
+                    case "current": sel = model.upToDate.first?.id
+                    default: sel = nil
+                    }
+                    view = AnyView(ContentView(page: page, selected: sel).environmentObject(model))
+                }
+                let host = NSHostingView(rootView: view)
+                host.appearance = NSAppearance(named: appearance)
+                let h = Double(ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_H"] ?? "") ?? 820
+                let sheet = env["UPKEEP_SNAPSHOT_SHEET"] ?? ""
+                let size = sheet == "about" ? NSSize(width: 320, height: 380) : sheet == "uninstall" ? NSSize(width: 480, height: 470) : sheet == "inspector" ? NSSize(width: 300, height: 520) : sheet == "detail" ? NSSize(width: 640, height: 680)
+                    : sheet.hasPrefix("settings-") ? NSSize(width: 600, height: model.settingsTab.height)
+                    : !sheet.isEmpty ? NSSize(width: 600, height: 640) : NSSize(width: 1280, height: h)
+                let win = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
+                win.appearance = NSAppearance(named: appearance)
+                win.contentView = host
+                host.frame = NSRect(origin: .zero, size: size)
+                host.layoutSubtreeIfNeeded()
+                try? await Task.sleep(nanoseconds: UInt64((Double(env["UPKEEP_SNAPSHOT_WAIT"] ?? "") ?? 1.5) * 1_000_000_000))
+                host.layoutSubtreeIfNeeded()
+                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+                host.cacheDisplay(in: host.bounds, to: rep)
+                let url = URL(fileURLWithPath: dir).appendingPathComponent("main-\(name).png")
+                try? rep.representation(using: .png, properties: [:])?.write(to: url)
+                print("wrote \(url.path)")
+            }
+            exit(0)
+        }
+        NSApplication.shared.run()
+        return true
+    }
+}

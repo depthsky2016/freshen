@@ -1,0 +1,65 @@
+import XCTest
+@testable import UpkeepCore
+
+/// 真下载、真验签，装进临时目录（不碰「应用程序」、不写更新记录）。要联网，UPKEEP_NET_TEST=1 时才跑。
+final class InstallNewTests: XCTestCase {
+    let src = NewAppSource(name: "Filewise", bundleIDs: ["fyi.jiang.guiwei"],
+                           feed: URL(string: "https://dl-filewise.gatheon.com/appcast-slim.xml")!,
+                           teamID: "295NB7L9NZ", edKey: "WmDaydtvU3BNq/uwy99XVscvffty42CT+u52/hhYhkA=")
+
+    func tmp() throws -> URL {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("upk-new-\(UUID().uuidString.prefix(6))")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    func testInstallsIntoFolder() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["UPKEEP_NET_TEST"] != nil)
+        let dir = try tmp(); defer { try? FileManager.default.removeItem(at: dir) }
+        let app = try await Installer.shared.installNew(src, destDir: dir, record: false)
+        XCTAssertEqual(Inventory.read(app)?.bundleID, "fyi.jiang.guiwei")
+        XCTAssertEqual(Installer.teamID(app), "295NB7L9NZ")
+        // 再装一次：已经有了，不覆盖
+        do { try await Installer.shared.installNew(src, destDir: dir, record: false); XCTFail("should refuse") }
+        catch Installer.InstallError.shell { }
+    }
+
+    func testRejectsWrongTeamAndWrongKey() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["UPKEEP_NET_TEST"] != nil)
+        let dir = try tmp(); defer { try? FileManager.default.removeItem(at: dir) }
+        guard case .appcast(let feed, let key) = src.origin else { return XCTFail("appcast source expected") }
+        let wrongTeam = NewAppSource(name: src.name, bundleIDs: src.bundleIDs, feed: feed, teamID: "AAAAAAAAAA", edKey: key)
+        do { try await Installer.shared.installNew(wrongTeam, destDir: dir, record: false); XCTFail("should reject team") }
+        catch Installer.InstallError.teamMismatch { }
+        let wrongKey = NewAppSource(name: src.name, bundleIDs: src.bundleIDs, feed: feed, teamID: src.teamID, edKey: "mSDJaOziuidq0Hv6Js+25Wt55RGynbHrVm7fpRJ0tZQ=")
+        do { try await Installer.shared.installNew(wrongKey, destDir: dir, record: false); XCTFail("should reject key") }
+        catch Installer.InstallError.edSignatureInvalid { }
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: dir.path).isEmpty)
+    }
+}
+
+/// 严选真下载：装到临时目录，不进「应用程序」。UPKEEP_PICKS_TEST=rectangle,chatgpt 指定要试的条目。
+final class PickInstallTests: XCTestCase {
+    func testInstallPicksIntoTempDir() async throws {
+        guard let list = ProcessInfo.processInfo.environment["UPKEEP_PICKS_TEST"] else { throw XCTSkip("UPKEEP_PICKS_TEST 才跑") }
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Picks/picks.json")
+        let cat = try XCTUnwrap(PickCatalog.load(url))
+        let brew = await HomebrewCatalog.load()
+        for id in list.split(separator: ",").map(String.init) {
+            let p = try XCTUnwrap(cat.picks.first { $0.id == id }, id)
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pick-\(id)-\(UUID().uuidString.prefix(6))")
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            do {
+                let app = try await Installer.shared.installPick(p, catalog: brew, destDir: dir)
+                let info = try XCTUnwrap(Inventory.read(app))
+                XCTAssertEqual(info.bundleID, p.bundleID, id)
+                XCTAssertEqual(Installer.teamID(app), p.team, id)
+                print("PICK OK \(id) \(info.version)")
+            } catch {
+                XCTFail("PICK FAILED \(id): \(error)")
+            }
+        }
+    }
+}

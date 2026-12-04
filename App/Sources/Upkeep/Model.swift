@@ -1,0 +1,428 @@
+import SwiftUI
+import AppKit
+import UpkeepCore
+
+/// 单个 App 在界面上的进行状态。
+enum RowState: Equatable {
+    case idle
+    case working(Installer.Stage, Double)
+    case waitingForQuit
+    case done(String)
+    case failed(String)
+}
+
+typealias Update = (result: CheckResult, info: UpdateInfo, verdict: Verdict)
+
+@MainActor
+final class Model: ObservableObject {
+    @Published var results: [CheckResult] = []
+    @Published var checking = false
+    @Published var progress: (done: Int, total: Int) = (0, 0)
+    @Published var lastChecked: Date?
+    @Published var rowStates: [String: RowState] = [:]
+    @Published var installingAll = false
+    @Published var records: [Record] = []
+    @Published var selectedRecord: UUID?
+    @Published var backupBytes: Int64 = 0
+    @Published var notice: String?
+    /// 用户在清单里取消勾选的（本次运行内记住）
+    @Published var deselected: Set<String> = []
+    /// 批量更新进度
+    @Published var batch: (total: Int, done: Int)?
+    @Published var stopRequested = false
+    /// 一批装完后的结果卡
+    @Published var lastRun: RunSummary?
+    @Published var expandedRecord: UUID?
+    @Published var settingsTab: SettingsTab = .general
+    /// 卸载确认框（有值就弹）
+    @Published var uninstallPlan: UninstallPlan?
+    private var brew: HomebrewCatalog?
+
+    struct RunSummary { var installed = 0; var waiting = 0; var failed = 0; var already = 0 }
+
+    let checker = Checker()
+    let installer = Installer.shared
+    let settings = Settings.shared
+    private var timer: Timer?
+    /// 离屏出图时关掉自动安装
+    var allowAuto = true
+
+    init() {
+        installer.privilegedRunner = { cmd in Model.runPrivileged(cmd) }
+        if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil { installer.restorePending() }
+        installer.onPendingFinished = { [weak self] app, result in
+            Task { @MainActor in
+                guard let self else { return }
+                switch result {
+                case .success(let v): self.rowStates[app.id] = .done(L10n.t("已更新到 \(v)", "Updated to \(v)"))
+                case .failure(let e): self.rowStates[app.id] = .failed("\(e)")
+                }
+                self.reloadRecords()
+            }
+        }
+        NotificationCenter.default.addObserver(forName: RecordStore.didChange, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.reloadRecords() }
+        }
+        // upk / AI 写了记录也刷新
+        DistributedNotificationCenter.default().addObserver(forName: RecordStore.didChangeDistributed, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.reloadRecords() }
+        }
+        reloadRecords()
+        installer.pruneBackups()
+        // 开着的时候每 6 小时查一次
+        timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.check() }
+        }
+    }
+
+    // MARK: 分组
+
+    var allUpdates: [Update] {
+        results.compactMap { r in
+            if case .updateAvailable(let i) = r.status { return (r, i, Verdict.of(r.app, i)) }
+            return nil
+        }
+    }
+    /// 还没装、也不在装的
+    func open(_ u: Update) -> Bool {
+        switch rowStates[u.result.id] { case .done, .waitingForQuit, .failed: return false; default: return true }
+    }
+    var safeUpdates: [Update] { allUpdates.filter { $0.verdict.kind == .safe && open($0) } }
+    /// 「可以更新」清单：还没处理的、正在装的、刚装好的（装好的留在原处打勾，直到下次检查）
+    var listRows: [Update] {
+        allUpdates.filter { u in
+            guard u.verdict.kind == .safe else { return false }
+            switch rowStates[u.result.id] { case .failed, .waitingForQuit: return false; default: return true }
+        }.sorted { $0.result.app.name.localizedCaseInsensitiveCompare($1.result.app.name) == .orderedAscending }
+    }
+    func isSelected(_ u: Update) -> Bool { !deselected.contains(u.result.id) }
+    var selectedUpdates: [Update] { safeUpdates.filter(isSelected) }
+    func toggle(_ u: Update) {
+        if deselected.contains(u.result.id) { deselected.remove(u.result.id) } else { deselected.insert(u.result.id) }
+        Telemetry.shared.track(.ui(.toggle_select))
+    }
+    func selectAll(_ on: Bool) {
+        deselected = on ? [] : Set(safeUpdates.map(\.result.id))
+        Telemetry.shared.track(.ui(on ? .select_all : .select_none))
+    }
+    func ui(_ a: TelemetryEvent.UIAction) { Telemetry.shared.track(.ui(a)) }
+    var toConfirm: [Update] { allUpdates.filter { $0.verdict.kind != .safe && open($0) } }
+    /// 这次没装上的：单独列出来，给原因和下一步。
+    var failedInstalls: [(Update, String)] {
+        allUpdates.compactMap { u in if case .failed(let m) = rowStates[u.result.id] { return (u, m) }; return nil }
+    }
+    var waitingForQuit: [CheckResult] {
+        results.filter { r in if case .waitingForQuit = rowStates[r.id] { return true }; return false }
+    }
+    var appStoreUpdates: [(CheckResult, UpdateInfo)] {
+        results.compactMap { r in if case .managedByAppStore(let i?) = r.status { return (r, i) }; return nil }
+    }
+    func group(_ match: (AppStatus) -> Bool) -> [CheckResult] { results.filter { match($0.status) } }
+    var upToDate: [CheckResult] { group { if case .upToDate = $0 { return true }; if case .managedByAppStore(nil) = $0 { return true }; return false } }
+    var unknown: [CheckResult] { group { $0 == .unknown } }
+    var failed: [CheckResult] { group { if case .failed = $0 { return true }; return false } }
+    var setapp: [CheckResult] { group { $0 == .managedBySetapp } }
+
+    // MARK: 忽略
+
+    var ignoreRules: [IgnoreRule] { IgnoreStore.shared.rules }
+    func result(for bundleID: String) -> CheckResult? { results.first { $0.app.bundleID == bundleID } }
+    func latestIgnored(_ bundleID: String) -> String? {
+        if case .ignored(let i)? = result(for: bundleID)?.status { return i.version }
+        return nil
+    }
+
+    func ignore(_ u: Update, _ kind: IgnoreRule.Kind) {
+        let app = u.result.app
+        switch kind {
+        case .version: IgnoreStore.shared.ignoreVersion(app.bundleID, u.info.version, name: app.name)
+        case .majorHold: IgnoreStore.shared.holdMajor(app)
+        case .app: IgnoreStore.shared.ignoreApp(app.bundleID, name: app.name, version: app.version)
+        }
+        rowStates[u.result.id] = nil
+        results = results.map { $0.id == u.result.id ? CheckResult(app: $0.app, status: .ignored(u.info)) : $0 }
+    }
+
+    /// 全部 App 里「不再更新」（可能当下没有更新）
+    func ignoreApp(_ r: CheckResult) {
+        IgnoreStore.shared.ignoreApp(r.app.bundleID, name: r.app.name, version: r.app.version)
+        if case .updateAvailable(let i) = r.status {
+            results = results.map { $0.id == r.id ? CheckResult(app: $0.app, status: .ignored(i)) : $0 }
+        }
+        objectWillChange.send()
+    }
+
+    func unignore(_ rule: IgnoreRule) {
+        IgnoreStore.shared.remove(rule.id)
+        results = results.map { r in
+            guard r.app.bundleID == rule.bundleID, case .ignored(let i) = r.status else { return r }
+            return IgnoreStore.shared.blocking(app: r.app, version: i.version) == nil ? CheckResult(app: r.app, status: .updateAvailable(i)) : r
+        }
+        objectWillChange.send()
+    }
+
+    var coverage: (covered: Int, total: Int) {
+        let base = results.filter { $0.status != .system && $0.status != .managedBySetapp }
+        return (base.filter { $0.status != .unknown }.count, base.count)
+    }
+
+    /// 同名多份（装在不同位置）时带上所在文件夹。
+    func displayName(_ app: InstalledApp) -> String {
+        let same = results.filter { $0.app.name == app.name }.count
+        guard same > 1 else { return app.name }
+        let folder = app.url.deletingLastPathComponent().path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
+        return "\(app.name)（\(folder)）"
+    }
+
+    var installedToday: Int {
+        let cal = Calendar.current
+        return records.filter { $0.kind == .update && $0.outcome == .installed && cal.isDateInToday($0.date) }.count
+    }
+
+    // MARK: 检查
+
+    func check() async {
+        guard !checking else { return }
+        checking = true
+        lastRun = nil
+        progress = (0, 0)
+        let r = await checker.run { p in
+            Task { @MainActor in self.progress = (p.done, p.total) }
+        }
+        results = r
+        let pending = installer.pendingIDs
+        rowStates = rowStates.filter { k, v in
+            if case .waitingForQuit = v, let x = r.first(where: { $0.id == k }) { return pending.contains(x.app.bundleID) }
+            return false
+        }
+        // 上次没换上、常新重启后读回来的
+        for x in r where pending.contains(x.app.bundleID) { rowStates[x.id] = .waitingForQuit }
+        lastChecked = Date()
+        checking = false
+        refreshBackupSize()
+        if allowAuto && settings.autoInstallSafe { await installSafe(initiator: .auto(Settings.autoRuleText)) }
+        await installDueNewReleases()
+    }
+
+    func failedRecently(_ u: Update) -> Bool {
+        let since = Date().addingTimeInterval(-24 * 3600)
+        return records.contains { r in
+            guard r.bundleID == u.result.app.bundleID && r.toVersion == u.info.version && r.outcome == .failed else { return false }
+            // 改了名的（Hve Notes → Gridea）这一版永远装不上，不再自动重试
+            let e = r.error ?? ""
+            return r.date > since || e.contains("改名") || e.contains("renamed")
+        }
+    }
+
+    /// 新发布的满 3 天后，按自动规则装上。
+    func installDueNewReleases() async {
+        guard allowAuto && settings.autoInstallSafe else { return }
+        let due = allUpdates.filter { $0.verdict.kind == .newRelease && ($0.verdict.holdUntil ?? .distantFuture) <= Date() && open($0) }
+        for u in due where !failedRecently(u) { await install(u, initiator: .auto(Settings.autoRuleText)) }
+    }
+
+    // MARK: 安装
+
+    @discardableResult
+    func install(_ u: Update, initiator: Initiator = .manual, allowTeamChange: Bool = false) async -> RowState {
+        let id = u.result.id
+        if case .working = rowStates[id] { return rowStates[id]! }
+        rowStates[id] = .working(.downloading, 0)
+        defer { reloadRecords() }
+        do {
+            let outcome = try await installer.install(u.result.app, u.info, initiator: initiator, allowTeamChange: allowTeamChange) { p in
+                Task { @MainActor in
+                    if case .working = self.rowStates[id] { self.rowStates[id] = .working(p.stage, p.fraction) }
+                }
+            }
+            switch outcome {
+            case .waitingForQuit: rowStates[id] = .waitingForQuit
+            default: rowStates[id] = .done(outcome.description)
+            }
+        } catch Installer.InstallError.alreadyCurrent {
+            rowStates[id] = .done(L10n.t("本机已是这一版", "Already this version"))
+        } catch {
+            rowStates[id] = .failed("\(error)")
+        }
+        return rowStates[id] ?? .idle
+    }
+
+    /// 是不是「开发者签名变了」这类可以由用户确认后放行的失败
+    func isTeamChange(_ u: Update) -> Bool {
+        if case .failed(let m) = rowStates[u.result.id] { return m.hasPrefix(L10n.t("开发者签名变了", "Developer signature changed")) }
+        return false
+    }
+
+    /// 装勾选的修复版和小版本（自动规则时装全部）：一次最多同时 3 个；「停止」只停还没开始的。
+    func installSafe(initiator: Initiator = .manual) async {
+        guard !installingAll else { return }
+        let todo = (initiator.rule == nil ? selectedUpdates : safeUpdates).filter { u in
+            if case .working = rowStates[u.result.id] { return false }
+            // 自动更新：同一版本 24 小时内没装上过就不再反复下载（Hve Notes、Warp 一晚上重试了好几次）
+            if initiator.rule != nil, failedRecently(u) { return false }
+            return true
+        }
+        guard !todo.isEmpty else { return }
+        installingAll = true
+        stopRequested = false
+        batch = (todo.count, 0)
+        Telemetry.shared.track(.installBatch(count: safeUpdates.count, selected: todo.count, initiator: TelemetryEvent.initiator(initiator)))
+        var sum = RunSummary()
+        await withTaskGroup(of: RowState.self) { g in
+            var it = todo.makeIterator()
+            var running = 0
+            while running < 3, let u = it.next() { g.addTask { await self.install(u, initiator: initiator) }; running += 1 }
+            while let st = await g.next() {
+                switch st {
+                case .done(let m): if m == L10n.t("本机已是这一版", "Already this version") { sum.already += 1 } else { sum.installed += 1 }
+                case .waitingForQuit: sum.waiting += 1
+                case .failed: sum.failed += 1
+                default: break
+                }
+                batch = (todo.count, (batch?.done ?? 0) + 1)
+                if !stopRequested, let u = it.next() { g.addTask { await self.install(u, initiator: initiator) } }
+            }
+        }
+        installingAll = false
+        batch = nil
+        lastRun = sum
+        refreshBackupSize()
+    }
+
+    var installingNow: [(CheckResult, Installer.Stage, Double)] {
+        results.compactMap { r in if case .working(let s, let f) = rowStates[r.id] { return (r, s, f) }; return nil }
+    }
+
+    func enableAutoInstall() async {
+        settings.autoInstallSafe = true
+        Telemetry.shared.track(.settingChanged(key: "auto_install_safe", on: true))
+        objectWillChange.send()
+        await installSafe(initiator: .auto(Settings.autoRuleText))
+    }
+
+    func quitPendingAndInstall() {
+        for r in waitingForQuit { quitAndInstall(r) }
+    }
+
+    /// 退出并更新：退不掉的（普通 App 可能有没保存的内容）告诉用户，新版继续等它退出
+    func quitAndInstall(_ r: CheckResult) {
+        Task {
+            if await installer.quitAndUpdate(r.app.bundleID) == .refused {
+                notice = L10n.t("\(displayName(r.app)) 没有退出，可能有没保存的内容。在它里面退出后，会自动换上新版。",
+                                "\(displayName(r.app)) didn’t quit, maybe because of unsaved work. Quit it yourself and the update finishes.")
+            }
+        }
+    }
+
+    func skipVersion(_ u: Update) { ignore(u, .version) }
+
+    func reveal(_ path: String) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+
+    // MARK: 记录与还原
+
+    func reloadRecords() {
+        records = RecordStore.shared.all()
+        if selectedRecord == nil || !records.contains(where: { $0.id == selectedRecord }) { selectedRecord = records.first?.id }
+    }
+
+    func refreshBackupSize() {
+        Task.detached {
+            let n = Installer.shared.backupBytes()
+            await MainActor.run { self.backupBytes = n }
+        }
+    }
+
+    /// 还原；App 在运行时先让它退出。
+    func rollback(_ rec: Record) async {
+        if rec.kind == .uninstall { await restoreUninstall(rec); return }
+        if Installer.isRunning(rec.bundleID) {
+            for r in NSRunningApplication.runningApplications(withBundleIdentifier: rec.bundleID) { r.terminate() }
+            for _ in 0..<40 where Installer.isRunning(rec.bundleID) { try? await Task.sleep(nanoseconds: 250_000_000) }
+            if Installer.isRunning(rec.bundleID) { notice = L10n.t("\(rec.appName) 没有退出，没有还原。", "\(rec.appName) did not quit; not rolled back."); return }
+        }
+        do {
+            let n = try await Task.detached { try Installer.shared.rollback(rec.id) }.value
+            notice = L10n.t("\(rec.appName) 已还原到 \(n.toVersion)，\(rec.toVersion) 记为跳过。", "\(rec.appName) rolled back to \(n.toVersion).")
+            selectedRecord = n.id
+            reloadRecords()
+            refreshBackupSize()
+            await check()
+        } catch {
+            notice = "\(error)"
+        }
+    }
+
+    // MARK: 卸载
+
+    /// Homebrew 目录（检查时已缓存在本机，这里读缓存）
+    func catalog() async -> HomebrewCatalog {
+        if let b = brew { return b }
+        let c = await HomebrewCatalog.load()
+        brew = c
+        return c
+    }
+
+    func askUninstall(_ r: CheckResult) {
+        ui(.open_uninstall)
+        Task {
+            let c = await catalog()
+            let app = r.app
+            let plan = await Task.detached { Installer.shared.planUninstall(app, cask: c.cask(for: app)) }.value
+            uninstallPlan = plan
+        }
+    }
+
+    /// App 在运行时先让它退出（和还原一样）；退不掉就不卸载
+    func quitFirst(_ bundleID: String, name: String) async -> Bool {
+        guard Installer.isRunning(bundleID) else { return true }
+        for r in NSRunningApplication.runningApplications(withBundleIdentifier: bundleID) { r.terminate() }
+        for _ in 0..<40 where Installer.isRunning(bundleID) { try? await Task.sleep(nanoseconds: 250_000_000) }
+        if Installer.isRunning(bundleID) {
+            notice = L10n.t("\(name) 没有退出，可能有没保存的内容。", "\(name) did not quit, maybe because of unsaved work.")
+            return false
+        }
+        return true
+    }
+
+    func uninstall(_ plan: UninstallPlan) async {
+        uninstallPlan = nil
+        guard await quitFirst(plan.app.bundleID, name: plan.app.name) else { return }
+        do {
+            _ = try await Task.detached { try Installer.shared.uninstall(plan) }.value
+            results.removeAll { $0.app.path == plan.app.path }
+            rowStates[plan.app.path] = nil
+            notice = L10n.t("已卸载 \(plan.app.name)。3 天内可以在「更新」页底部撤销。", "\(plan.app.name) was uninstalled. You can undo it in Updates for 3 days.")
+            reloadRecords()
+            refreshBackupSize()
+        } catch {
+            notice = L10n.t("没卸载：\(error)", "Not uninstalled: \(error)")
+        }
+    }
+
+    func restoreUninstall(_ rec: Record) async {
+        do {
+            _ = try await Task.detached { try Installer.shared.restoreUninstall(rec.id) }.value
+            notice = L10n.t("\(rec.appName) 已放回原处，设置也一起放回了。", "\(rec.appName) is back, with its settings.")
+            reloadRecords()
+            refreshBackupSize()
+            await check()
+        } catch {
+            notice = "\(error)"
+        }
+    }
+
+    // MARK: 管理员授权
+
+    nonisolated static func runPrivileged(_ cmd: String) -> Bool {
+        let escaped = cmd.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        let src = "do shell script \"\(escaped)\" with administrator privileges"
+        var ok = false
+        let work = {
+            var err: NSDictionary?
+            NSAppleScript(source: src)?.executeAndReturnError(&err)
+            ok = (err == nil)
+        }
+        if Thread.isMainThread { work() } else { DispatchQueue.main.sync(execute: work) }
+        return ok
+    }
+}

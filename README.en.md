@@ -1,0 +1,70 @@
+# Freshen
+
+[中文](README.md)
+
+Freshen is an app updater for the Mac. It scans the apps in your Applications folder, finds the ones with a newer version, installs them in one click, and can roll back to the previous version if something goes wrong. It also ships a command-line tool, `upk`, which can double as an MCP server for AI assistants.
+
+## What it does
+
+- Reads each app's name, version and developer signature and compares them on your Mac.
+- To check for updates it asks each app's own update feed (Sparkle, Electron), the public Homebrew catalog, GitHub and the App Store directly. Each request carries only the identifier of the app being checked, never your list of apps.
+- Verifies the download checksum and the developer signature before installing; an update signed by a different developer asks you first.
+- Every install keeps a record plus the old version and a data backup, so it can be rolled back.
+- Uninstall: an app and its settings and caches move into a backup, and can be undone within 3 days.
+- "Picks": a hand-checked app directory you can install from inside Freshen.
+
+## Build
+
+Requires macOS 14 or later and Xcode or the Command Line Tools (Swift 5.9+). No third-party dependencies, nothing to download.
+
+```
+git clone https://github.com/depthsky2016/freshen.git
+cd freshen
+./build.sh
+open dist/Freshen.app
+```
+
+`./build.sh` compiles, assembles `dist/Freshen.app`, signs it ad-hoc and runs `codesign --verify`. The bundle ID is `dev.local.freshen`. Without an Apple developer signature, macOS may block the first launch: right-click → Open, or run `xattr -dr com.apple.quarantine dist/Freshen.app`.
+
+Tests:
+
+```
+cd App && swift test
+```
+
+## Command line: upk
+
+After building, it lives at `dist/Freshen.app/Contents/Resources/upk`.
+
+```
+upk status [--json]                       apps with updates and a verdict (safe / major / new release)
+upk update --safe | <App>… [--confirmed]  install; --safe only installs fixes and minor versions
+upk rollback <App|record id>              roll back to the previous version
+upk log [--json] [--limit N]              install history
+upk ignore <App> [--version|--major|--app]  skip this version / stay on this major / never update
+upk unignore <App>                        remove an ignore rule
+upk ignored [--json]                      list ignore rules
+upk probe [<App>…] [--json]               dry run (download, verify, unpack, check signature; no replace)
+upk mcp                                   serve MCP over stdio for AI tools
+upk guide                                 instructions for AI tools
+```
+
+## Privacy
+
+- A build from this source **sends no usage statistics.** The statistics host and key are read only from Info.plist, which `./build.sh` leaves empty by default. The "Anonymous usage statistics" switch in Settings is therefore hidden and replaced by a note saying no statistics address is configured.
+- The only network traffic is the update checks above, and fetching the Picks catalog from `freshen.gatheon.com/picks/` when you open Picks (at most once a day, with no information about your Mac; the catalog is signed and the public key is in the source).
+- Install records, old versions and data backups stay on your Mac.
+
+## Differences from the official build
+
+| | Official release | Your own build |
+|---|---|---|
+| Signing | Developer ID, notarized | ad-hoc; allow it manually on first launch |
+| Bundle ID | the official one | `dev.local.freshen` (separate preferences and records) |
+| Anonymous statistics | on by default, can be turned off | none; no switch shown |
+| Auto-update | delivered through the official channel | none; `git pull` and rebuild |
+| Name and icon | official | not licensed with the code, see `TRADEMARK.md` |
+
+## License
+
+Code: MIT (`LICENSE`). Name and icon: see `TRADEMARK.md`. Third-party notices: `THIRD-PARTY-NOTICES.md`.

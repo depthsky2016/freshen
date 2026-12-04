@@ -1,0 +1,542 @@
+import SwiftUI
+import AppKit
+import UpkeepCore
+
+// 主窗口第十轮（2026-12-04 17:4x，作者「好很多，但是有点太像一个分发中心了」）：
+// 第九轮的横幅 + 一排排带「更新」按钮的卡片，主语是「待发出去的更新」，像仓库。
+// 这一轮主语换成「这台 Mac 上的 App」：参照访达「应用程序」图标视图 + 预览栏、照片图库。
+// 所有 App 摆成一个库，有新版本只是图标上的一个角标；点有新版本的图标就开始更新（12-04 作者「点击 App 的时候就更新了，不要再到旁边去交互一次」），右侧检查器跟着讲它的进度和详情。
+
+// MARK: - 一个 App 在库里的状态
+
+enum TileState {
+    case update(Update)          // 有新版本，可以直接装
+    case confirm(Update)         // 大版本 / 刚发布，要用户点头
+    case working(Update, Installer.Stage, Double)
+    case done(Update)
+    case failed(Update, String)
+    case waiting(CheckResult)    // 已下载，App 退出后换上
+    case appStore(CheckResult, UpdateInfo)
+    case current(CheckResult)    // 已是最新
+    case other(CheckResult)      // 没有更新来源、没查成、Setapp、已忽略
+
+    var result: CheckResult {
+        switch self {
+        case .update(let u), .confirm(let u), .working(let u, _, _), .done(let u), .failed(let u, _): return u.result
+        case .waiting(let r), .appStore(let r, _), .current(let r), .other(let r): return r
+        }
+    }
+    var update: Update? {
+        switch self {
+        case .update(let u), .confirm(let u), .working(let u, _, _), .done(let u), .failed(let u, _): return u
+        default: return nil
+        }
+    }
+}
+
+extension Model {
+    func tileState(_ r: CheckResult) -> TileState {
+        switch r.status {
+        case .updateAvailable(let i):
+            let u: Update = (r, i, Verdict.of(r.app, i))
+            switch rowStates[r.id] {
+            case .working(let s, let f): return .working(u, s, f)
+            case .done: return .done(u)
+            case .failed(let m): return .failed(u, m)
+            case .waitingForQuit: return .waiting(r)
+            default: return u.verdict.kind == .safe ? .update(u) : .confirm(u)
+            }
+        case .managedByAppStore(let i?): return .appStore(r, i)
+        case .upToDate, .managedByAppStore(nil): return .current(r)
+        default: return .other(r)
+        }
+    }
+
+    /// 库里列出的 App（Apple 自带的不列）
+    var libraryApps: [CheckResult] {
+        results.filter { $0.status != .system }
+            .sorted { displayName($0.app).localizedCaseInsensitiveCompare(displayName($1.app)) == .orderedAscending }
+    }
+
+    /// 这个 App 最近一次由常新换上的记录
+    func lastUpdate(_ bundleID: String) -> Record? {
+        records.filter { $0.bundleID == bundleID && $0.kind == .update && $0.outcome == .installed }.max { $0.date < $1.date }
+    }
+}
+
+// MARK: - 库
+
+struct LibraryView: View {
+    enum Scope { case all, updates, confirm }
+    @EnvironmentObject var model: Model
+    let scope: Scope
+    @Binding var selection: String?
+    let query: String
+    let ask: (Update) -> Void
+    let allow: (Update) -> Void
+    var showHeader = true
+    @State private var showOther = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if showHeader { header }
+                if let r = model.lastRun { ResultCard(run: r).padding(.top, 18) }
+                if model.results.isEmpty {
+                    scanning.padding(.top, 24)
+                } else {
+                    ForEach(sections, id: \.title) { s in
+                        if !s.items.isEmpty {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(s.title).font(.system(size: 15, weight: .semibold))
+                                Text("\(s.items.count)").font(.system(size: 13)).foregroundStyle(.secondary)
+                                if s.foldable {
+                                    Button(showOther ? L10n.t("收起", "Hide") : L10n.t("显示", "Show")) { showOther.toggle() }
+                                        .buttonStyle(UPLink()).font(UP.small).padding(.leading, 6)
+                                }
+                            }
+                            .padding(.top, 26).padding(.bottom, 12).padding(.leading, 6)
+                            if let h = s.hint { Text(h).font(UP.small).foregroundStyle(.secondary).padding(.leading, 6).padding(.top, -6).padding(.bottom, 12) }
+                            if !s.foldable || showOther || !query.isEmpty {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108, maximum: 132), spacing: 6, alignment: .top)], alignment: .leading, spacing: 14) {
+                                ForEach(s.items) { r in
+                                    AppTile(state: model.tileState(r), selected: selection == r.id, info: { selection = r.id })
+                                        .onTapGesture { tap(r) }
+                                        .popover(isPresented: Binding(get: { selection == r.id }, set: { if !$0 && selection == r.id { selection = nil } }), arrowEdge: .trailing) {
+                                            AppInspector(selection: r.id, ask: ask, allow: allow, inPopover: true, dismiss: { selection = nil })
+                                        }
+                                }
+                            }
+                            }
+                        }
+                    }
+                    if sections.allSatisfy({ $0.items.isEmpty }) { empty.padding(.top, 30) }
+                }
+            }
+            .padding(.horizontal, 30).padding(.top, 24).padding(.bottom, 32)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { selection = nil }
+    }
+
+    /// 点一下就做这个 App 的下一步：能装的直接装，大版本先问一句；没有下一步的弹出简介
+    /// （12-04 作者「这个侧边栏感觉很奇怪」：常驻右栏去掉，详情改成点开才出现的浮窗）
+    func tap(_ r: CheckResult) {
+        switch model.tileState(r) {
+        case .update(let u):
+            guard !model.installingAll else { return }
+            model.ui(.install_selected); Task { await model.install(u) }
+        case .confirm(let u):
+            if u.verdict.kind == .major { ask(u) } else { Task { await model.install(u) } }
+        case .failed(let u, _):
+            if model.isTeamChange(u) { allow(u) } else { Task { await model.install(u) } }
+        case .appStore:
+            model.ui(.open_app_store)
+            if let url = URL(string: "macappstore://showUpdatesPage") { NSWorkspace.shared.open(url) }
+        default: selection = r.id
+        }
+    }
+
+    var title: String {
+        switch scope {
+        case .all: return L10n.t("我的 App", "My Apps")
+        case .updates: return L10n.t("有新版本", "Updates")
+        case .confirm: return L10n.t("需要确认", "Needs Review")
+        }
+    }
+
+    var subtitle: String {
+        let when = model.lastChecked.map { L10n.t("上次检查 \(Fmt.time($0))", "Checked \(Fmt.time($0))") }
+        let parts: [String?]
+        switch scope {
+        case .all: parts = [L10n.t("\(model.libraryApps.count) 个 App", "\(model.libraryApps.count) apps"),
+                            model.safeUpdates.isEmpty ? nil : L10n.t("\(model.safeUpdates.count) 个有新版本", "\(model.safeUpdates.count) with updates"), when]
+        case .updates: parts = [L10n.t("修复版和小版本，旧版本留 3 天可还原", "Minor and patch releases; old versions kept 3 days"), when]
+        case .confirm: parts = [L10n.t("大版本和刚发布的版本，不自动安装", "Major versions and fresh releases are not installed automatically")]
+        }
+        return parts.compactMap { $0 }.joined(separator: " · ")
+    }
+
+    var header: some View {
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(UP.pageTitle)
+                if !model.results.isEmpty { Text(subtitle).font(UP.small).foregroundStyle(.secondary) }
+            }
+            Spacer(minLength: 16)
+            if scope != .confirm { UpdateAllControl() }
+        }
+        .padding(.leading, 6)
+    }
+
+    struct Section { let title: String; let items: [CheckResult]; var hint: String? = nil; var foldable = false }
+
+    func matches(_ r: CheckResult) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return q.isEmpty || model.displayName(r.app).lowercased().contains(q) || r.app.name.lowercased().contains(q)
+    }
+
+    var sections: [Section] {
+        var ups: [CheckResult] = [], ask: [CheckResult] = [], store: [CheckResult] = [], cur: [CheckResult] = [], rest: [CheckResult] = []
+        for r in model.libraryApps where matches(r) {
+            switch model.tileState(r) {
+            case .update, .working, .failed, .waiting: ups.append(r)
+            case .done: cur.append(r)     // 装好的不留在「有新版本」（12-04 作者）
+            case .appStore: store.append(r)
+            case .confirm: ask.append(r)
+            case .current: cur.append(r)
+            case .other: rest.append(r)
+            }
+        }
+        switch scope {
+        case .all:
+            return [Section(title: L10n.t("有新版本", "Updates"), items: ups),
+                    Section(title: L10n.t("需要确认", "Needs Review"), items: ask),
+                    Section(title: L10n.t("在 App Store 更新", "Update in the App Store"), items: store),
+                    Section(title: L10n.t("已是最新", "Up to Date"), items: cur),
+                    Section(title: L10n.t("常新管不到的", "Not Covered"), items: rest,
+                            hint: L10n.t("没找到更新来源，或由 Setapp 更新，或你设置了不更新。", "No update source found, managed by Setapp, or ignored by you."), foldable: true)]
+        case .updates: return [Section(title: L10n.t("可以更新", "Ready"), items: ups),
+                               Section(title: L10n.t("在 App Store 更新", "Update in the App Store"), items: store)]
+        case .confirm: return [Section(title: L10n.t("等你决定", "Your Call"), items: ask)]
+        }
+    }
+
+    var scanning: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L10n.t("正在检查这台 Mac 上的 App…", "Checking the apps on this Mac…")).font(UP.body)
+            if model.progress.total > 0 {
+                ProgressView(value: Double(model.progress.done), total: Double(model.progress.total)).frame(maxWidth: 320)
+                Text("\(model.progress.done) / \(model.progress.total)").font(UP.small).monospacedDigit().foregroundStyle(.secondary)
+            }
+        }
+        .padding(.leading, 6)
+    }
+
+    var empty: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 26)).foregroundStyle(UP.accent)
+            Text(query.isEmpty ? L10n.t("这里没有 App", "Nothing here") : L10n.t("没有找到「\(query)」", "No match for “\(query)”")).font(UP.body)
+        }
+        .padding(.leading, 6)
+    }
+}
+
+/// 全部更新 / 批量进度
+struct UpdateAllControl: View {
+    @EnvironmentObject var model: Model
+    var body: some View {
+        if let b = model.batch {
+            HStack(spacing: 10) {
+                ProgressView(value: Double(b.done), total: Double(max(b.total, 1))).frame(width: 140)
+                Text("\(b.done) / \(b.total)").font(UP.small).monospacedDigit().foregroundStyle(.secondary)
+                Button(model.stopRequested ? L10n.t("正在停止", "Stopping") : L10n.t("停止", "Stop")) { model.stopRequested = true; model.ui(.stop) }
+                    .disabled(model.stopRequested)
+            }
+        } else if !model.safeUpdates.isEmpty {
+            Button(L10n.t("全部更新", "Update All")) { model.ui(.install_selected); Task { await model.installSafe() } }
+                .buttonStyle(PillStyle(prominent: true))
+                .keyboardShortcut(.return, modifiers: .command)
+        }
+    }
+}
+
+// MARK: - 一个图标（参照访达图标视图：大图标 + 名字；状态只是角标和一行小字）
+
+struct AppTile: View {
+    @EnvironmentObject var model: Model
+    let state: TileState
+    let selected: Bool
+    var info: () -> Void = {}
+    @State private var hovering = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_HOVER"] != nil   // 出图核对悬停样子用
+    var r: CheckResult { state.result }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            AppIcon(path: r.app.path, size: 64)
+                .opacity(dim ? 0.55 : 1)
+                .brightness(hovering && hoverAction != nil ? -0.12 : 0)
+                .overlay { ring }
+                .overlay { if hovering, let a = hoverAction { hoverMask(a) } }
+                .overlay(alignment: .topTrailing) { badge.offset(x: 5, y: -4) }
+                .padding(6)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(selected ? Color.primary.opacity(0.09) : .clear))
+            Text(model.displayName(r.app)).font(.system(size: 12, weight: .medium))
+                .lineLimit(2).multilineTextAlignment(.center)
+                .padding(.horizontal, 5).padding(.vertical, 1)
+                .background(RoundedRectangle(cornerRadius: 4).fill(selected ? UP.accent : .clear))
+                .foregroundStyle(selected ? Color.white : Color.primary)
+            Text(line).font(.system(size: 11)).foregroundStyle(lineColor).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .contextMenu {
+            Button(L10n.t("简介", "Get Info")) { info() }
+            Divider()
+            if let u = state.update { UpdateMenu(u: u) } else {
+                Button(L10n.t("在访达中显示", "Show in Finder")) { model.reveal(r.app.path) }
+                Button(L10n.t("不再更新这个 App", "Never Update This App")) { model.ignoreApp(r) }
+            }
+            if Installer.canUninstall(r.app) {
+                Divider()
+                Button(L10n.t("卸载…", "Uninstall…")) { model.askUninstall(r) }
+            }
+        }
+        .help(helpText)
+    }
+
+    var helpText: String {
+        switch state {
+        case .update(let u): return L10n.t("点一下更新到 \(u.info.version)", "Click to update to \(u.info.version)")
+        case .confirm(let u): return L10n.t("点一下更新到 \(u.info.version)（会先问你一句）", "Click to update to \(u.info.version)")
+        case .failed: return L10n.t("点一下再试一次", "Click to try again")
+        case .appStore: return L10n.t("点一下打开 App Store 更新", "Click to update in the App Store")
+        default: return model.displayName(r.app)
+        }
+    }
+
+    var dim: Bool { if case .other = state { return true }; return false }
+
+    /// 悬停时告诉用户点下去会怎样（参照 App Store 图标上的下载圈）
+    var hoverAction: String? {
+        switch state {
+        case .update: return model.installingAll ? nil : "arrow.down"
+        case .confirm, .failed: return "arrow.down"
+        case .appStore: return "arrow.up.right"
+        default: return nil
+        }
+    }
+
+    func hoverMask(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+            .frame(width: 34, height: 34).background(Circle().fill(UP.accent))
+            .shadow(color: .black.opacity(0.25), radius: 4, y: 1)
+    }
+
+    var line: String {
+        switch state {
+        case .update(let u): return "→ " + u.info.version
+        case .confirm(let u): return (u.verdict.kind == .major ? L10n.t("大版本 ", "Major ") : L10n.t("新发布 ", "New ")) + u.info.version
+        case .working(_, let s, _): return stageText(s)
+        case .done: return L10n.t("已换上新版", "Updated")
+        case .failed: return L10n.t("没装上", "Not installed")
+        case .waiting: return L10n.t("退出后换上", "After quit")
+        case .appStore(_, let i): return "→ " + i.version
+        case .current(let r), .other(let r): return r.app.version
+        }
+    }
+
+    var lineColor: Color {
+        switch state {
+        case .update, .done: return UP.accent
+        case .confirm, .failed: return UP.attention
+        default: return .secondary
+        }
+    }
+
+    @ViewBuilder var badge: some View {
+        switch state {
+        case .update: dot("arrow.down", UP.accent)
+        case .appStore: dot("arrow.down", Color.secondary)
+        case .confirm: dot("exclamationmark", UP.attention)
+        case .done: dot("checkmark", UP.accent)
+        case .failed: dot("xmark", UP.danger)
+        case .waiting: dot("clock", Color.secondary)
+        default: EmptyView()
+        }
+    }
+
+    func dot(_ symbol: String, _ color: Color) -> some View {
+        Image(systemName: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+            .frame(width: 22, height: 22).background(Circle().fill(color))
+            .overlay(Circle().stroke(UP.panel, lineWidth: 2))
+    }
+
+    /// 正在装：图标外一圈进度（参照 App Store 下载圈）
+    @ViewBuilder var ring: some View {
+        if case .working(_, let s, let f) = state {
+            ZStack {
+                Circle().fill(.black.opacity(0.5)).frame(width: 38, height: 38)
+                Circle().stroke(.white.opacity(0.35), lineWidth: 3).frame(width: 30, height: 30)
+                Circle().trim(from: 0, to: s == .downloading ? max(0.05, f) : 0.9)
+                    .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90)).frame(width: 30, height: 30)
+            }
+        }
+    }
+}
+
+// MARK: - 检查器（参照访达预览栏：选中一个看它的详情，什么都没选时讲这台 Mac）
+
+struct AppInspector: View {
+    @EnvironmentObject var model: Model
+    let selection: String?
+    let ask: (Update) -> Void
+    let allow: (Update) -> Void
+    var inPopover = true   // 第十一轮起只在点开的浮窗里出现
+    /// 关掉浮窗（卸载确认框弹出前先关）
+    var dismiss: () -> Void = {}
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        if let id = selection, let r = model.results.first(where: { $0.id == id }) {
+            detail(model.tileState(r)).padding(22).frame(width: 300, alignment: .leading)
+        }
+    }
+
+    // 选中一个
+    @ViewBuilder func detail(_ s: TileState) -> some View {
+        let r = s.result
+        VStack(alignment: .leading, spacing: 0) {
+            AppIcon(path: r.app.path, size: 84)
+            Text(model.displayName(r.app)).font(.system(size: 19, weight: .bold)).padding(.top, 12).fixedSize(horizontal: false, vertical: true)
+            if let c = AppCategory.of(r.app.path) { Text(c).font(UP.small).foregroundStyle(.secondary).padding(.top, 2) }
+            facts(rows(s)).padding(.top, 18)
+            if let n = note(s) {
+                Text(n).font(UP.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+            }
+            actions(s).padding(.top, 18)
+            Divider().padding(.vertical, 16)
+            VStack(alignment: .leading, spacing: 8) {
+                if let u = s.update, let notes = u.info.releaseNotesURL {
+                    Button(L10n.t("更新说明", "Release Notes")) { model.ui(.open_release_notes); NSWorkspace.shared.open(notes) }
+                }
+                Button(L10n.t("在访达中显示", "Show in Finder")) { model.reveal(r.app.path) }
+                if let u = s.update {
+                    Menu(L10n.t("暂不更新", "Not Now")) { IgnoreItems(u: u) }.menuStyle(.borderlessButton).fixedSize().foregroundStyle(UP.accent).tint(UP.accent)
+                }
+                if Installer.canUninstall(r.app) {
+                    Button(L10n.t("卸载…", "Uninstall…")) { dismiss(); model.askUninstall(r) }
+                }
+            }
+            .buttonStyle(UPLink()).font(UP.small)
+        }
+    }
+
+    func rows(_ s: TileState) -> [(String, String)] {
+        let r = s.result
+        var out: [(String, String)] = [(L10n.t("本机版本", "Installed"), r.app.version)]
+        if let u = s.update {
+            out.append((L10n.t("新版本", "Available"), u.info.version))
+            if let d = u.info.releaseDate { out.append((L10n.t("发布", "Released"), Fmt.day(d))) }
+            out.append((L10n.t("类型", "Kind"), kind(u)))
+        } else if case .appStore(_, let i) = s {
+            out.append((L10n.t("新版本", "Available"), i.version))
+        }
+        if let rec = model.lastUpdate(r.app.bundleID) {
+            out.append((L10n.t("上次更新", "Last update"), "\(Fmt.day(rec.date)) · \(rec.fromVersion) → \(rec.toVersion)"))
+        }
+        return out
+    }
+
+    func kind(_ u: Update) -> String {
+        switch u.verdict.kind {
+        case .major: return L10n.t("大版本", "Major")
+        case .newRelease: return L10n.t("刚发布", "Fresh release")
+        case .safe:
+            let a = Version.components(u.result.app.version), b = Version.components(u.info.version)
+            return a.count > 1 && b.count > 1 && a[0] == b[0] && a[1] == b[1] ? L10n.t("修复版", "Patch") : L10n.t("小版本", "Minor")
+        }
+    }
+
+    func note(_ s: TileState) -> String? {
+        switch s {
+        case .confirm(let u):
+            if u.verdict.kind == .major { return L10n.t("大版本可能要新的许可证，用法也可能有变化，所以等你点头再装。", "A major version may need a new license, so it waits for you.") }
+            return L10n.t("刚发布几天，发布满 3 天后会列入「有新版本」。", "Released recently; listed with updates after 3 days.")
+        case .update(let u):
+            return Installer.isRunning(u.result.app.bundleID) ? L10n.t("正在运行，下载好后等你退出再换上。", "Running; replaced after you quit.") : nil
+        case .failed(_, let m): return m
+        case .waiting: return L10n.t("新版本已下载并核对，App 退出后换上。", "Downloaded and checked; replaced when the app quits.")
+        case .appStore: return L10n.t("这个 App 由 App Store 更新。", "This app updates through the App Store.")
+        case .other(let r):
+            switch r.status {
+            case .managedBySetapp: return L10n.t("这个 App 由 Setapp 更新。", "This app updates through Setapp.")
+            case .ignored: return L10n.t("你设置了不更新它，可以在设置的「更新规则」里改回来。", "You chose not to update it; change this in Settings › Rules.")
+            case .failed(let m): return L10n.t("这次没查到新版本：\(m)", "Couldn’t check this time: \(m)")
+            default: return L10n.t("没找到它的更新来源，常新暂时管不到它。", "No update source found for this app.")
+            }
+        default: return nil
+        }
+    }
+
+    @ViewBuilder func actions(_ s: TileState) -> some View {
+        switch s {
+        case .update(let u):
+            PillButton(title: L10n.t("更新到 \(u.info.version)", "Update to \(u.info.version)"), prominent: true) {
+                model.ui(.install_selected); Task { await model.install(u) }
+            }.disabled(model.installingAll)
+        case .confirm(let u):
+            PillButton(title: L10n.t("更新到 \(u.info.version)…", "Update to \(u.info.version)…"), prominent: true) {
+                if u.verdict.kind == .major { ask(u) } else { Task { await model.install(u) } }
+            }
+        case .working(_, let st, let f):
+            VStack(alignment: .leading, spacing: 6) {
+                Text(stageText(st)).font(UP.small).foregroundStyle(.secondary)
+                ProgressView(value: st == .downloading ? f : nil).frame(width: 200)
+            }
+        case .done:
+            Label(L10n.t("已换上新版本", "Updated"), systemImage: "checkmark.circle.fill").font(UP.strong).foregroundStyle(UP.accent)
+        case .failed(let u, _):
+            if model.isTeamChange(u) {
+                PillButton(title: L10n.t("仍然更新…", "Update Anyway…")) { allow(u) }
+            } else {
+                PillButton(title: L10n.t("再试一次", "Try Again")) { Task { await model.install(u) } }
+            }
+        case .waiting(let r):
+            PillButton(title: L10n.t("退出并更新", "Quit & Update")) { model.ui(.quit_and_install); model.quitAndInstall(r) }
+        case .appStore:
+            PillButton(title: L10n.t("打开 App Store", "Open App Store")) {
+                model.ui(.open_app_store)
+                if let u = URL(string: "macappstore://showUpdatesPage") { NSWorkspace.shared.open(u) }
+            }
+        case .current(let r):
+            if let rec = model.lastUpdate(r.app.bundleID), rec.canRollBack {
+                PillButton(title: L10n.t("还原到 \(rec.fromVersion)", "Restore \(rec.fromVersion)")) { Task { await model.rollback(rec) } }
+            } else {
+                Label(L10n.t("已是最新版本", "Up to date"), systemImage: "checkmark.circle").font(UP.small).foregroundStyle(.secondary)
+            }
+        case .other: EmptyView()
+        }
+    }
+
+    func facts(_ rows: [(String, String)]) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 7) {
+            ForEach(rows, id: \.0) { k, v in
+                GridRow {
+                    Text(k).font(UP.small).foregroundStyle(.secondary)
+                    Text(v).font(UP.small).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - App 类别（读 App 自己 Info.plist 的 LSApplicationCategoryType，和 App Store 的分类同源）
+
+enum AppCategory {
+    private static var cache: [String: String] = [:]
+    private static let names: [String: (String, String)] = [
+        "productivity": ("效率", "Productivity"), "developer-tools": ("开发工具", "Developer Tools"),
+        "utilities": ("工具", "Utilities"), "social-networking": ("社交", "Social"),
+        "graphics-design": ("图形与设计", "Graphics & Design"), "photography": ("摄影", "Photography"),
+        "video": ("视频", "Video"), "music": ("音乐", "Music"), "entertainment": ("娱乐", "Entertainment"),
+        "business": ("商务", "Business"), "education": ("教育", "Education"), "finance": ("财务", "Finance"),
+        "lifestyle": ("生活", "Lifestyle"), "news": ("新闻", "News"), "reference": ("参考", "Reference"),
+        "medical": ("医疗", "Medical"), "healthcare-fitness": ("健康健美", "Health & Fitness"),
+        "travel": ("旅行", "Travel"), "weather": ("天气", "Weather"), "sports": ("体育", "Sports"),
+        "books": ("图书", "Books"), "games": ("游戏", "Games")
+    ]
+    static func of(_ path: String) -> String? {
+        if let c = cache[path] { return c.isEmpty ? nil : c }
+        let raw = (NSDictionary(contentsOfFile: path + "/Contents/Info.plist")?["LSApplicationCategoryType"] as? String ?? "")
+            .replacingOccurrences(of: "public.app-category.", with: "")
+        let key = raw.hasSuffix("-games") ? "games" : raw
+        let name = names[key].map { L10n.t($0.0, $0.1) } ?? ""
+        cache[path] = name
+        return name.isEmpty ? nil : name
+    }
+}
