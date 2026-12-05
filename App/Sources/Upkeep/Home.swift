@@ -250,21 +250,24 @@ struct AppLine<Trailing: View>: View {
 struct PillButton: View {
     let title: String
     var prominent = false
+    /// 放在深色大横幅上：白底黑字
+    var onDark = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { Text(title) }.buttonStyle(PillStyle(prominent: prominent))
+        Button(action: action) { Text(title) }.buttonStyle(PillStyle(prominent: prominent, onDark: onDark))
     }
 }
 
 struct PillStyle: ButtonStyle {
     var prominent = false
+    var onDark = false
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: prominent ? 14 : 13, weight: .semibold))
-            .foregroundStyle(prominent ? Color.white : UP.accent)
-            .padding(.horizontal, prominent ? 18 : 14).frame(minWidth: 64, minHeight: prominent ? 32 : 26)
-            .background(Capsule().fill(prominent ? AnyShapeStyle(UP.accent) : AnyShapeStyle(Color.primary.opacity(0.07))))
+            .font(.system(size: prominent || onDark ? 14 : 13, weight: .semibold))
+            .foregroundStyle(onDark ? Color.black.opacity(0.85) : prominent ? Color.white : UP.accent)
+            .padding(.horizontal, prominent || onDark ? 20 : 14).frame(minWidth: 64, minHeight: prominent || onDark ? 32 : 26)
+            .background(Capsule().fill(onDark ? AnyShapeStyle(Color.white) : prominent ? AnyShapeStyle(UP.accent) : AnyShapeStyle(Color.primary.opacity(0.07))))
             .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
             .contentShape(Capsule())
     }

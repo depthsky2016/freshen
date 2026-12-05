@@ -33,6 +33,11 @@ enum Snapshot {
                     let r = model.results.first { $0.app.name == want } ?? model.upToDate.first!
                     let plan = Installer.shared.planUninstall(r.app, cask: c.cask(for: r.app))
                     view = AnyView(UninstallSheet(plan: plan).environmentObject(model).background(UP.panel))
+                case "uninstall-many":   // 一次卸载多个的确认框
+                    let c = await model.catalog()
+                    let apps = model.libraryApps.filter { Installer.canUninstall($0.app) }.prefix(5).map(\.app)
+                    let b = UninstallBatch(plans: apps.map { Installer.shared.planUninstall($0, cask: c.cask(for: $0)) })
+                    view = AnyView(BatchUninstallSheet(batch: b).environmentObject(model).background(UP.panel))
                 case "detail":      // 严选介绍页：UPKEEP_SNAPSHOT_APP 填目录 id，ours. 开头是我们自己的 App
                     let want = env["UPKEEP_SNAPSHOT_APP"] ?? "raycast"
                     let c = PickLibrary.shared.catalog!
@@ -43,7 +48,8 @@ enum Snapshot {
                     let g = c.groups.first { $0.id == app.groupID }?.displayTitle ?? ""
                     view = AnyView(AppDetailView(app: app, groupTitle: g).environmentObject(model))
                 case "inspector":   // 简介浮窗的内容
-                    let id = model.toConfirm.first?.result.id ?? model.safeUpdates.first?.result.id ?? model.upToDate.first?.id
+                    let failedID = env["UPKEEP_SNAPSHOT_FAIL"] != nil ? model.rowStates.first(where: { if case .failed = $0.value { return true }; return false })?.key : nil
+                    let id = failedID ?? model.toConfirm.first?.result.id ?? model.safeUpdates.first?.result.id ?? model.upToDate.first?.id
                     view = AnyView(AppInspector(selection: id, ask: { _ in }, allow: { _ in }, inPopover: true).environmentObject(model).background(UP.panel))
                 default:
                     let tab = env["UPKEEP_SNAPSHOT_TAB"] ?? ""
@@ -63,9 +69,9 @@ enum Snapshot {
                 host.appearance = NSAppearance(named: appearance)
                 let h = Double(ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_H"] ?? "") ?? 820
                 let sheet = env["UPKEEP_SNAPSHOT_SHEET"] ?? ""
-                let size = sheet == "about" ? NSSize(width: 320, height: 380) : sheet == "uninstall" ? NSSize(width: 480, height: 470) : sheet == "inspector" ? NSSize(width: 300, height: 520) : sheet == "detail" ? NSSize(width: 640, height: 680)
+                let size = sheet == "about" ? NSSize(width: 320, height: 380) : sheet == "uninstall" ? NSSize(width: 480, height: 470) : sheet == "uninstall-many" ? NSSize(width: 480, height: 560) : sheet == "inspector" ? NSSize(width: 300, height: 520) : sheet == "detail" ? NSSize(width: 640, height: 680)
                     : sheet.hasPrefix("settings-") ? NSSize(width: 600, height: model.settingsTab.height)
-                    : !sheet.isEmpty ? NSSize(width: 600, height: 640) : NSSize(width: 1280, height: h)
+                    : !sheet.isEmpty ? NSSize(width: 600, height: 640) : NSSize(width: CGFloat(Double(env["UPKEEP_SNAPSHOT_W"] ?? "") ?? 1280), height: h)
                 let win = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
                 win.appearance = NSAppearance(named: appearance)
                 win.contentView = host

@@ -115,8 +115,9 @@ public final class Installer: @unchecked Sendable {
 
     /// 装一个更新。无论成败都写一条记录（谁发起、依据、下载地址、签名、公证、旧版与数据备份）。
     /// stageIfRunning=false 时（命令行、AI），正在运行的 App 不装，抛 appRunning。
+    /// replaceRunning：常新给自己更新时用，正在运行也直接换（运行中的进程不受影响，换完由界面重新打开）
     public func install(_ app: InstalledApp, _ info: UpdateInfo, initiator: Initiator = .manual, stageIfRunning: Bool = true,
-                        allowTeamChange: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
+                        allowTeamChange: Bool = false, replaceRunning: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
         let start = Date()
         func report(_ r: TelemetryEvent.InstallResult, _ reason: TelemetryEvent.Reason) {
             Telemetry.shared.track(.installResult(bundleID: app.bundleID, toVersion: info.version, source: info.source.rawValue,
@@ -124,7 +125,8 @@ public final class Installer: @unchecked Sendable {
                                                   result: r, reason: reason, seconds: Date().timeIntervalSince(start)))
         }
         do {
-            let out = try await installInner(app, info, initiator: initiator, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange, progress: progress)
+            let out = try await installInner(app, info, initiator: initiator, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange,
+                                             replaceRunning: replaceRunning, progress: progress)
             switch out {
             case .installed, .brewUpgraded: report(.installed, .none)
             case .waitingForQuit: report(.waiting, .none)
@@ -139,7 +141,7 @@ public final class Installer: @unchecked Sendable {
     }
 
     func installInner(_ app: InstalledApp, _ info: UpdateInfo, initiator: Initiator, stageIfRunning: Bool,
-                      allowTeamChange: Bool, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
+                      allowTeamChange: Bool, replaceRunning: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
         var rec = Record(app: app, to: info.version, initiator: initiator, source: info.source)
         rec.downloadURL = info.downloadURL?.absoluteString
         if info.source == .appStore {
@@ -148,9 +150,9 @@ public final class Installer: @unchecked Sendable {
             records.upsert(rec)
             return .openedAppStore
         }
-        if !stageIfRunning && Installer.isRunning(app.bundleID) { throw InstallError.appRunning }
+        if !stageIfRunning && !replaceRunning && Installer.isRunning(app.bundleID) { throw InstallError.appRunning }
         do {
-            let out = try await installDirect(app, info, rec: &rec, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange,
+            let out = try await installDirect(app, info, rec: &rec, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange, replaceRunning: replaceRunning,
                                               auto: initiator.rule != nil, progress: progress)
             records.upsert(rec)
             return out
@@ -192,7 +194,7 @@ public final class Installer: @unchecked Sendable {
     }
 
     func installDirect(_ app: InstalledApp, _ info: UpdateInfo, rec: inout Record, stageIfRunning: Bool, dryRun: Bool = false, allowTeamChange: Bool = false,
-                       auto: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
+                       replaceRunning: Bool = false, auto: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
         guard let url = info.downloadURL else { throw InstallError.noDownload }
         let job = workDir.appendingPathComponent("\(app.bundleID)-\(UUID().uuidString.prefix(8))")
         try fm.createDirectory(at: job, withIntermediateDirectories: true)
@@ -239,7 +241,7 @@ public final class Installer: @unchecked Sendable {
         rec.toVersion = newVersion
         if dryRun { return .installed(newVersion) }
 
-        if Installer.isRunning(app.bundleID) {
+        if !replaceRunning && Installer.isRunning(app.bundleID) {
             guard stageIfRunning else { throw InstallError.appRunning }
             lock.withLock { pending[app.bundleID] = (app, staged, newVersion, rec.id) }
             savePending()

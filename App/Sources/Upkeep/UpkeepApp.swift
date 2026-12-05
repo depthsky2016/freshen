@@ -8,7 +8,7 @@ struct UpkeepApp: App {
 
     var body: some Scene {
         Window(L10n.t("常新", "Freshen"), id: "main") {
-            ContentView()
+            MainHost(delegate: delegate)
                 .environmentObject(model)
                 .onAppear { delegate.model = model }
         }
@@ -31,6 +31,15 @@ struct UpkeepApp: App {
     }
 }
 
+/// 主窗口的外壳：把 openWindow 交给 AppDelegate，窗口被关掉、已释放时 Dock 点击也能重新开。
+struct MainHost: View {
+    let delegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
+    var body: some View {
+        ContentView().onAppear { delegate.openMain = { openWindow(id: "main") } }
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var model: Model?
 
@@ -39,9 +48,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let d = UserDefaults.standard
         let first = d.string(forKey: "installId") == nil
         Telemetry.installReleaseSink(lib: "upkeep-macos")
+        NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleReopen(_:reply:)),
+            forEventClass: AEEventClass(kCoreEventClass), andEventID: AEEventID(kAEReopenApplication))
         if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil {
             DispatchQueue.global(qos: .utility).async { Telemetry.shared.track(.appOpen(first: first)) }
         }
+    }
+
+    /// 主窗口关掉或最小化后，再点 Dock 图标要把它叫回来（12-05 作者「点击 tab 栏图标弹不出来」）。
+    /// SwiftUI 的 Window 场景会吞掉 applicationShouldHandleReopen，不转给这里，也不还原最小化的窗口，
+    /// 所以直接接管「重新打开」这个 Apple 事件（Dock 点击、Finder 双击、open 命令发的都是它）。
+    var openMain: (() -> Void)?
+
+    @objc func handleReopen(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
+        let visible = NSApp.windows.contains { $0.isVisible && !$0.isMiniaturized && $0.canBecomeMain }
+        if !visible { showMain() } else { NSApp.activate(ignoringOtherApps: true) }
+    }
+
+    func showMain() {
+        let main = NSApp.windows.first { w in
+            guard let id = w.identifier?.rawValue else { return false }
+            return id == "main" || id.hasPrefix("main-")
+        }
+        if let w = main {
+            if w.isMiniaturized { w.deminiaturize(nil) }
+            w.makeKeyAndOrderFront(nil)
+        } else {
+            openMain?()
+        }
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     /// 还有 App 在等退出时，关窗不退出，否则退出时就没人替换了。

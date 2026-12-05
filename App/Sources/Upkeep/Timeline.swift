@@ -268,8 +268,11 @@ struct TimelineRow: View {
             }
         case .done:
             Label(L10n.t("已更新", "Updated"), systemImage: "checkmark.circle.fill").font(UP.small).foregroundStyle(UP.accent)
-        case .failed:
-            PillButton(title: model.isTeamChange(u) ? L10n.t("仍然更新…", "Update Anyway…") : L10n.t("再试一次", "Try Again")) { act() }
+        case .failed(_, let m):
+            HStack(spacing: 6) {
+                PillButton(title: model.isTeamChange(u) ? L10n.t("仍然更新…", "Update Anyway…") : L10n.t("再试一次", "Try Again")) { act() }
+                AskAIButton(request: AIHelpRequest(result: u.result, info: u.info, error: m))
+            }
         case .confirm:
             HStack(spacing: 6) {
                 PillButton(title: u.verdict.kind == .major ? L10n.t("更新…", "Update…") : L10n.t("更新", "Update")) { act() }
@@ -290,6 +293,7 @@ struct TimelineRow: View {
             return L10n.t("发布不到 3 天，想现在装就点更新。", "Released under 3 days ago; update now if you like.")
         case .failed(_, let m): return m
         case .update:
+            if u.result.app.bundleID == Bundle.main.bundleIdentifier { return L10n.t("装好后常新会自己重新打开。", "Freshen reopens after updating.") }
             return Installer.isRunning(u.result.app.bundleID) ? L10n.t("正在运行，下载好后等你退出再换上。", "Running; replaced after you quit.") : nil
         default: return nil
         }

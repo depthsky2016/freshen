@@ -86,3 +86,90 @@ struct UninstallSheet: View {
         }
     }
 }
+
+// MARK: - 一次卸载多个（12-05 作者「卸载模块能不能支持多选，以便同时卸载很多 APP」）
+// 一行一个 App：图标、名字、带走几项设置和缓存、大小；说明和单个卸载一样，按钮写清个数。
+
+struct BatchUninstallSheet: View {
+    @EnvironmentObject var model: Model
+    let batch: UninstallBatch
+    var onDone: (Set<String>) -> Void = { _ in }
+
+    var running: [String] { batch.plans.filter { Installer.isRunning($0.app.bundleID) }.map { model.displayName($0.app) } }
+    var noCatalog: Int { batch.plans.filter { !$0.fromCatalog }.count }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L10n.t("卸载这 \(batch.plans.count) 个 App？", "Uninstall these \(batch.plans.count) apps?"))
+                    .font(.system(size: 16, weight: .semibold))
+                Text(summary).font(UP.small).foregroundStyle(.secondary)
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(batch.plans.enumerated()), id: \.element.id) { i, plan in
+                        if i > 0 { Divider().overlay(UP.hairline) }
+                        HStack(spacing: 10) {
+                            AppIcon(path: plan.app.path, size: 24)
+                            Text(model.displayName(plan.app)).font(UP.small).lineLimit(1)
+                            if !plan.leftovers.isEmpty {
+                                Text(L10n.t("和 \(plan.leftovers.count) 项设置、缓存", "+ \(plan.leftovers.count) leftovers"))
+                                    .font(UP.tiny).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer(minLength: 8)
+                            Text(Fmt.bytes(plan.total)).font(UP.small).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                        .padding(.horizontal, 10).frame(height: 36)
+                    }
+                }
+            }
+            .frame(maxHeight: 290)
+            .fixedSize(horizontal: false, vertical: true)
+            .background(UP.window.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(UP.hairline))
+            .padding(.top, 16)
+
+            VStack(alignment: .leading, spacing: 6) {
+                fact(L10n.t("全部先移进常新的备份，3 天内在「更新」页底部逐个撤销，原样放回。", "Everything goes into Freshen’s backup first. Undo any of them at the bottom of Updates within 3 days."))
+                if noCatalog > 0 {
+                    fact(L10n.t("其中 \(noCatalog) 个没有公开的残留清单，只找了以它标识命名的设置和缓存。", "\(noCatalog) of them have no public leftover list; only settings and caches named after them were found."))
+                }
+                fact(L10n.t("文稿、桌面和你自己建的文件不动。", "Your documents and files are not touched."))
+                if !running.isEmpty {
+                    fact(L10n.t("\(running.joined(separator: "、")) 正在运行，会先退出；退不掉的跳过。", "\(running.joined(separator: ", ")) will quit first; any that won’t quit are skipped."))
+                }
+            }
+            .padding(.top, 14)
+
+            HStack {
+                Spacer()
+                Button(L10n.t("取消", "Cancel")) { model.ui(.cancel_uninstall); model.uninstallBatch = nil }
+                    .keyboardShortcut(.cancelAction)
+                Button(L10n.t("卸载 \(batch.plans.count) 个", "Uninstall \(batch.plans.count)")) {
+                    Task { onDone(await model.uninstall(batch)) }
+                }
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(.borderedProminent)
+                .tint(UP.danger)
+            }
+            .controlSize(.large)
+            .padding(.top, 20)
+        }
+        .padding(22)
+        .frame(width: 480)
+    }
+
+    var summary: String {
+        let n = batch.leftoverCount
+        return n == 0
+            ? L10n.t("移走 \(batch.plans.count) 个 App，共 \(Fmt.bytes(batch.total))", "Moves \(batch.plans.count) apps, \(Fmt.bytes(batch.total))")
+            : L10n.t("移走 \(batch.plans.count) 个 App 和 \(n) 项设置、缓存，共 \(Fmt.bytes(batch.total))", "Moves \(batch.plans.count) apps and \(n) leftovers, \(Fmt.bytes(batch.total))")
+    }
+
+    func fact(_ s: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Circle().fill(Color.secondary.opacity(0.5)).frame(width: 3.5, height: 3.5).offset(y: -2)
+            Text(s).font(UP.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}

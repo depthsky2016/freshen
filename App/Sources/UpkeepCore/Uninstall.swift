@@ -22,6 +22,15 @@ public struct UninstallPlan: Sendable, Identifiable {
     public var leftovers: [Item] { items.filter { !$0.isApp } }
 }
 
+/// 一次卸载多个（12-05）：每个 App 还是各自一份计划、各自一条记录
+public struct UninstallBatch: Sendable, Identifiable {
+    public let id = UUID()
+    public let plans: [UninstallPlan]
+    public init(plans: [UninstallPlan]) { self.plans = plans }
+    public var total: Int64 { plans.reduce(0) { $0 + $1.total } }
+    public var leftoverCount: Int { plans.reduce(0) { $0 + $1.leftovers.count } }
+}
+
 extension Installer {
     /// 这些 App 不给卸载：系统自带的、常新自己
     public static func canUninstall(_ app: InstalledApp) -> Bool {

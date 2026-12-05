@@ -11,7 +11,11 @@
 - 安装前核对下载校验值和开发者签名；换了签名的更新会先问你。
 - 每次安装都留记录和旧版本、数据备份，可以还原。
 - 卸载：App 连同它的设置和缓存一起移进备份，3 天内可以撤销。
-- 「严选」页：一份人工核过的 App 目录，在常新里直接获取。
+- 「严选」页：一份人工核过的 App 目录（95 个），在常新里直接获取。
+
+## 下载
+
+官方构建（Developer ID 签名、已公证、能自己更新）：[freshen.gatheon.com](https://freshen.gatheon.com)，或本仓库的 [Releases](https://github.com/depthsky2016/freshen/releases)。需要 macOS 14 或更新。
 
 ## 构建
 

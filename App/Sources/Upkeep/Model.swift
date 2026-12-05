@@ -36,6 +36,10 @@ final class Model: ObservableObject {
     @Published var settingsTab: SettingsTab = .general
     /// 卸载确认框（有值就弹）
     @Published var uninstallPlan: UninstallPlan?
+    /// 一次卸载多个的确认框（12-05 作者「卸载能不能支持多选」）
+    @Published var uninstallBatch: UninstallBatch?
+    /// 多个一起卸载时的进度
+    @Published var uninstalling: (done: Int, total: Int)?
     private var brew: HomebrewCatalog?
 
     struct RunSummary { var installed = 0; var waiting = 0; var failed = 0; var already = 0 }
@@ -227,10 +231,14 @@ final class Model: ObservableObject {
     func install(_ u: Update, initiator: Initiator = .manual, allowTeamChange: Bool = false) async -> RowState {
         let id = u.result.id
         if case .working = rowStates[id] { return rowStates[id]! }
+        // 常新给自己更新（0.8.0 起，官网 appcast）：只在用户点了才装，装好就重新打开；自动规则不碰自己
+        let isSelf = u.result.app.bundleID == Bundle.main.bundleIdentifier
+        if isSelf && initiator.rule != nil { return rowStates[id] ?? .idle }
         rowStates[id] = .working(.downloading, 0)
         defer { reloadRecords() }
         do {
-            let outcome = try await installer.install(u.result.app, u.info, initiator: initiator, allowTeamChange: allowTeamChange) { p in
+            let outcome = try await installer.install(u.result.app, u.info, initiator: initiator, allowTeamChange: allowTeamChange,
+                                                      replaceRunning: isSelf) { p in
                 Task { @MainActor in
                     if case .working = self.rowStates[id] { self.rowStates[id] = .working(p.stage, p.fraction) }
                 }
@@ -239,12 +247,24 @@ final class Model: ObservableObject {
             case .waitingForQuit: rowStates[id] = .waitingForQuit
             default: rowStates[id] = .done(outcome.description)
             }
+            if isSelf, case .installed = outcome { relaunchSelf() }
         } catch Installer.InstallError.alreadyCurrent {
             rowStates[id] = .done(L10n.t("本机已是这一版", "Already this version"))
         } catch {
             rowStates[id] = .failed("\(error)")
         }
         return rowStates[id] ?? .idle
+    }
+
+    /// 新版已经换进「应用程序」：等这个进程退干净再打开新版，然后退出
+    func relaunchSelf() {
+        notice = L10n.t("常新已更新，正在重新打开。", "Freshen was updated and is reopening.")
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "n=0; while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null && [ $n -lt 100 ]; do sleep 0.2; n=$((n+1)); done; /usr/bin/open \"$0\"",
+                       Bundle.main.bundlePath]
+        try? p.run()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { NSApp.terminate(nil) }
     }
 
     /// 是不是「开发者签名变了」这类可以由用户确认后放行的失败
@@ -256,13 +276,15 @@ final class Model: ObservableObject {
     /// 装勾选的修复版和小版本（自动规则时装全部）：一次最多同时 3 个；「停止」只停还没开始的。
     func installSafe(initiator: Initiator = .manual) async {
         guard !installingAll else { return }
-        let todo = (initiator.rule == nil ? selectedUpdates : safeUpdates).filter { u in
+        let todoAll = (initiator.rule == nil ? selectedUpdates : safeUpdates).filter { u in
             if case .working = rowStates[u.result.id] { return false }
             // 自动更新：同一版本 24 小时内没装上过就不再反复下载（Hve Notes、Warp 一晚上重试了好几次）
             if initiator.rule != nil, failedRecently(u) { return false }
             return true
         }
-        guard !todo.isEmpty else { return }
+        let mine = initiator.rule == nil ? todoAll.first { $0.result.app.bundleID == Bundle.main.bundleIdentifier } : nil
+        let todo = todoAll.filter { $0.result.app.bundleID != Bundle.main.bundleIdentifier }
+        guard !todo.isEmpty || mine != nil else { return }
         installingAll = true
         stopRequested = false
         batch = (todo.count, 0)
@@ -287,6 +309,8 @@ final class Model: ObservableObject {
         batch = nil
         lastRun = sum
         refreshBackupSize()
+        // 常新自己排在最后装：装好会重新打开，不能打断别的
+        if let me = mine, !stopRequested { await install(me, initiator: initiator) }
     }
 
     var installingNow: [(CheckResult, Installer.Stage, Double)] {
@@ -397,6 +421,54 @@ final class Model: ObservableObject {
         } catch {
             notice = L10n.t("没卸载：\(error)", "Not uninstalled: \(error)")
         }
+    }
+
+    func askUninstall(_ rs: [CheckResult]) {
+        let apps = rs.map(\.app).filter { Installer.canUninstall($0) }
+        guard !apps.isEmpty else { return }
+        if apps.count == 1, let r = rs.first(where: { $0.app.path == apps[0].path }) { askUninstall(r); return }
+        ui(.open_uninstall)
+        Task {
+            let c = await catalog()
+            let pairs = apps.map { ($0, c.cask(for: $0)) }
+            let plans = await Task.detached { pairs.map { Installer.shared.planUninstall($0.0, cask: $0.1) } }.value
+            uninstallBatch = UninstallBatch(plans: plans)
+        }
+    }
+
+    /// 一个个来：先让在运行的退出，退不掉的跳过；每个都单独记一条，3 天内能逐个撤销。
+    /// 返回卸掉了的路径，界面据此退出选择。
+    @discardableResult
+    func uninstall(_ batch: UninstallBatch) async -> Set<String> {
+        uninstallBatch = nil
+        ui(.uninstall_many)
+        var done = Set<String>(), skipped: [String] = [], failed: [String] = []
+        uninstalling = (0, batch.plans.count)
+        for (i, plan) in batch.plans.enumerated() {
+            let name = displayName(plan.app)
+            if Installer.isRunning(plan.app.bundleID) {
+                for r in NSRunningApplication.runningApplications(withBundleIdentifier: plan.app.bundleID) { r.terminate() }
+                for _ in 0..<40 where Installer.isRunning(plan.app.bundleID) { try? await Task.sleep(nanoseconds: 250_000_000) }
+            }
+            if Installer.isRunning(plan.app.bundleID) { skipped.append(name) }
+            else {
+                do {
+                    _ = try await Task.detached { try Installer.shared.uninstall(plan) }.value
+                    done.insert(plan.app.path)
+                    results.removeAll { $0.app.path == plan.app.path }
+                    rowStates[plan.app.path] = nil
+                } catch { failed.append(name) }
+            }
+            uninstalling = (i + 1, batch.plans.count)
+        }
+        uninstalling = nil
+        var parts = [L10n.t("已卸载 \(done.count) 个 App，3 天内可以在「更新」页底部逐个撤销。", "Uninstalled \(done.count) apps. Undo any of them in Updates for 3 days.")]
+        if !skipped.isEmpty { parts.append(L10n.t("\(skipped.joined(separator: "、")) 没有退出，没卸载。", "\(skipped.joined(separator: ", ")) did not quit.")) }
+        if !failed.isEmpty { parts.append(L10n.t("\(failed.joined(separator: "、")) 没卸载成。", "\(failed.joined(separator: ", ")) could not be uninstalled.")) }
+        notice = parts.joined(separator: " ")
+        reloadRecords()
+        refreshBackupSize()
+        return done
     }
 
     func restoreUninstall(_ rec: Record) async {

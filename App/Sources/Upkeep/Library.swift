@@ -76,6 +76,9 @@ struct LibraryView: View {
     let allow: (Update) -> Void
     var showHeader = true
     @State private var showOther = false
+    /// 多选（12-05 作者「卸载能不能支持多选」）：点「选择」或按住 ⌘ 点图标进入，参照照片 App 的选择模式
+    @State private var selecting = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_PICKING"] != nil
+    @State private var picked: Set<String> = []
 
     var body: some View {
         ScrollView {
@@ -100,7 +103,11 @@ struct LibraryView: View {
                             if !s.foldable || showOther || !query.isEmpty {
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 108, maximum: 132), spacing: 6, alignment: .top)], alignment: .leading, spacing: 14) {
                                 ForEach(s.items) { r in
-                                    AppTile(state: model.tileState(r), selected: selection == r.id, info: { selection = r.id })
+                                    AppTile(state: model.tileState(r), selected: selection == r.id, info: { selection = r.id },
+                                            picking: selecting && Installer.canUninstall(r.app) ? picked.contains(r.id) : nil,
+                                            pickedCount: picked.contains(r.id) ? picked.count : 0,
+                                            uninstallPicked: { askPicked() },
+                                            inPickMode: selecting && !Installer.canUninstall(r.app))
                                         .onTapGesture { tap(r) }
                                         .popover(isPresented: Binding(get: { selection == r.id }, set: { if !$0 && selection == r.id { selection = nil } }), arrowEdge: .trailing) {
                                             AppInspector(selection: r.id, ask: ask, allow: allow, inPopover: true, dismiss: { selection = nil })
@@ -118,11 +125,68 @@ struct LibraryView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { selection = nil }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if selecting { pickBar } }
+        .sheet(item: $model.uninstallBatch) { b in
+            BatchUninstallSheet(batch: b, onDone: { gone in picked.subtract(gone); if picked.isEmpty { selecting = false } })
+                .environmentObject(model)
+        }
+        .onAppear { snapshotPick() }
+        .onChange(of: model.results.count) { _, _ in snapshotPick() }
+    }
+
+    /// 选择模式时贴在底部的一条：已选几个、全选、完成、卸载
+    var pickBar: some View {
+        let pickable = model.libraryApps.filter { matches($0) && Installer.canUninstall($0.app) }
+        return HStack(spacing: 14) {
+            if let u = model.uninstalling {
+                ProgressView(value: Double(u.done), total: Double(max(u.total, 1))).frame(width: 140)
+                Text(L10n.t("正在卸载 \(u.done) / \(u.total)", "Uninstalling \(u.done) / \(u.total)")).font(UP.small).monospacedDigit().foregroundStyle(.secondary)
+                Spacer()
+            } else {
+                Text(picked.isEmpty ? L10n.t("点图标选择要卸载的 App", "Click apps to select them")
+                                    : L10n.t("已选 \(picked.count) 个", "\(picked.count) selected"))
+                    .font(UP.small).foregroundStyle(picked.isEmpty ? .secondary : .primary).monospacedDigit()
+                if picked.count < pickable.count {
+                    Button(L10n.t("全选", "Select All")) { picked = Set(pickable.map(\.id)) }.buttonStyle(UPLink()).font(UP.small)
+                } else if !picked.isEmpty {
+                    Button(L10n.t("全不选", "Deselect All")) { picked = [] }.buttonStyle(UPLink()).font(UP.small)
+                }
+                Spacer()
+                Button(L10n.t("完成", "Done")) { selecting = false; picked = [] }.keyboardShortcut(.cancelAction)
+                Button(L10n.t("卸载 \(picked.count) 个…", "Uninstall \(picked.count)…")) { askPicked() }
+                    .buttonStyle(.borderedProminent).tint(UP.danger)
+                    .disabled(picked.isEmpty)
+            }
+        }
+        .controlSize(.large)
+        .padding(.horizontal, 24).padding(.vertical, 12)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    /// 出图核对用：选中前几个可卸载的
+    func snapshotPick() {
+        guard selecting, picked.isEmpty, ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_PICKING"] != nil else { return }
+        picked = Set(sections.flatMap(\.items).filter { Installer.canUninstall($0.app) }.prefix(2).map(\.id))
+    }
+
+    func askPicked() {
+        model.askUninstall(model.libraryApps.filter { picked.contains($0.id) })
+    }
+
+    func togglePick(_ r: CheckResult) {
+        guard Installer.canUninstall(r.app) else { return }
+        if picked.contains(r.id) { picked.remove(r.id) } else { picked.insert(r.id) }
     }
 
     /// 点一下就做这个 App 的下一步：能装的直接装，大版本先问一句；没有下一步的弹出简介
     /// （12-04 作者「这个侧边栏感觉很奇怪」：常驻右栏去掉，详情改成点开才出现的浮窗）
     func tap(_ r: CheckResult) {
+        // ⌘ 点图标：和访达一样加进选择
+        if !selecting, scope == .all, NSEvent.modifierFlags.contains(.command) {
+            selecting = true; model.ui(.enter_select); selection = nil
+        }
+        if selecting { togglePick(r); return }
         switch model.tileState(r) {
         case .update(let u):
             guard !model.installingAll else { return }
@@ -165,7 +229,12 @@ struct LibraryView: View {
                 if !model.results.isEmpty { Text(subtitle).font(UP.small).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 16)
-            if scope != .confirm { UpdateAllControl() }
+            if scope == .all && !model.results.isEmpty && !selecting {
+                Button(L10n.t("选择", "Select")) { selecting = true; selection = nil; model.ui(.enter_select) }
+                    .buttonStyle(PillStyle())
+                    .help(L10n.t("选几个 App 一起卸载；也可以按住 ⌘ 点图标", "Select apps to uninstall together; or ⌘-click icons"))
+            }
+            if scope != .confirm && !selecting { UpdateAllControl() }
         }
         .padding(.leading, 6)
     }
@@ -249,6 +318,13 @@ struct AppTile: View {
     let state: TileState
     let selected: Bool
     var info: () -> Void = {}
+    /// 选择模式：nil 不在选择（或这个不能卸载），true / false 是否选中
+    var picking: Bool? = nil
+    /// 选中的个数（右键菜单写「卸载所选的 N 个」用）
+    var pickedCount = 0
+    var uninstallPicked: () -> Void = {}
+    /// 在选择模式里但这个不能卸载（系统自带、常新自己）：整块变淡
+    var inPickMode = false
     @State private var hovering = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_HOVER"] != nil   // 出图核对悬停样子用
     var r: CheckResult { state.result }
 
@@ -259,7 +335,8 @@ struct AppTile: View {
                 .brightness(hovering && hoverAction != nil ? -0.12 : 0)
                 .overlay { ring }
                 .overlay { if hovering, let a = hoverAction { hoverMask(a) } }
-                .overlay(alignment: .topTrailing) { badge.offset(x: 5, y: -4) }
+                .overlay(alignment: .topTrailing) { if picking == nil && !inPickMode { badge.offset(x: 5, y: -4) } }
+                .overlay(alignment: .bottomTrailing) { if let p = picking { check(p).offset(x: 6, y: 6) } }
                 .padding(6)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(selected ? Color.primary.opacity(0.09) : .clear))
             Text(model.displayName(r.app)).font(.system(size: 12, weight: .medium))
@@ -282,9 +359,14 @@ struct AppTile: View {
             }
             if Installer.canUninstall(r.app) {
                 Divider()
-                Button(L10n.t("卸载…", "Uninstall…")) { model.askUninstall(r) }
+                if pickedCount > 1 {
+                    Button(L10n.t("卸载所选的 \(pickedCount) 个…", "Uninstall \(pickedCount) Selected…")) { uninstallPicked() }
+                } else {
+                    Button(L10n.t("卸载…", "Uninstall…")) { model.askUninstall(r) }
+                }
             }
         }
+        .opacity(inPickMode ? 0.35 : 1)
         .help(helpText)
     }
 
@@ -300,8 +382,20 @@ struct AppTile: View {
 
     var dim: Bool { if case .other = state { return true }; return false }
 
+    /// 选择圈：参照照片 App，右下角一个圆，选中是实心绿底白勾
+    func check(_ on: Bool) -> some View {
+        ZStack {
+            Circle().fill(on ? AnyShapeStyle(UP.accent) : AnyShapeStyle(Color.white.opacity(0.9)))
+            Circle().stroke(on ? Color.white : Color.black.opacity(0.25), lineWidth: 1.5)
+            if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white) }
+        }
+        .frame(width: 22, height: 22)
+        .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+    }
+
     /// 悬停时告诉用户点下去会怎样（参照 App Store 图标上的下载圈）
     var hoverAction: String? {
+        if picking != nil || inPickMode { return nil }
         switch state {
         case .update: return model.installingAll ? nil : "arrow.down"
         case .confirm, .failed: return "arrow.down"
@@ -448,6 +542,7 @@ struct AppInspector: View {
             if u.verdict.kind == .major { return L10n.t("大版本可能要新的许可证，用法也可能有变化，所以等你点头再装。", "A major version may need a new license, so it waits for you.") }
             return L10n.t("刚发布几天，发布满 3 天后会列入「有新版本」。", "Released recently; listed with updates after 3 days.")
         case .update(let u):
+            if u.result.app.bundleID == Bundle.main.bundleIdentifier { return L10n.t("装好后常新会自己重新打开。", "Freshen reopens after updating.") }
             return Installer.isRunning(u.result.app.bundleID) ? L10n.t("正在运行，下载好后等你退出再换上。", "Running; replaced after you quit.") : nil
         case .failed(_, let m): return m
         case .waiting: return L10n.t("新版本已下载并核对，App 退出后换上。", "Downloaded and checked; replaced when the app quits.")
@@ -480,11 +575,14 @@ struct AppInspector: View {
             }
         case .done:
             Label(L10n.t("已换上新版本", "Updated"), systemImage: "checkmark.circle.fill").font(UP.strong).foregroundStyle(UP.accent)
-        case .failed(let u, _):
-            if model.isTeamChange(u) {
-                PillButton(title: L10n.t("仍然更新…", "Update Anyway…")) { allow(u) }
-            } else {
-                PillButton(title: L10n.t("再试一次", "Try Again")) { Task { await model.install(u) } }
+        case .failed(let u, let m):
+            HStack(spacing: 8) {
+                if model.isTeamChange(u) {
+                    PillButton(title: L10n.t("仍然更新…", "Update Anyway…")) { allow(u) }
+                } else {
+                    PillButton(title: L10n.t("再试一次", "Try Again")) { Task { await model.install(u) } }
+                }
+                AskAIButton(request: AIHelpRequest(result: u.result, info: u.info, error: m))
             }
         case .waiting(let r):
             PillButton(title: L10n.t("退出并更新", "Quit & Update")) { model.ui(.quit_and_install); model.quitAndInstall(r) }
@@ -499,7 +597,12 @@ struct AppInspector: View {
             } else {
                 Label(L10n.t("已是最新版本", "Up to date"), systemImage: "checkmark.circle").font(UP.small).foregroundStyle(.secondary)
             }
-        case .other: EmptyView()
+        case .other(let r):
+            switch r.status {
+            case .failed(let m): AskAIButton(request: AIHelpRequest(result: r, error: m), title: L10n.t("问 AI 怎么更新", "Ask AI How to Update"))
+            case .unknown: AskAIButton(request: AIHelpRequest(result: r), title: L10n.t("问 AI 怎么更新", "Ask AI How to Update"))
+            default: EmptyView()
+            }
         }
     }
 

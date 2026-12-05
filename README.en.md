@@ -11,7 +11,11 @@ Freshen is an app updater for the Mac. It scans the apps in your Applications fo
 - Verifies the download checksum and the developer signature before installing; an update signed by a different developer asks you first.
 - Every install keeps a record plus the old version and a data backup, so it can be rolled back.
 - Uninstall: an app and its settings and caches move into a backup, and can be undone within 3 days.
-- "Picks": a hand-checked app directory you can install from inside Freshen.
+- "Picks": a hand-checked directory of 95 apps you can install from inside Freshen.
+
+## Download
+
+Official build (Developer ID signed, notarized, updates itself): [freshen.gatheon.com](https://freshen.gatheon.com/en/) or this repository's [Releases](https://github.com/depthsky2016/freshen/releases). Requires macOS 14 or later.
 
 ## Build
 

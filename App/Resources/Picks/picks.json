@@ -1,6 +1,6 @@
 {
- "version": 2,
- "updated": "2026-12-04",
+ "version": 3,
+ "updated": "2026-12-05",
  "groups": [
   {
    "id": "daily",
@@ -19,8 +19,23 @@
   },
   {
    "id": "notes",
-   "title": "笔记",
-   "titleEn": "Notes"
+   "title": "笔记和文档",
+   "titleEn": "Notes and documents"
+  },
+  {
+   "id": "system",
+   "title": "系统和文件",
+   "titleEn": "System and files"
+  },
+  {
+   "id": "media",
+   "title": "影音和图片",
+   "titleEn": "Video, audio and images"
+  },
+  {
+   "id": "comms",
+   "title": "邮件、日历和聊天",
+   "titleEn": "Mail, calendar and chat"
   },
   {
    "id": "web",
@@ -927,7 +942,7 @@
    "bundleID": "eu.exelban.Stats",
    "team": "RP2S87B72W",
    "developer": "Serhiy Mytrovtsiy",
-   "group": "tools",
+   "group": "system",
    "tagline": "在菜单栏看 CPU、内存、网速",
    "taglineEn": "System stats in the menu bar",
    "price": "free",
@@ -958,7 +973,7 @@
    "bundleID": "com.dwarvesv.minimalbar",
    "team": "W777S7V8TN",
    "developer": "Dwarves Foundation",
-   "group": "tools",
+   "group": "system",
    "tagline": "把菜单栏里用不上的图标收起来",
    "taglineEn": "Hide menu bar icons",
    "price": "free",
@@ -989,7 +1004,7 @@
    "bundleID": "com.aone.keka",
    "team": "4FG648TM2A",
    "developer": "Jorge Garcia",
-   "group": "tools",
+   "group": "system",
    "tagline": "解压 rar、7z，也能压缩",
    "taglineEn": "Opens rar, 7z and more",
    "price": "free",
@@ -1020,7 +1035,7 @@
    "bundleID": "com.colliderli.iina",
    "team": "67CQ77V27R",
    "developer": "IINA",
-   "group": "tools",
+   "group": "media",
    "tagline": "看视频，几乎什么格式都能放",
    "taglineEn": "Plays almost any video",
    "price": "free",
@@ -1353,6 +1368,1482 @@
     "Everyday command line",
     "Splits and tabs",
     "Set fonts and colors in a text file"
+   ]
+  },
+  {
+   "id": "thunder",
+   "name": "迅雷",
+   "nameEn": "Thunder",
+   "bundleID": "com.xunlei.Thunder",
+   "team": "SXKSDVK696",
+   "developer": "迅雷",
+   "group": "daily",
+   "tagline": "下载大文件、磁力链接和种子",
+   "taglineEn": "Download large files, magnets and torrents",
+   "price": "freemium",
+   "homepage": "https://www.xunlei.com/",
+   "about": "国内最常用的下载工具，磁力链接、种子和网盘分享链接都能下，断了能接着下。",
+   "aboutEn": "The most common download manager in China. Handles magnet links, torrents and share links, and resumes where it stopped.",
+   "uses": [
+    "下载磁力链接和种子",
+    "大文件断点续传",
+    "边下边播视频"
+   ],
+   "usesEn": [
+    "Download magnet links and torrents",
+    "Resume large downloads",
+    "Play videos while they download"
+   ],
+   "notes": [
+    "加速和云盘空间要开会员",
+    "默认会开机启动，可以在设置里关"
+   ],
+   "notesEn": [
+    "Faster speeds and cloud storage need a membership",
+    "Starts at login by default; you can turn that off in Settings"
+   ]
+  },
+  {
+   "id": "lunarbar",
+   "name": "LunarBar",
+   "nameEn": "LunarBar",
+   "bundleID": "app.cyan.lunarbar",
+   "team": "TCKG8FBVG6",
+   "developer": "Cyan",
+   "group": "daily",
+   "tagline": "菜单栏里的农历和节气",
+   "taglineEn": "Chinese lunar calendar in the menu bar",
+   "price": "free",
+   "homepage": "https://github.com/LunarBar-app/LunarBar",
+   "about": "点一下菜单栏就能看到农历、节气和法定假日，调休哪天上班也标出来了。开源，没有广告。",
+   "aboutEn": "Shows the lunar calendar, solar terms and public holidays from the menu bar, including make-up workdays. Open source, no ads.",
+   "uses": [
+    "查农历日期和节气",
+    "看法定假日和调休"
+   ],
+   "usesEn": [
+    "Check lunar dates and solar terms",
+    "See public holidays and make-up workdays"
+   ],
+   "added": "2026-12-05"
+  },
+  {
+   "id": "chatbox",
+   "name": "Chatbox",
+   "nameEn": "Chatbox",
+   "bundleID": "xyz.chatboxapp.app",
+   "team": "YJ5GSB3AMW",
+   "developer": "Chatbox",
+   "group": "ai",
+   "tagline": "一个窗口接多家大模型",
+   "taglineEn": "One window for many AI models",
+   "price": "freemium",
+   "homepage": "https://chatboxai.app/en",
+   "about": "填上自己的 API Key，就能在同一个窗口里用 OpenAI、Claude、Gemini、DeepSeek 和本机的 Ollama 模型，聊天记录存在本机。",
+   "aboutEn": "Add your own API keys to use OpenAI, Claude, Gemini, DeepSeek and local Ollama models in one window. Chats stay on your Mac.",
+   "uses": [
+    "在不同模型之间切换着问",
+    "用本机模型离线聊天",
+    "保存常用的提示词"
+   ],
+   "usesEn": [
+    "Switch between models in one chat",
+    "Chat offline with local models",
+    "Save prompts you reuse"
+   ],
+   "notes": [
+    "要自己准备模型的 API Key，也可以买它的会员"
+   ],
+   "notesEn": [
+    "Bring your own API keys, or buy its subscription"
+   ]
+  },
+  {
+   "id": "lobehub",
+   "name": "LobeHub",
+   "nameEn": "LobeHub",
+   "bundleID": "com.lobehub.lobehub-desktop",
+   "team": "4684H589ZU",
+   "developer": "LobeHub",
+   "group": "ai",
+   "tagline": "开源的 AI 对话客户端，带插件",
+   "taglineEn": "Open-source AI chat client with plugins",
+   "price": "freemium",
+   "homepage": "https://github.com/lobehub/lobe-chat",
+   "about": "开源的多模型对话客户端，支持知识库、插件和多个助手角色，可以连自己的 API Key。",
+   "aboutEn": "An open-source chat client for many models, with knowledge bases, plugins and multiple assistants. Works with your own API keys.",
+   "uses": [
+    "给不同用途建不同的助手",
+    "上传文件做知识库问答"
+   ],
+   "usesEn": [
+    "Set up assistants for different jobs",
+    "Ask questions over uploaded files"
+   ],
+   "notes": [
+    "要自己准备模型的 API Key，也可以用它的云服务"
+   ],
+   "notesEn": [
+    "Bring your own API keys, or use its cloud plan"
+   ],
+   "added": "2026-12-05"
+  },
+  {
+   "id": "poe",
+   "name": "Poe",
+   "nameEn": "Poe",
+   "bundleID": "com.quora.poe.electron",
+   "team": "FGJBMX4XZF",
+   "developer": "Quora",
+   "group": "ai",
+   "tagline": "一个订阅用到多家 AI",
+   "taglineEn": "Many AI models under one subscription",
+   "price": "freemium",
+   "homepage": "https://poe.com/",
+   "about": "Quora 做的 AI 聚合，GPT、Claude、Gemini 和各种画图模型都在一个 App 里，用一份订阅。",
+   "aboutEn": "Quora's AI hub: GPT, Claude, Gemini and image models in one app, under one subscription.",
+   "uses": [
+    "同一个问题问几个模型比一比",
+    "用画图模型生成图片"
+   ],
+   "usesEn": [
+    "Ask several models the same question",
+    "Generate images"
+   ],
+   "notes": [
+    "免费额度每天有限",
+    "在中国大陆要能访问海外服务才能用"
+   ],
+   "notesEn": [
+    "Free usage is limited each day",
+    "Not available in mainland China without access to overseas services"
+   ]
+  },
+  {
+   "id": "manus",
+   "name": "Manus",
+   "nameEn": "Manus",
+   "bundleID": "im.manus.desktop",
+   "team": "5V8XDGQQB6",
+   "developer": "Manus",
+   "group": "ai",
+   "tagline": "把整件事交给 AI 去做",
+   "taglineEn": "Hand a whole task to an AI agent",
+   "price": "freemium",
+   "homepage": "https://manus.im/desktop",
+   "about": "说清楚要什么，它自己查资料、写代码、整理成文档或网页交回来，能在你的电脑上操作文件。",
+   "aboutEn": "Describe the result you want and it researches, writes code and hands back a document or web page. It can work with files on your Mac.",
+   "uses": [
+    "做一份调研报告",
+    "把一堆文件整理归类",
+    "做一个简单网页"
+   ],
+   "usesEn": [
+    "Produce a research report",
+    "Sort and organize a pile of files",
+    "Build a simple web page"
+   ],
+   "notes": [
+    "按积分计费，复杂任务用得多",
+    "要登录账号"
+   ],
+   "notesEn": [
+    "Billed in credits; bigger tasks use more",
+    "Needs an account"
+   ],
+   "added": "2026-12-05"
+  },
+  {
+   "id": "typeless",
+   "name": "Typeless",
+   "nameEn": "Typeless",
+   "bundleID": "now.typeless.desktop",
+   "team": "947QKAND4W",
+   "developer": "Typeless",
+   "group": "ai",
+   "tagline": "说话打字，自动去掉口头禅",
+   "taglineEn": "Dictation that cleans up as you speak",
+   "price": "freemium",
+   "homepage": "https://typeless.com/",
+   "about": "按住快捷键说话，松手后整理好的文字就打进输入框，嗯啊和重复的话会被去掉，中英文混着说也行。",
+   "aboutEn": "Hold a shortcut and speak; let go and tidy text is typed for you, without filler words. Mixed Chinese and English works.",
+   "uses": [
+    "在任何输入框里用说的代替打字",
+    "口述邮件和长消息"
+   ],
+   "usesEn": [
+    "Talk instead of typing in any text field",
+    "Dictate email and long messages"
+   ],
+   "notes": [
+    "要给它麦克风和「辅助功能」权限",
+    "免费版每周有字数限制"
+   ],
+   "notesEn": [
+    "Needs Microphone and Accessibility permission",
+    "The free plan has a weekly word limit"
+   ],
+   "added": "2026-12-05"
+  },
+  {
+   "id": "alfred",
+   "name": "Alfred",
+   "nameEn": "Alfred",
+   "bundleID": "com.runningwithcrayons.Alfred",
+   "team": "XZZXE9SED4",
+   "developer": "Running with Crayons",
+   "group": "tools",
+   "tagline": "老牌启动器，能自己编工作流",
+   "taglineEn": "The classic launcher with custom workflows",
+   "price": "freemium",
+   "homepage": "https://www.alfredapp.com/",
+   "about": "按快捷键打开 App、找文件、搜网页，Powerpack 版还能用工作流把常做的几步串成一个命令。",
+   "aboutEn": "Open apps, find files and search the web from a shortcut. The Powerpack adds workflows that chain your routine steps into one command.",
+   "uses": [
+    "快速打开 App 和文件",
+    "查剪贴板历史",
+    "用工作流自动做重复的事"
+   ],
+   "usesEn": [
+    "Open apps and files quickly",
+    "Search clipboard history",
+    "Automate routine steps with workflows"
+   ],
+   "notes": [
+    "剪贴板历史和工作流要买 Powerpack"
+   ],
+   "notesEn": [
+    "Clipboard history and workflows need the Powerpack"
+   ]
+  },
+  {
+   "id": "popclip",
+   "name": "PopClip",
+   "nameEn": "PopClip",
+   "bundleID": "com.pilotmoon.popclip",
+   "team": "6W6K75YWQ9",
+   "developer": "Pilotmoon",
+   "group": "tools",
+   "tagline": "选中文字就弹出一排操作",
+   "taglineEn": "Actions appear when you select text",
+   "price": "paid",
+   "homepage": "https://www.popclip.app/",
+   "about": "在任何 App 里选中一段文字，上面弹出复制、搜索、翻译等按钮，还能装上百个扩展。",
+   "aboutEn": "Select text in any app and a bar of actions appears: copy, search, translate and hundreds of extensions.",
+   "uses": [
+    "选中就复制、搜索",
+    "装翻译、改大小写等扩展"
+   ],
+   "usesEn": [
+    "Copy or search right from a selection",
+    "Add extensions for translation, case changes and more"
+   ],
+   "notes": [
+    "付费 App，可以先试用",
+    "要给它「辅助功能」权限"
+   ],
+   "notesEn": [
+    "Paid, with a free trial",
+    "Needs Accessibility permission"
+   ]
+  },
+  {
+   "id": "keyboard-maestro",
+   "name": "Keyboard Maestro",
+   "nameEn": "Keyboard Maestro",
+   "bundleID": "com.stairways.keyboardmaestro.editor",
+   "team": "QMHRBA4LGH",
+   "developer": "Stairways Software",
+   "group": "tools",
+   "tagline": "Mac 上最强的自动化工具",
+   "taglineEn": "The most capable automation tool on the Mac",
+   "price": "paid",
+   "homepage": "https://www.keyboardmaestro.com/main/",
+   "about": "用快捷键、时间或事件触发一串动作：点按钮、填表、改文件、切窗口，几乎能替你做任何重复操作。",
+   "aboutEn": "Trigger a chain of actions from a shortcut, a time or an event: click, type, move files, arrange windows. It can take over almost any repetitive task.",
+   "uses": [
+    "一个快捷键做完一串操作",
+    "定时自动处理文件"
+   ],
+   "usesEn": [
+    "Run a chain of steps from one shortcut",
+    "Process files on a schedule"
+   ],
+   "notes": [
+    "付费 App，可以先试用",
+    "上手要花点时间"
+   ],
+   "notesEn": [
+    "Paid, with a free trial",
+    "Takes some time to learn"
+   ]
+  },
+  {
+   "id": "hammerspoon",
+   "name": "Hammerspoon",
+   "nameEn": "Hammerspoon",
+   "bundleID": "org.hammerspoon.Hammerspoon",
+   "team": "VQCYSNZB89",
+   "developer": "Hammerspoon",
+   "group": "tools",
+   "tagline": "用 Lua 脚本控制整台 Mac",
+   "taglineEn": "Control your Mac with Lua scripts",
+   "price": "free",
+   "homepage": "https://www.hammerspoon.org/",
+   "about": "写几行 Lua 就能管窗口、快捷键、Wi-Fi 和剪贴板，适合愿意写点脚本的人。开源免费。",
+   "aboutEn": "A few lines of Lua control windows, shortcuts, Wi-Fi and the clipboard. For people happy to write a little code. Open source and free.",
+   "uses": [
+    "用快捷键摆放窗口",
+    "连上某个 Wi-Fi 时自动做事"
+   ],
+   "usesEn": [
+    "Arrange windows with shortcuts",
+    "Run actions when you join a Wi-Fi network"
+   ],
+   "notes": [
+    "要会写一点 Lua"
+   ],
+   "notesEn": [
+    "Requires some Lua"
+   ]
+  },
+  {
+   "id": "cleanclip",
+   "name": "CleanClip",
+   "nameEn": "CleanClip",
+   "bundleID": "com.antiless.cleanclip.mac",
+   "team": "JDZMWLF652",
+   "developer": "CleanClip",
+   "group": "tools",
+   "tagline": "好看的剪贴板历史",
+   "taglineEn": "A clean clipboard history",
+   "price": "freemium",
+   "homepage": "https://cleanclip.cc/",
+   "about": "复制过的文字、图片和文件都记下来，按快捷键调出来选一条粘贴，能收藏常用的。",
+   "aboutEn": "Keeps the text, images and files you copied. Press a shortcut, pick one and paste; pin the ones you reuse.",
+   "uses": [
+    "找回复制过的内容",
+    "收藏常用的文字"
+   ],
+   "usesEn": [
+    "Find things you copied earlier",
+    "Pin text you reuse"
+   ],
+   "notes": [
+    "部分功能要买专业版"
+   ],
+   "notesEn": [
+    "Some features need the Pro version"
+   ]
+  },
+  {
+   "id": "hapigo",
+   "name": "HapiGo",
+   "nameEn": "HapiGo",
+   "bundleID": "com.xunyong.hapigo",
+   "team": "2BHGL3L4A8",
+   "developer": "HapiGo",
+   "group": "tools",
+   "tagline": "中文做得好的启动器",
+   "taglineEn": "A launcher that handles Chinese well",
+   "price": "freemium",
+   "homepage": "https://www.hapigo.com/",
+   "about": "国人做的启动器，支持拼音和首字母搜 App 和文件，带剪贴板历史、翻译和截图识字。",
+   "aboutEn": "A launcher made in China that finds apps and files by pinyin or initials, with clipboard history, translation and text recognition.",
+   "uses": [
+    "用拼音首字母打开 App",
+    "搜文件内容",
+    "剪贴板历史"
+   ],
+   "usesEn": [
+    "Open apps by pinyin initials",
+    "Search inside files",
+    "Clipboard history"
+   ],
+   "notes": [
+    "高级功能要买会员"
+   ],
+   "notesEn": [
+    "Advanced features need a membership"
+   ]
+  },
+  {
+   "id": "daisydisk",
+   "name": "DaisyDisk",
+   "nameEn": "DaisyDisk",
+   "bundleID": "com.daisydiskapp.DaisyDiskStandAlone",
+   "team": "4CBU3JHV97",
+   "developer": "Software Ambience",
+   "group": "system",
+   "tagline": "一眼看出磁盘被谁占了",
+   "taglineEn": "See what's filling your disk at a glance",
+   "price": "paid",
+   "homepage": "https://daisydiskapp.com/",
+   "about": "把磁盘画成一圈圈的图，大文件夹一眼就能看到，拖进去确认后删除。",
+   "aboutEn": "Draws your disk as rings so large folders stand out; drag them in and confirm to delete.",
+   "uses": [
+    "找出最占地方的文件夹",
+    "清掉不要的大文件"
+   ],
+   "usesEn": [
+    "Find the folders taking the most space",
+    "Remove large files you don't need"
+   ],
+   "notes": [
+    "付费 App，试用版只能看不能删"
+   ],
+   "notesEn": [
+    "Paid; the trial can scan but not delete"
+   ]
+  },
+  {
+   "id": "istat-menus",
+   "name": "iStat Menus",
+   "nameEn": "iStat Menus",
+   "bundleID": "com.bjango.istatmenus",
+   "team": "Y93TK974AT",
+   "developer": "Bjango",
+   "group": "system",
+   "tagline": "菜单栏里看 CPU、内存、网速和温度",
+   "taglineEn": "CPU, memory, network and temperature in the menu bar",
+   "price": "paid",
+   "homepage": "https://bjango.com/mac/istatmenus/",
+   "about": "把 CPU、内存、网速、电池和温度放进菜单栏，点开有详细图表，是同类里做得最细的。",
+   "aboutEn": "Puts CPU, memory, network, battery and temperature in the menu bar, with detailed charts. The most thorough of its kind.",
+   "uses": [
+    "看哪个 App 在吃 CPU",
+    "看网速和流量"
+   ],
+   "usesEn": [
+    "See which app is using the CPU",
+    "Watch network speed and usage"
+   ],
+   "notes": [
+    "付费 App，可以先试用"
+   ],
+   "notesEn": [
+    "Paid, with a free trial"
+   ]
+  },
+  {
+   "id": "macs-fan-control",
+   "name": "Macs Fan Control",
+   "nameEn": "Macs Fan Control",
+   "bundleID": "com.crystalidea.macsfancontrol",
+   "team": "ACC5R6RH47",
+   "developer": "CrystalIDEA",
+   "group": "system",
+   "tagline": "看温度，手动调风扇",
+   "taglineEn": "Check temperatures and set fan speed",
+   "price": "freemium",
+   "homepage": "https://crystalidea.com/macs-fan-control",
+   "about": "显示每个传感器的温度，可以让风扇提前转起来，夏天跑大任务时降降温。",
+   "aboutEn": "Shows every temperature sensor and lets you spin up the fans early to keep things cool under load.",
+   "uses": [
+    "看 CPU 和硬盘温度",
+    "手动提高风扇转速"
+   ],
+   "usesEn": [
+    "Check CPU and drive temperatures",
+    "Raise fan speed manually"
+   ],
+   "notes": [
+    "按传感器自动调速要买专业版",
+    "没有风扇的 Mac 只能看温度"
+   ],
+   "notesEn": [
+    "Automatic control by sensor needs the Pro version",
+    "On fanless Macs it only shows temperatures"
+   ]
+  },
+  {
+   "id": "soundsource",
+   "name": "SoundSource",
+   "nameEn": "SoundSource",
+   "bundleID": "com.rogueamoeba.soundsource",
+   "team": "7266XEXAPM",
+   "developer": "Rogue Amoeba",
+   "group": "system",
+   "tagline": "每个 App 单独调音量",
+   "taglineEn": "Set the volume for each app",
+   "price": "paid",
+   "homepage": "https://rogueamoeba.com/soundsource/",
+   "about": "在菜单栏给每个 App 单独调音量、选输出设备、加均衡器，开会时把音乐调小不用切来切去。",
+   "aboutEn": "Set volume, output device and EQ for each app from the menu bar, so music can stay quiet during a call.",
+   "uses": [
+    "给每个 App 单独调音量",
+    "让某个 App 走耳机，其余走音箱"
+   ],
+   "usesEn": [
+    "Set a separate volume per app",
+    "Send one app to headphones and the rest to speakers"
+   ],
+   "notes": [
+    "付费 App，可以先试用",
+    "第一次用要装一个音频组件"
+   ],
+   "notesEn": [
+    "Paid, with a free trial",
+    "Installs an audio component on first use"
+   ]
+  },
+  {
+   "id": "tencent-lemon",
+   "name": "腾讯柠檬清理",
+   "nameEn": "Tencent Lemon Cleaner",
+   "bundleID": "com.tencent.Lemon",
+   "team": "88L2Q4487U",
+   "developer": "腾讯",
+   "group": "system",
+   "tagline": "清缓存、看磁盘、管开机启动",
+   "taglineEn": "Clear caches, check disk use, manage login items",
+   "price": "free",
+   "homepage": "https://lemon.qq.com/",
+   "about": "腾讯做的清理工具，能清缓存和大文件，菜单栏看网速和内存，管理开机启动项。免费。",
+   "aboutEn": "Tencent's cleaner for caches and large files, with menu bar network and memory stats and login item management. Free.",
+   "uses": [
+    "清理缓存和大文件",
+    "管理开机启动的 App"
+   ],
+   "usesEn": [
+    "Clear caches and large files",
+    "Manage apps that start at login"
+   ],
+   "notes": [
+    "清理前看清勾选了什么，删掉的不一定能找回"
+   ],
+   "notesEn": [
+    "Check what's selected before cleaning; removed files may not be recoverable"
+   ]
+  },
+  {
+   "id": "qspace-pro",
+   "name": "QSpace Pro",
+   "nameEn": "QSpace Pro",
+   "bundleID": "com.jinghaoshe.qspace.pro",
+   "team": "6JAT6A85B6",
+   "developer": "QSpace",
+   "group": "system",
+   "tagline": "多窗格的访达",
+   "taglineEn": "A multi-pane Finder",
+   "price": "paid",
+   "homepage": "https://qspace.awehunt.com/",
+   "about": "国人做的文件管理器，两栏、四栏并排拖文件，带标签页和常用位置，文件多的人用起来比访达快。",
+   "aboutEn": "A file manager made in China with two or four panes side by side, tabs and favorites. Faster than Finder if you move a lot of files.",
+   "uses": [
+    "两个文件夹并排拖文件",
+    "批量改名"
+   ],
+   "usesEn": [
+    "Move files between folders side by side",
+    "Rename files in bulk"
+   ],
+   "notes": [
+    "付费 App，可以先试用"
+   ],
+   "notesEn": [
+    "Paid, with a free trial"
+   ]
+  },
+  {
+   "id": "mounty",
+   "name": "Mounty",
+   "nameEn": "Mounty",
+   "bundleID": "com.cu4uc.mounty",
+   "team": "SG6DU88C24",
+   "developer": "Mounty",
+   "group": "system",
+   "tagline": "让 Mac 能写 NTFS 移动硬盘",
+   "taglineEn": "Write to NTFS drives on a Mac",
+   "price": "free",
+   "homepage": "https://mounty.app/",
+   "about": "Windows 格式化的移动硬盘在 Mac 上默认只能读，Mounty 一点就能写进去，不用装驱动。",
+   "aboutEn": "NTFS drives from Windows are read-only on a Mac. Mounty makes them writable with one click, no driver needed.",
+   "uses": [
+    "往 Windows 格式的硬盘里拷文件"
+   ],
+   "usesEn": [
+    "Copy files onto Windows-formatted drives"
+   ],
+   "notes": [
+    "写入前最好先备份硬盘里重要的文件"
+   ],
+   "notesEn": [
+    "Back up important files on the drive before writing"
+   ]
+  },
+  {
+   "id": "cryptomator",
+   "name": "Cryptomator",
+   "nameEn": "Cryptomator",
+   "bundleID": "org.cryptomator",
+   "team": "YZQJQUHA3L",
+   "developer": "Skymatic",
+   "group": "system",
+   "tagline": "给网盘里的文件加密",
+   "taglineEn": "Encrypt files in your cloud storage",
+   "price": "free",
+   "homepage": "https://cryptomator.org/",
+   "about": "在网盘文件夹里建一个加密保险库，放进去的文件先加密再同步，网盘那边看不到内容。开源。",
+   "aboutEn": "Creates an encrypted vault inside any cloud folder, so files are encrypted before they sync. The provider can't read them. Open source.",
+   "uses": [
+    "加密放在网盘里的敏感文件"
+   ],
+   "usesEn": [
+    "Encrypt sensitive files in cloud storage"
+   ],
+   "notes": [
+    "密码忘了文件就打不开，要记好恢复密钥"
+   ],
+   "notesEn": [
+    "If you lose the password the files can't be opened; keep the recovery key"
+   ]
+  },
+  {
+   "id": "1password",
+   "name": "1Password",
+   "nameEn": "1Password",
+   "bundleID": "com.1password.1password",
+   "team": "2BUA8C4S2C",
+   "developer": "AgileBits",
+   "group": "system",
+   "tagline": "密码和验证码一起管",
+   "taglineEn": "Passwords and one-time codes in one place",
+   "price": "paid",
+   "homepage": "https://1password.com/",
+   "about": "记住所有网站的密码，在浏览器和 App 里自动填，还能存验证码、银行卡和证件。",
+   "aboutEn": "Remembers every password and fills it in browsers and apps. Also stores one-time codes, cards and documents.",
+   "uses": [
+    "自动填密码",
+    "给每个网站生成不同的强密码",
+    "和家人共享部分密码"
+   ],
+   "usesEn": [
+    "Fill passwords automatically",
+    "Generate a strong password for every site",
+    "Share selected passwords with family"
+   ],
+   "notes": [
+    "按年订阅，可以先试用"
+   ],
+   "notesEn": [
+    "Annual subscription, with a free trial"
+   ]
+  },
+  {
+   "id": "blip",
+   "name": "Blip",
+   "nameEn": "Blip",
+   "bundleID": "net.blip.macos",
+   "team": "AY8UB8KTUX",
+   "developer": "Blip",
+   "group": "system",
+   "tagline": "多大的文件都能直接发",
+   "taglineEn": "Send files of any size",
+   "price": "free",
+   "homepage": "https://blip.net/",
+   "about": "在 Mac、手机和别人的设备之间直接发文件，不限大小，断了能接着传，不用先传网盘。",
+   "aboutEn": "Send files of any size between your Mac, phone and other people's devices. Transfers resume if interrupted; no cloud upload first.",
+   "uses": [
+    "把大视频发到手机",
+    "给朋友直接发文件"
+   ],
+   "usesEn": [
+    "Send large videos to your phone",
+    "Send files straight to a friend"
+   ],
+   "notes": [
+    "两边都要装 Blip 并登录"
+   ],
+   "notesEn": [
+    "Both sides need Blip installed and signed in"
+   ]
+  },
+  {
+   "id": "motrix",
+   "name": "Motrix",
+   "nameEn": "Motrix",
+   "bundleID": "app.motrix.native",
+   "team": "7VMB56CA56",
+   "developer": "Motrix",
+   "group": "system",
+   "tagline": "开源的全能下载器",
+   "taglineEn": "An open-source download manager",
+   "price": "free",
+   "homepage": "https://motrix.app/",
+   "about": "支持 HTTP、磁力链接和种子，多线程下载，界面干净没有广告。",
+   "aboutEn": "Downloads over HTTP, magnet links and torrents with multiple connections. Clean interface, no ads.",
+   "uses": [
+    "下载磁力链接和种子",
+    "多线程下大文件"
+   ],
+   "usesEn": [
+    "Download magnet links and torrents",
+    "Speed up large downloads"
+   ]
+  },
+  {
+   "id": "balenaetcher",
+   "name": "balenaEtcher",
+   "nameEn": "balenaEtcher",
+   "bundleID": "io.balena.etcher",
+   "team": "66H43P8FRG",
+   "developer": "Balena",
+   "group": "system",
+   "tagline": "把系统镜像写进 U 盘",
+   "taglineEn": "Write OS images to USB drives",
+   "price": "free",
+   "homepage": "https://balena.io/etcher",
+   "about": "选镜像、选 U 盘、点写入，三步做好系统启动盘，写完自动校验。",
+   "aboutEn": "Pick an image, pick a drive, click Flash. Makes a bootable drive in three steps and verifies it afterwards.",
+   "uses": [
+    "做系统安装 U 盘",
+    "给树莓派写 SD 卡"
+   ],
+   "usesEn": [
+    "Make a bootable USB installer",
+    "Flash an SD card for a Raspberry Pi"
+   ],
+   "notes": [
+    "写入会清空 U 盘上的所有东西"
+   ],
+   "notesEn": [
+    "Flashing erases everything on the drive"
+   ]
+  },
+  {
+   "id": "openmtp",
+   "name": "OpenMTP",
+   "nameEn": "OpenMTP",
+   "bundleID": "io.ganeshrvel.openmtp",
+   "team": "6UR4H85SA2",
+   "developer": "Ganesh Rathinavel",
+   "group": "system",
+   "tagline": "Mac 和安卓手机互传文件",
+   "taglineEn": "Transfer files between a Mac and Android",
+   "price": "free",
+   "homepage": "https://openmtp.ganeshrvel.com/",
+   "about": "用数据线连上安卓手机，像访达一样两边拖文件，比谷歌那个旧工具稳定。开源。",
+   "aboutEn": "Connect an Android phone by cable and drag files between the two like Finder. More reliable than Google's old tool. Open source.",
+   "uses": [
+    "把手机照片拷到 Mac",
+    "往手机里放文件"
+   ],
+   "usesEn": [
+    "Copy photos from the phone",
+    "Put files onto the phone"
+   ],
+   "notes": [
+    "手机上要选「文件传输」模式"
+   ],
+   "notesEn": [
+    "Set the phone to File Transfer mode"
+   ]
+  },
+  {
+   "id": "logseq",
+   "name": "Logseq",
+   "nameEn": "Logseq",
+   "bundleID": "com.logseq.logseq",
+   "team": "K378MFWK59",
+   "developer": "Logseq",
+   "group": "notes",
+   "tagline": "按天记的大纲笔记",
+   "taglineEn": "Daily outline notes",
+   "price": "free",
+   "homepage": "https://github.com/logseq/logseq",
+   "about": "每天一页日记，用大纲一条条记，双向链接把相关的串起来，文件是本机的 Markdown。开源。",
+   "aboutEn": "A daily page of outline bullets, with two-way links tying related notes together. Files are plain Markdown on your Mac. Open source.",
+   "uses": [
+    "每天随手记",
+    "把散的想法用链接串起来"
+   ],
+   "usesEn": [
+    "Jot things down each day",
+    "Connect scattered ideas with links"
+   ]
+  },
+  {
+   "id": "notion",
+   "name": "Notion",
+   "nameEn": "Notion",
+   "bundleID": "notion.id",
+   "team": "LBQJ96FQ8D",
+   "developer": "Notion",
+   "group": "notes",
+   "tagline": "文档、表格和知识库放一起",
+   "taglineEn": "Docs, databases and wikis in one place",
+   "price": "freemium",
+   "homepage": "https://www.notion.com/",
+   "about": "写文档、建表格、做项目看板和团队知识库，一个页面里什么都能放，多人一起改。",
+   "aboutEn": "Write docs, build databases, run project boards and team wikis. Anything can go on a page, and people edit together.",
+   "uses": [
+    "写团队文档和知识库",
+    "用表格管理项目"
+   ],
+   "usesEn": [
+    "Write team docs and wikis",
+    "Track projects in databases"
+   ],
+   "notes": [
+    "要登录账号，内容存在 Notion 的服务器上",
+    "国内访问有时慢"
+   ],
+   "notesEn": [
+    "Needs an account; content is stored on Notion's servers",
+    "Can be slow from mainland China"
+   ]
+  },
+  {
+   "id": "affine",
+   "name": "AFFiNE",
+   "nameEn": "AFFiNE",
+   "bundleID": "pro.affine.app",
+   "team": "73YMMDVT2M",
+   "developer": "Toeverything",
+   "group": "notes",
+   "tagline": "文档和白板在一起",
+   "taglineEn": "Docs and whiteboards together",
+   "price": "freemium",
+   "homepage": "https://affine.pro/",
+   "about": "同一份内容可以当文档写，也可以切成白板摆，本机优先，开源。",
+   "aboutEn": "The same content works as a document or a whiteboard. Local-first and open source.",
+   "uses": [
+    "边写文档边画图",
+    "把笔记摆在白板上理思路"
+   ],
+   "usesEn": [
+    "Write and sketch in one place",
+    "Lay notes out on a whiteboard"
+   ],
+   "notes": [
+    "多设备同步要用它的云服务"
+   ],
+   "notesEn": [
+    "Syncing across devices uses its cloud service"
+   ],
+   "added": "2026-12-05"
+  },
+  {
+   "id": "appflowy",
+   "name": "AppFlowy",
+   "nameEn": "AppFlowy",
+   "bundleID": "com.appflowy.appflowy.flutter",
+   "team": "VHB67HRSZG",
+   "developer": "AppFlowy",
+   "group": "notes",
+   "tagline": "开源的 Notion 替代",
+   "taglineEn": "An open-source alternative to Notion",
+   "price": "freemium",
+   "homepage": "https://www.appflowy.io/",
+   "about": "文档、表格、看板都有，数据可以只存在本机，也能自己架服务器。",
+   "aboutEn": "Docs, databases and boards, with data kept on your Mac or on your own server.",
+   "uses": [
+    "写文档、建看板",
+    "数据不想放别人服务器时用"
+   ],
+   "usesEn": [
+    "Write docs and build boards",
+    "Keep your data off other people's servers"
+   ]
+  },
+  {
+   "id": "joplin",
+   "name": "Joplin",
+   "nameEn": "Joplin",
+   "bundleID": "net.cozic.joplin-desktop",
+   "team": "A9BXAFS6CT",
+   "developer": "Joplin",
+   "group": "notes",
+   "tagline": "开源笔记，自己选同步方式",
+   "taglineEn": "Open-source notes with the sync you choose",
+   "price": "freemium",
+   "homepage": "https://joplinapp.org/",
+   "about": "Markdown 笔记，可以用坚果云 WebDAV、Dropbox 或自己的服务器同步，支持端到端加密。",
+   "aboutEn": "Markdown notes that sync through WebDAV, Dropbox or your own server, with end-to-end encryption.",
+   "uses": [
+    "用自己的网盘同步笔记",
+    "剪藏网页"
+   ],
+   "usesEn": [
+    "Sync notes through your own storage",
+    "Clip web pages"
+   ],
+   "notes": [
+    "官方同步服务要付费，用别的同步方式免费"
+   ],
+   "notesEn": [
+    "Its own sync service is paid; other sync options are free"
+   ]
+  },
+  {
+   "id": "devonthink",
+   "name": "DEVONthink",
+   "nameEn": "DEVONthink",
+   "bundleID": "com.devon-technologies.think",
+   "team": "679S2QUWR8",
+   "developer": "DEVONtechnologies",
+   "group": "notes",
+   "tagline": "资料多的人用的文献库",
+   "taglineEn": "A document library for people with a lot of material",
+   "price": "paid",
+   "homepage": "https://www.devontechnologies.com/apps/devonthink",
+   "about": "PDF、网页、邮件、笔记都收进一个库里，全文搜索，还会推荐相关的文档。",
+   "aboutEn": "Collects PDFs, web pages, email and notes in one library with full-text search, and suggests related documents.",
+   "uses": [
+    "收集和搜索大量 PDF",
+    "整理研究资料"
+   ],
+   "usesEn": [
+    "Collect and search large numbers of PDFs",
+    "Organize research material"
+   ],
+   "notes": [
+    "付费 App，可以先试用",
+    "功能多，要花时间上手"
+   ],
+   "notesEn": [
+    "Paid, with a free trial",
+    "Many features; takes time to learn"
+   ]
+  },
+  {
+   "id": "markedit",
+   "name": "MarkEdit",
+   "nameEn": "MarkEdit",
+   "bundleID": "app.cyan.markedit",
+   "team": "TCKG8FBVG6",
+   "developer": "MarkEdit",
+   "group": "notes",
+   "tagline": "轻快的 Markdown 编辑器",
+   "taglineEn": "A fast, simple Markdown editor",
+   "price": "free",
+   "homepage": "https://github.com/MarkEdit-app/MarkEdit",
+   "about": "像系统自带文本编辑一样轻，打开就写 Markdown，大文件也不卡。开源免费。",
+   "aboutEn": "As light as TextEdit, built for Markdown, and quick even with large files. Open source and free.",
+   "uses": [
+    "写 Markdown 文档",
+    "快速打开大文本"
+   ],
+   "usesEn": [
+    "Write Markdown documents",
+    "Open large text files quickly"
+   ]
+  },
+  {
+   "id": "mweb-pro",
+   "name": "MWeb Pro",
+   "nameEn": "MWeb Pro",
+   "bundleID": "com.coderforart.MWeb3",
+   "team": "DVSKS64SK7",
+   "developer": "MWeb",
+   "group": "notes",
+   "tagline": "Markdown 写作和发博客",
+   "taglineEn": "Markdown writing and blog publishing",
+   "price": "paid",
+   "homepage": "https://www.mweb.im/",
+   "about": "国人做的 Markdown 编辑器，图片直接粘贴，能把文章发到博客和公众号排版。",
+   "aboutEn": "A Markdown editor made in China with paste-in images and publishing to blogs and WeChat articles.",
+   "uses": [
+    "写带图的长文章",
+    "发布到博客"
+   ],
+   "usesEn": [
+    "Write long posts with images",
+    "Publish to blogs"
+   ],
+   "notes": [
+    "付费 App，可以先试用"
+   ],
+   "notesEn": [
+    "Paid, with a free trial"
+   ]
+  },
+  {
+   "id": "wiznote",
+   "name": "为知笔记",
+   "nameEn": "WizNote",
+   "bundleID": "cn.wiznote.desktop",
+   "team": "KCS8N3QJ92",
+   "developer": "为知",
+   "group": "notes",
+   "tagline": "老牌国产云笔记",
+   "taglineEn": "A long-running cloud notes app from China",
+   "price": "freemium",
+   "homepage": "https://www.wiz.cn/",
+   "about": "笔记、网页剪藏和团队群组，多端同步，国内访问快。",
+   "aboutEn": "Notes, web clipping and team groups, synced across devices, with fast access in China.",
+   "uses": [
+    "剪藏网页文章",
+    "和团队共享笔记"
+   ],
+   "usesEn": [
+    "Clip web articles",
+    "Share notes with a team"
+   ],
+   "notes": [
+    "同步要开会员"
+   ],
+   "notesEn": [
+    "Sync needs a membership"
+   ]
+  },
+  {
+   "id": "netnewswire",
+   "name": "NetNewsWire",
+   "nameEn": "NetNewsWire",
+   "bundleID": "com.ranchero.NetNewsWire-Evergreen",
+   "team": "M8L2WTLA8W",
+   "developer": "Ranchero",
+   "group": "notes",
+   "tagline": "免费的 RSS 阅读器",
+   "taglineEn": "A free RSS reader",
+   "price": "free",
+   "homepage": "https://netnewswire.com/",
+   "about": "订阅博客和新闻的 RSS，新文章集中到一个列表里看，原生 Mac App，开源免费。",
+   "aboutEn": "Subscribe to blogs and news by RSS and read new posts in one list. A native, open-source, free Mac app.",
+   "uses": [
+    "订阅博客和新闻",
+    "在 iPhone 上同步阅读进度"
+   ],
+   "usesEn": [
+    "Follow blogs and news",
+    "Sync what you've read with iPhone"
+   ]
+  },
+  {
+   "id": "pdf-expert",
+   "name": "PDF Expert",
+   "nameEn": "PDF Expert",
+   "bundleID": "com.readdle.PDFExpert-Mac",
+   "team": "3L68KQB4HG",
+   "developer": "Readdle",
+   "group": "notes",
+   "tagline": "看 PDF、做批注、改文字",
+   "taglineEn": "Read, annotate and edit PDFs",
+   "price": "freemium",
+   "homepage": "https://pdfexpert.com/",
+   "about": "打开快、翻页顺，能高亮、批注、签名和填表，付费版还能改 PDF 里的文字和图片。",
+   "aboutEn": "Opens fast and scrolls smoothly, with highlighting, notes, signatures and forms. The paid version edits text and images in PDFs.",
+   "uses": [
+    "给 PDF 做批注",
+    "签合同、填表"
+   ],
+   "usesEn": [
+    "Annotate PDFs",
+    "Sign contracts and fill forms"
+   ],
+   "notes": [
+    "改文字、合并文件要付费"
+   ],
+   "notesEn": [
+    "Editing text and merging files require payment"
+   ]
+  },
+  {
+   "id": "skim",
+   "name": "Skim",
+   "nameEn": "Skim",
+   "bundleID": "net.sourceforge.skim-app.skim",
+   "team": "J33JTA7SY9",
+   "developer": "Skim",
+   "group": "notes",
+   "tagline": "读论文的 PDF 阅读器",
+   "taglineEn": "A PDF reader for papers",
+   "price": "free",
+   "homepage": "https://skim-app.sourceforge.io/",
+   "about": "为读论文做的 PDF 阅读器，批注可以导出成笔记，演示时全屏放映。开源免费。",
+   "aboutEn": "A PDF reader built for papers. Export annotations as notes and present full screen. Open source and free.",
+   "uses": [
+    "读论文做批注",
+    "把批注导出成笔记"
+   ],
+   "usesEn": [
+    "Annotate papers",
+    "Export annotations as notes"
+   ]
+  },
+  {
+   "id": "fantastical",
+   "name": "Fantastical",
+   "nameEn": "Fantastical",
+   "bundleID": "com.flexibits.fantastical2.mac",
+   "team": "85C27NK92C",
+   "developer": "Flexibits",
+   "group": "comms",
+   "tagline": "用一句话建日程的日历",
+   "taglineEn": "A calendar that understands plain sentences",
+   "price": "freemium",
+   "homepage": "https://flexibits.com/fantastical",
+   "about": "打一句「周五下午三点和老王开会」就建好日程，菜单栏看今天的安排，能连 Google 和 Outlook 日历。",
+   "aboutEn": "Type a sentence like \"meeting with Sam Friday at 3pm\" and the event is made. See today from the menu bar; works with Google and Outlook calendars.",
+   "uses": [
+    "用一句话建日程",
+    "在菜单栏看今天的安排"
+   ],
+   "usesEn": [
+    "Create events by typing a sentence",
+    "See today's schedule from the menu bar"
+   ],
+   "notes": [
+    "高级功能要订阅"
+   ],
+   "notesEn": [
+    "Advanced features need a subscription"
+   ]
+  },
+  {
+   "id": "notion-calendar",
+   "name": "Notion Calendar",
+   "nameEn": "Notion Calendar",
+   "bundleID": "com.cron.electron",
+   "team": "LBQJ96FQ8D",
+   "developer": "Notion",
+   "group": "comms",
+   "tagline": "连 Google 日历的简洁日历",
+   "taglineEn": "A clean calendar for Google Calendar",
+   "price": "free",
+   "homepage": "https://www.notion.com/product/calendar",
+   "about": "连上 Google 日历，用快捷键排日程，开会前提醒并一键进会，能关联 Notion 页面。",
+   "aboutEn": "Connects to Google Calendar, schedules with shortcuts, reminds you and joins calls in one click, and links Notion pages.",
+   "uses": [
+    "用快捷键排日程",
+    "一键进视频会议"
+   ],
+   "usesEn": [
+    "Schedule with keyboard shortcuts",
+    "Join video calls in one click"
+   ],
+   "notes": [
+    "要有 Google 日历账号"
+   ],
+   "notesEn": [
+    "Needs a Google Calendar account"
+   ]
+  },
+  {
+   "id": "mimestream",
+   "name": "Mimestream",
+   "nameEn": "Mimestream",
+   "bundleID": "com.mimestream.Mimestream",
+   "team": "P2759L65T8",
+   "developer": "Mimestream",
+   "group": "comms",
+   "tagline": "原生的 Gmail 客户端",
+   "taglineEn": "A native Gmail client",
+   "price": "paid",
+   "homepage": "https://mimestream.com/",
+   "about": "专为 Gmail 做的 Mac 邮件 App，标签、分类和过滤器都和网页版一致，比网页快。",
+   "aboutEn": "A Mac mail app built just for Gmail, with labels, categories and filters matching the web, and faster than the browser.",
+   "uses": [
+    "收发 Gmail",
+    "管理多个 Gmail 账号"
+   ],
+   "usesEn": [
+    "Read and send Gmail",
+    "Manage several Gmail accounts"
+   ],
+   "notes": [
+    "只支持 Gmail",
+    "按年订阅，可以先试用"
+   ],
+   "notesEn": [
+    "Gmail only",
+    "Annual subscription, with a free trial"
+   ]
+  },
+  {
+   "id": "discord",
+   "name": "Discord",
+   "nameEn": "Discord",
+   "bundleID": "com.hnc.Discord",
+   "team": "53Q6R32WPB",
+   "developer": "Discord",
+   "group": "comms",
+   "tagline": "社区聊天和语音频道",
+   "taglineEn": "Community chat and voice channels",
+   "price": "freemium",
+   "homepage": "https://discord.com/",
+   "about": "按服务器和频道组织的聊天，游戏、开源项目和兴趣社区都在用，语音频道进去就能说话。",
+   "aboutEn": "Chat organized into servers and channels, used by gaming, open-source and hobby communities. Join a voice channel and start talking.",
+   "uses": [
+    "加入兴趣社区",
+    "和朋友开语音"
+   ],
+   "usesEn": [
+    "Join communities",
+    "Voice chat with friends"
+   ],
+   "notes": [
+    "在中国大陆要能访问海外服务才能用"
+   ],
+   "notesEn": [
+    "Not available in mainland China without access to overseas services"
+   ]
+  },
+  {
+   "id": "vlc",
+   "name": "VLC",
+   "nameEn": "VLC",
+   "bundleID": "org.videolan.vlc",
+   "team": "75GAHG3SZQ",
+   "developer": "VideoLAN",
+   "group": "media",
+   "tagline": "什么格式都能放的播放器",
+   "taglineEn": "A player for every format",
+   "price": "free",
+   "homepage": "https://www.videolan.org/vlc/",
+   "about": "开源播放器，几乎所有视频和音频格式都能直接放，也能放网络串流。",
+   "aboutEn": "An open-source player for nearly every video and audio format, plus network streams.",
+   "uses": [
+    "放各种格式的视频",
+    "看网络直播流"
+   ],
+   "usesEn": [
+    "Play videos in any format",
+    "Watch network streams"
+   ]
+  },
+  {
+   "id": "obs",
+   "name": "OBS Studio",
+   "nameEn": "OBS Studio",
+   "bundleID": "com.obsproject.obs-studio",
+   "team": "2MMRE5MTB8",
+   "developer": "OBS Project",
+   "group": "media",
+   "tagline": "录屏和直播",
+   "taglineEn": "Screen recording and live streaming",
+   "price": "free",
+   "homepage": "https://obsproject.com/",
+   "about": "把屏幕、摄像头和麦克风组合成画面，录成视频或推到直播平台。开源免费。",
+   "aboutEn": "Combine screen, camera and microphone into scenes, then record or stream them. Open source and free.",
+   "uses": [
+    "录教程视频",
+    "在 B 站、抖音直播"
+   ],
+   "usesEn": [
+    "Record tutorials",
+    "Stream to live platforms"
+   ],
+   "notes": [
+    "要给它屏幕录制、摄像头和麦克风权限"
+   ],
+   "notesEn": [
+    "Needs Screen Recording, Camera and Microphone permission"
+   ]
+  },
+  {
+   "id": "ogdesign-eagle",
+   "name": "Eagle",
+   "nameEn": "Eagle",
+   "bundleID": "tw.ogdesign.eagle",
+   "team": "H9GFJ9CQWY",
+   "developer": "Eagle",
+   "group": "media",
+   "tagline": "收集和整理图片素材",
+   "taglineEn": "Collect and organize image references",
+   "price": "paid",
+   "homepage": "https://eagle.cool/",
+   "about": "从网页拖图进来自动存好，按颜色、标签、形状找图，设计师管灵感素材用。",
+   "aboutEn": "Drag images in from the web and they're saved; find them by color, tag or shape. Designers use it for reference material.",
+   "uses": [
+    "收集设计灵感",
+    "按颜色找图片"
+   ],
+   "usesEn": [
+    "Collect design references",
+    "Find images by color"
+   ],
+   "notes": [
+    "买断制，可以先试用"
+   ],
+   "notesEn": [
+    "One-time purchase, with a free trial"
+   ]
+  },
+  {
+   "id": "pictureview",
+   "name": "PictureView",
+   "nameEn": "PictureView",
+   "bundleID": "com.zouke.PictureView",
+   "team": "89KW4ZBND8",
+   "developer": "PictureView",
+   "group": "media",
+   "tagline": "看图快的看图工具",
+   "taglineEn": "A fast image viewer",
+   "price": "free",
+   "homepage": "https://wl879.github.io/apps/picview/index.html",
+   "about": "打开文件夹里的图片左右翻，比预览快，支持 HEIC、WebP 和 RAW。",
+   "aboutEn": "Flip through the images in a folder faster than Preview, with support for HEIC, WebP and RAW.",
+   "uses": [
+    "快速翻看一文件夹的照片"
+   ],
+   "usesEn": [
+    "Flip through a folder of photos quickly"
+   ]
+  },
+  {
+   "id": "imageoptim",
+   "name": "ImageOptim",
+   "nameEn": "ImageOptim",
+   "bundleID": "net.pornel.ImageOptim",
+   "team": "59KZTZA4XR",
+   "developer": "ImageOptim",
+   "group": "media",
+   "tagline": "图片拖进去就变小",
+   "taglineEn": "Drag images in to make them smaller",
+   "price": "free",
+   "homepage": "https://imageoptim.com/mac",
+   "about": "把 PNG、JPEG 拖进去，在看不出区别的情况下压小，还会去掉照片里的位置信息。开源免费。",
+   "aboutEn": "Drag in PNG and JPEG files to shrink them without visible change; it also strips location data. Open source and free.",
+   "uses": [
+    "发网站前压图片",
+    "去掉照片里的位置信息"
+   ],
+   "usesEn": [
+    "Shrink images before publishing",
+    "Remove location data from photos"
+   ]
+  },
+  {
+   "id": "zipic",
+   "name": "Zipic",
+   "nameEn": "Zipic",
+   "bundleID": "studio.5km.zipic",
+   "team": "SS9NT29VA7",
+   "developer": "5KM Tech",
+   "group": "media",
+   "tagline": "图片压缩和转格式",
+   "taglineEn": "Compress and convert images",
+   "price": "freemium",
+   "homepage": "https://zipic.app/",
+   "about": "批量压缩图片，可以转成 WebP、AVIF，能盯住一个文件夹自动压缩新放进去的图。",
+   "aboutEn": "Compress images in bulk, convert to WebP or AVIF, and watch a folder to compress new images automatically.",
+   "uses": [
+    "批量压缩截图和照片",
+    "把图片转成 WebP"
+   ],
+   "usesEn": [
+    "Compress screenshots and photos in bulk",
+    "Convert images to WebP"
+   ],
+   "notes": [
+    "高级功能要买专业版"
+   ],
+   "notesEn": [
+    "Advanced features need the Pro version"
+   ],
+   "added": "2026-12-05"
+  },
+  {
+   "id": "warp",
+   "name": "Warp",
+   "nameEn": "Warp",
+   "bundleID": "dev.warp.Warp-Stable",
+   "team": "2BBY89MBSN",
+   "developer": "Warp",
+   "group": "web",
+   "tagline": "带 AI 的终端",
+   "taglineEn": "A terminal with AI built in",
+   "price": "freemium",
+   "homepage": "https://www.warp.dev/terminal",
+   "about": "命令和输出按块分开，可以像编辑器一样改命令，用中文说要干什么它帮你写命令。",
+   "aboutEn": "Commands and output are grouped into blocks, editable like text, and you can describe what you want to get the command written.",
+   "uses": [
+    "用一句话让它写命令",
+    "在终端里直接改长命令"
+   ],
+   "usesEn": [
+    "Get a command from a plain description",
+    "Edit long commands like text"
+   ],
+   "notes": [
+    "要登录账号，AI 用量有限额"
+   ],
+   "notesEn": [
+    "Needs an account; AI usage is limited"
+   ]
+  },
+  {
+   "id": "bbedit",
+   "name": "BBEdit",
+   "nameEn": "BBEdit",
+   "bundleID": "com.barebones.bbedit",
+   "team": "W52GZAXT98",
+   "developer": "Bare Bones Software",
+   "group": "web",
+   "tagline": "老牌文本和代码编辑器",
+   "taglineEn": "A veteran text and code editor",
+   "price": "freemium",
+   "homepage": "https://www.barebones.com/products/bbedit/",
+   "about": "处理大文本、批量查找替换、正则表达式都很强，不付费也能长期用基础功能。",
+   "aboutEn": "Strong at large files, multi-file find and replace and regular expressions. The core features stay free.",
+   "uses": [
+    "在很多文件里批量替换",
+    "打开很大的日志文件"
+   ],
+   "usesEn": [
+    "Find and replace across many files",
+    "Open very large log files"
+   ],
+   "notes": [
+    "高级功能要付费，可以先试用"
+   ],
+   "notesEn": [
+    "Advanced features are paid, with a free trial"
+   ]
+  },
+  {
+   "id": "transmit",
+   "name": "Transmit",
+   "nameEn": "Transmit",
+   "bundleID": "com.panic.Transmit",
+   "team": "VE8FC488U5",
+   "developer": "Panic",
+   "group": "web",
+   "tagline": "传服务器和云存储的文件",
+   "taglineEn": "Transfer files to servers and cloud storage",
+   "price": "paid",
+   "homepage": "https://panic.com/transmit/",
+   "about": "连 SFTP、FTP、S3 和各种云存储，像访达一样拖文件，同步文件夹。",
+   "aboutEn": "Connects to SFTP, FTP, S3 and many cloud services. Drag files like Finder and sync folders.",
+   "uses": [
+    "往服务器上传网站文件",
+    "管理 S3 存储桶"
+   ],
+   "usesEn": [
+    "Upload site files to a server",
+    "Manage S3 buckets"
+   ],
+   "notes": [
+    "付费 App，可以先试用"
+   ],
+   "notesEn": [
+    "Paid, with a free trial"
+   ]
+  },
+  {
+   "id": "cyberduck",
+   "name": "Cyberduck",
+   "nameEn": "Cyberduck",
+   "bundleID": "ch.sudo.cyberduck",
+   "team": "G69SCX94XU",
+   "developer": "iterate",
+   "group": "web",
+   "tagline": "免费的服务器和云存储客户端",
+   "taglineEn": "A free client for servers and cloud storage",
+   "price": "free",
+   "homepage": "https://cyberduck.io/",
+   "about": "连 SFTP、FTP、WebDAV、S3 和各种网盘，开源免费。",
+   "aboutEn": "Connects to SFTP, FTP, WebDAV, S3 and many cloud drives. Open source and free.",
+   "uses": [
+    "往服务器传文件",
+    "管理云存储里的文件"
+   ],
+   "usesEn": [
+    "Upload files to a server",
+    "Manage files in cloud storage"
    ]
   }
  ]

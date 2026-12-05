@@ -20,6 +20,7 @@ public enum TelemetryEvent {
         case search_history, dismiss_result
         case tab_picks, open_uninstall, cancel_uninstall, open_pick, open_pick_detail
         case open_settings, open_about, send_feedback, copy_diagnostic, open_website, open_privacy_policy
+        case enter_select, uninstall_many, ask_ai, get_group, hero_page
     }
     public enum AIClient: String { case claude_code, claude_desktop, codex, cursor, other }
 

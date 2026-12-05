@@ -227,6 +227,18 @@ final class AppJobs: ObservableObject {
         }
     }
 
+    /// 一次装好一组：一个接一个装，前一个装完、失败或交给安装器再装下一个；每个最多等 15 分钟
+    func getAll(_ list: [ShelfApp], model: Model) {
+        model.ui(.get_group)
+        Task {
+            for a in list where installed(a) == nil {
+                get(a, model: model)
+                let deadline = Date().addingTimeInterval(900)
+                while case .working = of(a), Date() < deadline { try? await Task.sleep(for: .milliseconds(500)) }
+            }
+        }
+    }
+
     private func run(_ a: ShelfApp, model: Model, _ work: @escaping (@escaping @Sendable (Installer.Progress) -> Void) async throws -> URL) {
         phases[a.id] = .working(L10n.t("下载", "Downloading"), 0)
         let id = a.id
@@ -256,8 +268,10 @@ final class AppJobs: ObservableObject {
 }
 
 // 「严选」页（原「发现」，2026-12-04 作者「就叫软件严选」「照做」）。
-// 顶上三张大卡，然后「最近加入」，再按用途分组；我们自己做的 Mac App 分进各组，不单列；iPhone App 挪到设置（12-04 23:4x 作者）。
-// 每一项点开是介绍页（AppDetailView）。「我的 App」和「更新」两页不插推荐。
+// 第十六轮方向 A「橱窗」（12-05 作者「主界面有点太过于简单，像 AI 了」→「用 A 橱窗」，推导见 product-thinking 第十六轮）：
+// 顶上一张整宽大横幅，底色取自图标自己的颜色，大图标斜放，下一张从右边露出一截，8 秒换一张；
+// 下面每组是一排横向翻页的卡片，第 4 张露出一截，组标题右边能翻页，也能一次装好这组里还没装的。
+// 我们自己做的 Mac App 分进各组，不单列；iPhone App 在设置里。每一项点开是介绍页（AppDetailView）。「我的 App」和「更新」两页不插推荐。
 struct DiscoverView: View {
     @EnvironmentObject var model: Model
     @ObservedObject private var lib = PickLibrary.shared
@@ -265,42 +279,37 @@ struct DiscoverView: View {
     @State private var reported = false
     @State private var featuredIDs: [String]? = nil
     @State private var detail: ShelfApp?
+    @State private var groupAsk: [ShelfApp]?
 
     var body: some View {
-        PageFrame(title: L10n.t("严选", "Picks"),
-                  subtitle: L10n.t("我们挑过、核对过的 App，只从开发者官网下载，装前核对签名。", "Apps we picked and checked, downloaded from the developer and verified before install.")
-                    + (lib.catalog.map { (L10n.isChinese ? "" : " ") + stamp($0) } ?? "")) {
+        PageFrame(title: L10n.t("严选", "Picks"), subtitle: lib.catalog.map(stamp)) {
             if let c = lib.catalog {
                 let feats = featured(c)
-                if !feats.isEmpty {
-                    header(L10n.t("值得装", "Worth Installing")).padding(.top, -8)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18, alignment: .top), count: 3), alignment: .leading, spacing: 18) {
-                        ForEach(feats, id: \.0.id) { p, f in FeatureCard(pick: p, feature: f) { detail = .pick(p) } }
-                    }
-                    .padding(.top, 8)
-                }
+                if !feats.isEmpty { HeroCarousel(items: feats) { open($0) }.padding(.top, 4) }
                 let recent = c.picks.filter { $0.isRecent() }.map(ShelfApp.pick)
-                if !recent.isEmpty { section(L10n.t("最近加入", "Recently Added"), recent) }
-                ForEach(c.groups) { g in section(g.displayTitle, entries(in: g, c)) }
+                if !recent.isEmpty { Shelf(title: L10n.t("最近加入", "Recently Added"), apps: recent, open: open) { groupAsk = $0 } }
+                ForEach(c.groups) { g in
+                    let list = entries(in: g, c)
+                    if !list.isEmpty { Shelf(title: g.displayTitle, apps: list, open: open) { groupAsk = $0 } }
+                }
             }
         }
         .sheet(item: $detail) { AppDetailView(app: $0, groupTitle: groupTitle($0)).environmentObject(model) }
+        .alert(L10n.t("装好这 \(groupAsk?.count ?? 0) 个 App？", "Install these \(groupAsk?.count ?? 0) apps?"),
+               isPresented: Binding(get: { groupAsk != nil }, set: { if !$0 { groupAsk = nil } }), presenting: groupAsk) { list in
+            Button(L10n.t("全部获取", "Get All")) { AppJobs.shared.getAll(list, model: model) }
+            Button(L10n.t("取消", "Cancel"), role: .cancel) {}
+        } message: { list in
+            Text(list.map(\.name).joined(separator: L10n.t("、", ", ")) + "\n\n"
+                 + L10n.t("一个接一个装，都只从开发者那里下载，装前核对签名；这台 Mac 上已经有的不会覆盖。",
+                          "One at a time, each from its developer and verified before install. Nothing already on this Mac is replaced."))
+        }
         .onAppear {
             lib.refresh()
             if featuredIDs == nil, let c = lib.catalog { featuredIDs = Self.pickFeatured(c) }
             guard !reported else { return }
             reported = true
             for i in items where i.product.platform != .ios { Telemetry.shared.track(.familyImpression(target: i.id, slot: "discover", primary: false)) }
-        }
-    }
-
-    @ViewBuilder
-    func section(_ title: String, _ list: [ShelfApp]) -> some View {
-        if !list.isEmpty {
-            header(title)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 28, alignment: .top)], alignment: .leading, spacing: 0) {
-                ForEach(list) { a in ShelfRow(app: a) { open(a) } }
-            }
         }
     }
 
@@ -314,7 +323,7 @@ struct DiscoverView: View {
         }
         let jobs = AppJobs.shared
         var missing = picks.filter { jobs.installed($0) == nil }
-        // 隔开放：第 2、6、10… 位，三列网格里落在不同列，不连成一串（12-05 自查：连在一起像自卖自夸）
+        // 隔开放：第 2、6、10… 位，不连成一串（12-05 自查：连在一起像自卖自夸）
         for (k, o) in ours.filter({ jobs.installed($0) == nil }).enumerated() { missing.insert(o, at: min(1 + k * 4, missing.count)) }
         let have = (picks + ours).filter { jobs.installed($0) != nil }
         return missing + have
@@ -324,37 +333,33 @@ struct DiscoverView: View {
         lib.catalog?.groups.first { $0.id == a.groupID }?.displayTitle ?? ""
     }
 
+    /// 标题下一行：「43 个核对过的 App · 12月5日更新」
     func stamp(_ c: PickCatalog) -> String {
         let n = c.picks.count + (c.ours ?? []).filter { o in items.contains { $0.id == o.id } }.count
-        guard let d = c.updatedDate else { return L10n.t("共 \(n) 个。", "\(n) apps.") }
+        guard let d = c.updatedDate else { return L10n.t("\(n) 个核对过的 App", "\(n) checked apps") }
         let f = DateFormatter(); f.locale = Locale(identifier: L10n.isChinese ? "zh_CN" : "en_US")
         f.setLocalizedDateFormatFromTemplate("MMMd")
-        return L10n.t("目录 \(f.string(from: d))更新，共 \(n) 个。", "Updated \(f.string(from: d)), \(n) apps.")
+        return L10n.t("\(n) 个核对过的 App · \(f.string(from: d))更新", "\(n) checked apps · Updated \(f.string(from: d))")
     }
 
-    /// 大卡只放本机还没装的，最多三个；打开严选时定下来，装好了也不立刻换掉
+    /// 横幅只放本机还没装的，最多五个；打开严选时定下来，装好了也不立刻换掉
     func featured(_ c: PickCatalog) -> [(Pick, PickFeature)] {
         let ids = featuredIDs ?? Self.pickFeatured(c)
-        let tints = ["#E6ECF6", "#ECE7F5", "#E5EEF0", "#F3E7E4", "#EEEAE2", "#F1ECE2"]
-        return ids.enumerated().compactMap { i, id in
+        return ids.compactMap { id in
             guard let p = c.picks.first(where: { $0.id == id }) else { return nil }
             if let f = c.featured?.first(where: { $0.id == id }) { return (p, f) }
-            // 推荐池用完时补的：用它所在的分组当小标题、一句话简介当理由
+            // 推荐池用完时补的：用一句话简介当理由
             let g = c.groups.first { $0.id == p.group }
-            return (p, PickFeature(id: p.id, kicker: g?.title ?? "", kickerEn: g?.titleEn ?? "", why: p.tagline, whyEn: p.taglineEn, tint: tints[i % tints.count]))
+            return (p, PickFeature(id: p.id, kicker: g?.title ?? "", kickerEn: g?.titleEn ?? "", why: p.tagline, whyEn: p.taglineEn, tint: ""))
         }
     }
 
-    /// 先取推荐池里本机没装的；不够三个，用严选里其余没装的按目录顺序补上（老用户大多装过推荐池里的，12-04 自测）
+    /// 先取推荐池里本机没装的；不够五个，用严选里其余没装的按目录顺序补上（老用户大多装过推荐池里的，12-04 自测）
     static func pickFeatured(_ c: PickCatalog) -> [String] {
         let missing = Set(c.picks.filter { PickLibrary.installed($0) == nil }.map(\.id))
         let curated = (c.featured ?? []).map(\.id).filter(missing.contains)
         let rest = c.picks.map(\.id).filter { missing.contains($0) && !curated.contains($0) }
-        return Array((curated + rest).prefix(3))
-    }
-
-    func header(_ t: String) -> some View {
-        Text(t).font(.system(size: 15, weight: .semibold)).padding(.top, 26).padding(.bottom, 4)
+        return Array((curated + rest).prefix(5))
     }
 }
 
@@ -362,20 +367,21 @@ struct DiscoverView: View {
 struct GetButton: View {
     let app: ShelfApp
     var prominent = false
+    var onDark = false
     @EnvironmentObject var model: Model
     @ObservedObject private var jobs = AppJobs.shared
     var body: some View {
         switch jobs.of(app) {
         case .working(let label, let f):
             VStack(alignment: .leading, spacing: 4) {
-                ProgressView(value: f).frame(width: 84)
-                Text(label).font(UP.small).foregroundStyle(.secondary)
+                ProgressView(value: f).frame(width: 84).tint(onDark ? .white : nil)
+                Text(label).font(UP.small).foregroundStyle(onDark ? AnyShapeStyle(Color.white.opacity(0.75)) : AnyShapeStyle(.secondary))
             }
         default:
             if let u = jobs.installed(app) {
-                PillButton(title: L10n.t("打开", "Open"), prominent: prominent) { NSWorkspace.shared.open(u) }
+                PillButton(title: L10n.t("打开", "Open"), prominent: prominent, onDark: onDark) { NSWorkspace.shared.open(u) }
             } else {
-                PillButton(title: app.viaStore ? "App Store" : L10n.t("获取", "Get"), prominent: prominent) { jobs.get(app, model: model) }
+                PillButton(title: app.viaStore ? "App Store" : L10n.t("获取", "Get"), prominent: prominent, onDark: onDark) { jobs.get(app, model: model) }
             }
         }
     }
@@ -406,40 +412,190 @@ struct ShelfIcon: View {
     }
 }
 
-/// 严选顶上的大卡：大图标、一句为什么值得装、获取（第十四轮方向 A，参照 Mac App Store「发现」、Setapp「探索」）；点卡片打开介绍页
-private struct FeatureCard: View {
+/// 横幅底色：取图标里最多的那个颜色（按饱和度加权，灰黑白不算），做深、中、浅三档；图标没什么颜色时用石墨灰
+enum IconTint {
+    struct Palette { let dark: Color; let mid: Color; let light: Color }
+    @MainActor private static var cache: [String: Palette] = [:]
+
+    @MainActor static func palette(_ key: String, _ img: NSImage?) -> Palette {
+        if let p = cache[key] { return p }
+        let p = compute(img)
+        if img != nil { cache[key] = p }
+        return p
+    }
+
+    static let graphite = Palette(dark: Color(red: 0.10, green: 0.105, blue: 0.12),
+                                  mid: Color(red: 0.22, green: 0.23, blue: 0.26),
+                                  light: Color(red: 0.42, green: 0.43, blue: 0.47))
+
+    static func compute(_ img: NSImage?) -> Palette {
+        guard let img, let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return graphite }
+        let n = 40
+        var px = [UInt8](repeating: 0, count: n * n * 4)
+        guard let ctx = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return graphite }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: n, height: n))
+        var weight = [Double](repeating: 0, count: 36), satSum = [Double](repeating: 0, count: 36)
+        var opaque = 0.0
+        for i in 0..<(n * n) {
+            let a = Double(px[i * 4 + 3]) / 255
+            guard a > 0.5 else { continue }
+            opaque += 1
+            let r = min(1, Double(px[i * 4]) / 255 / a), g = min(1, Double(px[i * 4 + 1]) / 255 / a), b = min(1, Double(px[i * 4 + 2]) / 255 / a)
+            var h: CGFloat = 0, s: CGFloat = 0, v: CGFloat = 0
+            NSColor(deviceRed: r, green: g, blue: b, alpha: 1).getHue(&h, saturation: &s, brightness: &v, alpha: nil)
+            let w = Double(s) * Double(v)
+            guard w > 0.15 else { continue }
+            let k = min(35, Int(h * 36))
+            weight[k] += w; satSum[k] += Double(s) * w
+        }
+        guard opaque > 0 else { return graphite }
+        var best = 0, bestW = 0.0
+        for k in 0..<36 {
+            let w = weight[(k + 35) % 36] * 0.5 + weight[k] + weight[(k + 1) % 36] * 0.5
+            if w > bestW { bestW = w; best = k }
+        }
+        guard bestW / opaque > 0.03 else { return graphite }   // Raycast 这种黑底细红边也取到红
+        let hue = (Double(best) + 0.5) / 36
+        let sat = min(0.88, max(0.5, satSum[best] / max(weight[best], 0.001)))
+        return Palette(dark: Color(hue: hue, saturation: sat, brightness: 0.19),
+                       mid: Color(hue: hue, saturation: sat * 0.95, brightness: 0.44),
+                       light: Color(hue: hue, saturation: sat * 0.85, brightness: 0.74))   // 不做成粉彩
+    }
+}
+
+/// 顶上的大横幅：一张占满宽度，下一张从右边露出一截；8 秒换一张，鼠标在上面时不换；下面的小点可以点
+private struct HeroCarousel: View {
+    let items: [(Pick, PickFeature)]
+    let open: (ShelfApp) -> Void
+    @EnvironmentObject var model: Model
+    @State private var current: String?
+    @State private var hovering = false
+
+    static let peek: CGFloat = 64
+    var ids: [String] { items.map(\.0.id) }
+
+    func go(_ d: Int) {
+        model.ui(.hero_page)
+        withAnimation(.easeInOut(duration: 0.45)) { current = ids[(index + d + ids.count) % ids.count] }
+    }
+
+    func heroArrow(_ name: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(Color.black.opacity(hovering ? 0.42 : 0.28)))
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+    var index: Int { current.flatMap { ids.firstIndex(of: $0) } ?? 0 }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 14) {
+                    ForEach(items, id: \.0.id) { p, f in
+                        HeroBanner(pick: p, feature: f) { open(.pick(p)) }
+                            .containerRelativeFrame(.horizontal) { w, _ in items.count > 1 ? w - Self.peek : w }
+                            .id(p.id)
+                    }
+                    // 最后一张也能靠左停，翻页键的位置不跟着变
+                    if items.count > 1 { Color.clear.frame(width: Self.peek - 14, height: 1) }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $current)
+            .frame(height: 272)
+            // 左右翻页键常亮（12-05 作者「应该有一个左右的翻页键，不然用户不知道怎么翻页」）；到头了绕回第一张
+            .overlay {
+                if items.count > 1 {
+                    HStack {
+                        heroArrow("chevron.left", L10n.t("上一个", "Previous")) { go(-1) }
+                        Spacer()
+                        heroArrow("chevron.right", L10n.t("下一个", "Next")) { go(1) }
+                    }
+                    .padding(.leading, 14).padding(.trailing, Self.peek + 14)
+                }
+            }
+            if items.count > 1 {
+                HStack(spacing: 7) {
+                    ForEach(Array(ids.enumerated()), id: \.1) { i, id in
+                        Circle().fill(Color.primary.opacity(i == index ? 0.6 : 0.16)).frame(width: 6, height: 6)
+                            .padding(3).contentShape(Rectangle())
+                            .onTapGesture { model.ui(.hero_page); withAnimation(.easeInOut(duration: 0.45)) { current = id } }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .onHover { hovering = $0 }
+        .task(id: current) {
+            guard items.count > 1, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+                  ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(8))
+                if Task.isCancelled { return }
+                if hovering { continue }
+                withAnimation(.easeInOut(duration: 0.6)) { current = ids[(index + 1) % ids.count] }
+                return
+            }
+        }
+    }
+}
+
+private struct HeroBanner: View {
     let pick: Pick
     let feature: PickFeature
     let open: () -> Void
+    @ObservedObject private var lib = PickLibrary.shared
     @ObservedObject private var jobs = AppJobs.shared
-    @State private var hover = false
 
     var app: ShelfApp { .pick(pick) }
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                ShelfIcon(app: app, size: 64)
-                Text(pick.displayName).font(.system(size: 19, weight: .bold)).lineLimit(1)
+        let pal = IconTint.palette(pick.id, lib.icon(pick))
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [pal.dark, pal.mid, pal.light], startPoint: .bottomLeading, endPoint: .topTrailing)
+            GeometryReader { geo in
+                let c = CGPoint(x: geo.size.width - min(190, geo.size.width * 0.22), y: geo.size.height / 2 + 8)
+                RadialGradient(colors: [pal.light.opacity(0.75), .clear], center: .center, startRadius: 0, endRadius: 210)
+                    .frame(width: 420, height: 420).position(c)
+                ShelfIcon(app: app, size: 196)
+                    .rotationEffect(.degrees(-6))
+                    .shadow(color: .black.opacity(0.32), radius: 22, x: 0, y: 14)
+                    .position(c)
             }
-            Text(feature.displayWhy).font(.system(size: 13.5)).foregroundStyle(.primary.opacity(0.8))
-                .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            HStack {
-                if case .failed = jobs.of(app) {
-                    Text(L10n.t("没装上，点开看原因", "Not installed; open for details")).font(UP.small).foregroundStyle(UP.attention)
-                } else {
-                    GetButton(app: app)
+            LinearGradient(stops: [.init(color: .black.opacity(0.42), location: 0), .init(color: .black.opacity(0), location: 0.6)],
+                           startPoint: .leading, endPoint: .trailing)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(pick.displayName).font(.system(size: 32, weight: .bold)).lineLimit(1)
+                Text(feature.displayWhy).font(.system(size: 14.5)).foregroundStyle(.white.opacity(0.86))
+                    .lineSpacing(3).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 400, alignment: .leading).padding(.top, 10)
+                Spacer(minLength: 16)
+                HStack(spacing: 14) {
+                    if case .failed = jobs.of(app) {
+                        Text(L10n.t("没装上，点开看原因", "Not installed; open for details")).font(UP.small).foregroundStyle(.white)
+                    } else {
+                        GetButton(app: app, onDark: true)
+                    }
+                    Text("\(pick.developer) · \(pick.priceLabel)").font(UP.small).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
                 }
-                Spacer(minLength: 8)
-                Text("\(pick.developer) · \(pick.priceLabel)").font(UP.tiny).foregroundStyle(.secondary).lineLimit(1)
             }
+            .foregroundStyle(.white)
+            .padding(.leading, 66).padding(.trailing, 36).padding(.top, 38).padding(.bottom, 34)   // 左边留给翻页键
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, minHeight: 200, alignment: .topLeading)
-        .background(Color.primary.opacity(hover ? 0.055 : 0.035), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5))
+        .contentShape(shape)
         .onTapGesture(perform: open)
-        .onHover { hover = $0 }
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isButton)
         .contextMenu {
             Button(L10n.t("查看介绍", "View Details"), action: open)
@@ -448,47 +604,118 @@ private struct FeatureCard: View {
     }
 }
 
-/// 严选的一行：图标、名字、一句话、开发者和价格；「获取」在常新里装好，装过的显示「打开」；点行打开介绍页
-private struct ShelfRow: View {
+/// 一组：标题、翻页、一次装好这组；下面一排横向卡片，第 4 张（宽窗口第 5 张）露出一截
+private struct Shelf: View {
+    let title: String
+    let apps: [ShelfApp]
+    let open: (ShelfApp) -> Void
+    let getAll: ([ShelfApp]) -> Void
+    @ObservedObject private var jobs = AppJobs.shared
+    @State private var lead: String?
+
+    static let gap: CGFloat = 16
+    var index: Int { lead.flatMap { id in apps.firstIndex { $0.id == id } } ?? 0 }
+    /// 这组里还没装、能在常新里直接装的
+    var missing: [ShelfApp] {
+        apps.filter { a in
+            guard jobs.installed(a) == nil, !a.viaStore else { return false }
+            if case .working = jobs.of(a) { return false }
+            return true
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 14) {
+                Text(title).font(.system(size: 17, weight: .bold))
+                Spacer(minLength: 12)
+                let m = missing
+                if m.count >= 2 {
+                    Button(L10n.t("全部获取（\(m.count)）", "Get All (\(m.count))")) { getAll(m) }
+                        .buttonStyle(UPLink()).font(UP.small)
+                }
+                if apps.count > 3 {
+                    HStack(spacing: 6) {
+                        arrow("chevron.left", enabled: index > 0) { page(-1) }
+                        arrow("chevron.right", enabled: index < apps.count - 3) { page(1) }
+                    }
+                }
+            }
+            .padding(.top, 32).padding(.bottom, 12)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Self.gap) {
+                    ForEach(apps) { a in
+                        ShelfCard(app: a) { open(a) }
+                            .containerRelativeFrame(.horizontal) { w, _ in
+                                let n: CGFloat = w > 1040 ? 4 : 3
+                                return (w - (n - 1) * Self.gap - 40) / n
+                            }
+                            .id(a.id)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $lead)
+        }
+    }
+
+    func page(_ d: Int) {
+        let to = max(0, min(apps.count - 1, index + d * 3))
+        withAnimation(.easeInOut(duration: 0.4)) { lead = apps[to].id }
+    }
+
+    func arrow(_ name: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: name).font(.system(size: 11, weight: .bold))
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(Color.primary.opacity(0.07)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary.opacity(enabled ? 0.75 : 0.25))
+        .disabled(!enabled)
+    }
+}
+
+/// 一排里的一张卡：图标、名字、两行介绍、获取和价格；点卡片打开介绍页
+private struct ShelfCard: View {
     let app: ShelfApp
     let open: () -> Void
     @ObservedObject private var jobs = AppJobs.shared
     @State private var hover = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 14) {
-                ShelfIcon(app: app, size: 52)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(app.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                    Text(app.tagline).font(UP.small).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text("\(app.developer) · \(app.priceLabel)").font(UP.tiny).foregroundStyle(.tertiary).lineLimit(1)
-                }
-                Spacer(minLength: 12)
-                GetButton(app: app)
-            }
-            .padding(.vertical, 12).padding(.horizontal, 8)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(hover ? 0.04 : 0)))
-            .contentShape(Rectangle())
-            .onTapGesture(perform: open)
-            .onHover { hover = $0 }
-            .accessibilityAddTraits(.isButton)
-            .contextMenu {
-                Button(L10n.t("查看介绍", "View Details"), action: open)
-                if let u = app.homepage { Button(L10n.t("打开官网", "Open Website")) { NSWorkspace.shared.open(u) } }
-            }
-            .padding(.horizontal, -8)
-            if let msg = jobMessage(jobs.of(app)) {
-                HStack(spacing: 6) {
-                    Text(msg.0).font(UP.small).foregroundStyle(msg.1 ? UP.attention : Color.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    if msg.1, let l = app.homepage {
-                        Button(L10n.t("去官网下载", "Download from website")) { NSWorkspace.shared.open(l) }.buttonStyle(UPLink()).font(UP.small)
+        HStack(alignment: .top, spacing: 14) {
+            ShelfIcon(app: app, size: 64)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(app.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                Text(app.tagline).font(UP.small).foregroundStyle(.secondary).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                HStack(spacing: 10) {
+                    if let msg = jobMessage(jobs.of(app)) {
+                        Text(msg.1 ? L10n.t("没装上，点开看原因", "Not installed; open for details") : L10n.t("在安装器里装完", "Finish in Installer"))
+                            .font(UP.small).foregroundStyle(msg.1 ? UP.attention : Color.secondary).lineLimit(1)
+                    } else {
+                        GetButton(app: app)
                     }
+                    Spacer(minLength: 6)
+                    Text(app.priceLabel).font(UP.tiny).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
                 }
-                .padding(.leading, 66).padding(.bottom, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Divider().overlay(UP.hairline).padding(.leading, 66)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 128, maxHeight: 128, alignment: .topLeading)
+        .background(Color.primary.opacity(hover ? 0.065 : 0.042), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .onTapGesture(perform: open)
+        .onHover { hover = $0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isButton)
+        .contextMenu {
+            Button(L10n.t("查看介绍", "View Details"), action: open)
+            if let u = app.homepage { Button(L10n.t("打开官网", "Open Website")) { NSWorkspace.shared.open(u) } }
         }
     }
 }
