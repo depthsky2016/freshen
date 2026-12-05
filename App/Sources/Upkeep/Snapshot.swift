@@ -44,6 +44,7 @@ enum Snapshot {
                     let app: ShelfApp
                     if want.hasPrefix("ours."), let o = c.ours?.first(where: { "ours." + $0.id == want }),
                        let i = DiscoverCatalog.load().first(where: { $0.id == o.id }) { app = .ours(i, o) }
+                    else if want.hasPrefix("lib."), let l = PickLibrary.shared.libByID[String(want.dropFirst(4))] { app = .lib(l) }
                     else { app = .pick(c.picks.first { $0.id == want } ?? c.picks[0]) }
                     let g = c.groups.first { $0.id == app.groupID }?.displayTitle ?? ""
                     view = AnyView(AppDetailView(app: app, groupTitle: g).environmentObject(model))

@@ -18,7 +18,7 @@ public enum TelemetryEvent {
         case confirm_major, keep_major, open_detail, open_release_notes, open_rules, open_ignored, open_ai, open_all_apps
         case copy_guide, copy_mcp, copy_cli, retry, open_download_page, allow_team_change, quit_and_install, open_app_store
         case search_history, dismiss_result
-        case tab_picks, open_uninstall, cancel_uninstall, open_pick, open_pick_detail
+        case tab_picks, open_uninstall, cancel_uninstall, open_pick, open_pick_detail, open_library_get, open_similar
         case open_settings, open_about, send_feedback, copy_diagnostic, open_website, open_privacy_policy
         case enter_select, uninstall_many, ask_ai, get_group, hero_page
         case password_free_on, password_free_off, intro_skip, intro_done, intro_replay, app_store_all, app_store_one
@@ -43,6 +43,9 @@ public enum TelemetryEvent {
     case uninstallRestored(hoursSince: Double)
     /// 严选：target 是严选目录里的 key（公开的 cask 名），result 成功 / 失败原因
     case pickInstall(target: String, ok: Bool, reason: Reason)
+    /// 软件库：打开某个分类的完整列表或搜索（group 是分类 key，搜索记 search），装了哪一个（公开的 cask 名）
+    case libraryOpen(group: String)
+    case libraryInstall(target: String, ok: Bool, reason: Reason)
 
     public var name: String {
         switch self {
@@ -61,6 +64,8 @@ public enum TelemetryEvent {
         case .uninstall: return "uninstall"
         case .uninstallRestored: return "uninstall_restored"
         case .pickInstall: return "pick_install"
+        case .libraryOpen: return "library_open"
+        case .libraryInstall: return "library_install"
         }
     }
 
@@ -80,6 +85,8 @@ public enum TelemetryEvent {
         "uninstall": ["leftovers", "from_catalog", "initiator"],
         "uninstall_restored": ["hours_since"],
         "pick_install": ["target", "ok", "reason"],
+        "library_open": ["group"],
+        "library_install": ["target", "ok", "reason"],
     ]
 
     public var properties: [String: Any] {
@@ -105,6 +112,8 @@ public enum TelemetryEvent {
         case let .uninstall(n, c, ini): return ["leftovers": Bucket.count(n), "from_catalog": c, "initiator": ini.rawValue]
         case let .uninstallRestored(h): return ["hours_since": Bucket.hours(h)]
         case let .pickInstall(t, ok, r): return ["target": Self.safeKey(t), "ok": ok, "reason": r.rawValue]
+        case let .libraryOpen(g): return ["group": Self.safeKey(g)]
+        case let .libraryInstall(t, ok, r): return ["target": Self.safeKey(t), "ok": ok, "reason": r.rawValue]
         }
     }
 

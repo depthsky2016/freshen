@@ -31,7 +31,7 @@ final class InstallNewTests: XCTestCase {
         let wrongTeam = NewAppSource(name: src.name, bundleIDs: src.bundleIDs, feed: feed, teamID: "AAAAAAAAAA", edKey: key)
         do { try await Installer.shared.installNew(wrongTeam, destDir: dir, record: false); XCTFail("should reject team") }
         catch Installer.InstallError.teamMismatch { }
-        let wrongKey = NewAppSource(name: src.name, bundleIDs: src.bundleIDs, feed: feed, teamID: src.teamID, edKey: "mSDJaOziuidq0Hv6Js+25Wt55RGynbHrVm7fpRJ0tZQ=")
+        let wrongKey = NewAppSource(name: src.name, bundleIDs: src.bundleIDs, feed: feed, teamID: src.teamID ?? "", edKey: "mSDJaOziuidq0Hv6Js+25Wt55RGynbHrVm7fpRJ0tZQ=")
         do { try await Installer.shared.installNew(wrongKey, destDir: dir, record: false); XCTFail("should reject key") }
         catch Installer.InstallError.edSignatureInvalid { }
         XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: dir.path).isEmpty)
@@ -61,5 +61,32 @@ final class PickInstallTests: XCTestCase {
                 XCTFail("PICK FAILED \(id): \(error)")
             }
         }
+    }
+}
+
+/// 软件库：真下载、核 sha256、验签、过公证，装进临时目录。UPKEEP_NET_TEST=1 时才跑。
+final class LibraryInstallTests: XCTestCase {
+    func lib(_ id: String, bundle: String?) -> LibraryApp {
+        LibraryApp(id: id, name: id, nameEn: id, desc: "-", descEn: "-", group: "tools", homepage: "https://x", price: "free", bundleID: bundle)
+    }
+    func run(_ a: LibraryApp) async throws -> URL {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("upk-lib-\(UUID().uuidString.prefix(6))")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: d) }
+        let cat = await HomebrewCatalog.load()
+        return try await Installer.shared.installLibrary(a, catalog: cat, destDir: d)
+    }
+    /// 知道 Bundle ID 的
+    func testInstallsWithBundleID() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["UPKEEP_NET_TEST"] != nil)
+        let u = try await run(lib("bluesnooze", bundle: "com.oliverpeate.Bluesnooze"))
+        XCTAssertEqual(Inventory.read(u)?.bundleID, "com.oliverpeate.Bluesnooze")
+        XCTAssertNotNil(Installer.teamID(u))
+    }
+    /// 不知道 Bundle ID 的：按 Homebrew 记录的 App 名找
+    func testInstallsWithoutBundleID() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["UPKEEP_NET_TEST"] != nil)
+        let u = try await run(lib("deskpad", bundle: nil))
+        XCTAssertEqual(u.lastPathComponent, "DeskPad.app")
     }
 }

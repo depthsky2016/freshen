@@ -160,7 +160,9 @@ public final class Installer: @unchecked Sendable {
         } catch InstallError.alreadyCurrent {
             throw InstallError.alreadyCurrent          // 我们误报的更新，不算失败，不写记录
         } catch let e as InstallError where e.isSecurity {
-            rec.outcome = .failed; rec.error = e.description; records.upsert(rec)
+            rec.outcome = .failed; rec.error = e.description
+            if case .renamed = e { rec.renamed = true }
+            records.upsert(rec)
             throw e
         } catch {
             // 下载或解包这类问题：Homebrew 装的再试一次 brew
@@ -174,7 +176,9 @@ public final class Installer: @unchecked Sendable {
                     throw e2
                 }
             }
-            rec.outcome = .failed; rec.error = "\(error)"; records.upsert(rec)
+            rec.outcome = .failed; rec.error = "\(error)"
+            if case InstallError.renamed = error { rec.renamed = true }
+            records.upsert(rec)
             throw error
         }
     }

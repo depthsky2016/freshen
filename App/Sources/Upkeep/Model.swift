@@ -24,7 +24,9 @@ final class Model: ObservableObject {
     @Published var records: [Record] = []
     @Published var selectedRecord: UUID?
     @Published var backupBytes: Int64 = 0
-    @Published var notice: String?
+    @Published var notice: String? { didSet { noticeToUpdates = false } }
+    /// 这条提示带「去看看」按钮，点了跳到「更新」页（不靠比对文字，换语言也对）
+    @Published var noticeToUpdates = false
     /// 用户在清单里取消勾选的（本次运行内记住）
     @Published var deselected: Set<String> = []
     /// 批量更新进度
@@ -266,7 +268,7 @@ final class Model: ObservableObject {
             guard r.bundleID == u.result.app.bundleID && r.toVersion == u.info.version && r.outcome == .failed else { return false }
             // 改了名的（Hve Notes → Gridea）这一版永远装不上，不再自动重试
             let e = r.error ?? ""
-            return r.date > since || e.contains("改名") || e.contains("renamed")
+            return r.date > since || r.renamed == true || e.contains("改名") || e.contains("renamed")
         }
     }
 
@@ -468,6 +470,7 @@ final class Model: ObservableObject {
             results.removeAll { $0.app.path == plan.app.path }
             rowStates[plan.app.path] = nil
             notice = L10n.t("已卸载 \(plan.app.name)。3 天内可以在「更新」页底部撤销。", "\(plan.app.name) was uninstalled. You can undo it in Updates for 3 days.")
+            noticeToUpdates = true
             reloadRecords()
             refreshBackupSize()
         } catch {
@@ -518,6 +521,7 @@ final class Model: ObservableObject {
         if !skipped.isEmpty { parts.append(L10n.t("\(skipped.joined(separator: "、")) 没有退出，没卸载。", "\(skipped.joined(separator: ", ")) did not quit.")) }
         if !failed.isEmpty { parts.append(L10n.t("\(failed.joined(separator: "、")) 没卸载成。", "\(failed.joined(separator: ", ")) could not be uninstalled.")) }
         notice = parts.joined(separator: " ")
+        noticeToUpdates = true
         reloadRecords()
         refreshBackupSize()
         return done

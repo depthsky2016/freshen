@@ -125,7 +125,7 @@ struct HistoryPage: View {
         if cal.isDateInToday(d) { return L10n.t("今天", "Today") }
         if cal.isDateInYesterday(d) { return L10n.t("昨天", "Yesterday") }
         let f = DateFormatter(); f.dateFormat = L10n.t("M 月 d 日 EEEE", "EEEE, MMM d")
-        f.locale = Locale(identifier: L10n.t("zh_CN", "en_US"))
+        f.locale = L10n.locale
         return f.string(from: d)
     }
 }

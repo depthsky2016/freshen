@@ -78,7 +78,7 @@ struct HomeView: View {
                 if let n = model.notice {
                     HStack(spacing: 10) {
                         Text(n).font(UP.small)
-                        if n.contains("「更新」页") || n.contains("in Updates") {
+                        if model.noticeToUpdates {
                             Button(L10n.t("去看看", "Show")) { model.notice = nil; page = .updates }.controlSize(.small)
                         }
                         Button(L10n.t("好", "OK")) { model.notice = nil }.controlSize(.small)

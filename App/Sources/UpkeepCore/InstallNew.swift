@@ -9,12 +9,17 @@ public struct NewAppSource: Sendable {
     /// appcast：从开发者的更新源取最新版（我们自己的 App）；direct：开发者官方下载地址（严选，地址取自 Homebrew 条目）
     public enum Origin: Sendable { case appcast(URL, edKey: String?), direct(URL) }
     public let origin: Origin
-    public let teamID: String
-    public var note = L10n.t("从「发现」安装", "Installed from Discover")
+    /// 认定的开发者；软件库的 App 为空：不认定开发者，只要求有开发者签名、过公证、文件校验值对得上
+    public let teamID: String?
+    public var note = L10n.t("从「严选」安装", "Installed from Picks")
+    /// Homebrew 记录的下载文件 sha256（软件库用）
+    public var sha256: String? = nil
+    /// 装进「应用程序」后的文件名（Homebrew 记录的），下载前先看本机有没有
+    public var appFile: String? = nil
     public init(name: String, bundleIDs: [String], feed: URL, teamID: String, edKey: String?) {
         self.name = name; self.bundleIDs = bundleIDs; self.origin = .appcast(feed, edKey: edKey); self.teamID = teamID
     }
-    public init(name: String, bundleIDs: [String], url: URL, teamID: String, note: String) {
+    public init(name: String, bundleIDs: [String], url: URL, teamID: String?, note: String) {
         self.name = name; self.bundleIDs = bundleIDs; self.origin = .direct(url); self.teamID = teamID; self.note = note
     }
 }
@@ -28,6 +33,9 @@ extension Installer {
         // 本机已经有这个 App（任何位置）就不装，绝不覆盖用户现有的版本（12-04 作者「不要装微信，会覆盖我电脑上的版本」）
         for id in s.bundleIDs where destDir.path == "/Applications" && NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) != nil {
             throw InstallError.shell(L10n.t("本机已经装了 \(s.name)，不会覆盖", "\(s.name) is already on this Mac"))
+        }
+        if let f = s.appFile, fm.fileExists(atPath: destDir.appendingPathComponent(f).path) {
+            throw InstallError.shell(L10n.t("「应用程序」里已经有 \(f)，不会覆盖", "\(f) is already in Applications"))
         }
         let url: URL
         var edSignature: String? = nil, edKey: String? = nil
@@ -51,6 +59,10 @@ extension Installer {
 
         progress(Progress(stage: .verifying, fraction: 0))
         var packageCheck = L10n.t("来源未提供，只核对代码签名", "None provided; code signature checked")
+        if let want = s.sha256 {
+            guard Installer.sha256(of: file) == want else { throw InstallError.checksumMismatch }
+            packageCheck = L10n.t("和 Homebrew 记录的 SHA-256 一致", "SHA-256 matches Homebrew")
+        }
         if let key = edKey {
             let data = try Data(contentsOf: file, options: .mappedIfSafe)
             guard let sig = edSignature, Installer.verifyEd25519(data: data, signatureB64: sig, publicKeyB64: key) else { throw InstallError.edSignatureInvalid }
@@ -60,7 +72,11 @@ extension Installer {
         // 系统安装器装的：安装包的开发者必须是登记的那一个，再交给安装器（用户自己点继续）
         func handToInstaller(_ pkg: URL) throws -> Never {
             let t = Installer.pkgTeam(pkg)
-            guard t == s.teamID else { throw InstallError.teamMismatch(old: s.teamID, new: t ?? L10n.t("没有开发者签名", "unsigned")) }
+            if let want = s.teamID {
+                guard t == want else { throw InstallError.teamMismatch(old: want, new: t ?? L10n.t("没有开发者签名", "unsigned")) }
+            } else if t == nil {
+                throw InstallError.signatureInvalid(L10n.t("安装包没有开发者签名", "The installer package has no developer signature"))
+            }
             let keep = workDir.appendingPathComponent("\(s.name).pkg")
             try? fm.removeItem(at: keep); try fm.copyItem(at: pkg, to: keep)
             NSWorkspace.shared.open(keep)
@@ -70,7 +86,8 @@ extension Installer {
 
         var staged: URL?
         var lastError: Error = InstallError.appNotFoundInArchive
-        for id in s.bundleIDs {
+        // 软件库里有的条目不知道 Bundle ID：按 Homebrew 记录的 App 名找
+        for id in s.bundleIDs.isEmpty ? [""] : s.bundleIDs {
             do { staged = try extractApp(file, kind: kind, bundleID: id, name: s.name, into: job); break }
             catch let e as InstallError {
                 lastError = e
@@ -78,13 +95,20 @@ extension Installer {
                 if case .pkgInside(let pkg) = e { try handToInstaller(pkg) }
             }
         }
-        guard let app = staged, let info = Inventory.read(app), s.bundleIDs.contains(info.bundleID) else { throw lastError }
+        guard let app = staged, let info = Inventory.read(app), s.bundleIDs.isEmpty || s.bundleIDs.contains(info.bundleID) else { throw lastError }
+        if s.bundleIDs.isEmpty, destDir.path == "/Applications", NSWorkspace.shared.urlForApplication(withBundleIdentifier: info.bundleID) != nil {
+            throw InstallError.shell(L10n.t("本机已经装了 \(info.name)，不会覆盖", "\(info.name) is already on this Mac"))
+        }
 
         _ = Shell.run("/usr/bin/xattr", ["-cr", app.path], timeout: 120)
         let sig = Shell.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path], timeout: 300)
         guard sig?.status == 0 else { throw InstallError.signatureInvalid(sig?.stderr.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") }
         let team = Installer.teamInfo(app)
-        guard team.id == s.teamID else { throw InstallError.teamMismatch(old: s.teamID, new: team.id ?? L10n.t("没有开发者签名", "unsigned")) }
+        if let want = s.teamID {
+            guard team.id == want else { throw InstallError.teamMismatch(old: want, new: team.id ?? L10n.t("没有开发者签名", "unsigned")) }
+        } else if team.id == nil {
+            throw InstallError.signatureInvalid(L10n.t("没有开发者签名", "No developer signature"))
+        }
         let gate = Shell.run("/usr/sbin/spctl", ["--assess", "--type", "execute", app.path], timeout: 120)
         guard gate?.status == 0 else { throw InstallError.signatureInvalid(L10n.t("没有通过 Apple 公证检查", "Did not pass Apple notarization check")) }
 
@@ -104,7 +128,7 @@ extension Installer {
             rec.fromVersion = "—"
             rec.downloadURL = url.absoluteString
             rec.packageCheck = packageCheck
-            rec.teamID = team.id; rec.teamName = team.name; rec.sameTeam = true; rec.notarized = true
+            rec.teamID = team.id; rec.teamName = team.name; rec.sameTeam = s.teamID == nil ? nil : true; rec.notarized = true
             rec.note = s.note
             records.upsert(rec)
         }

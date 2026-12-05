@@ -102,10 +102,3 @@ public struct CheckResult: Identifiable, Hashable, Sendable {
     public init(app: InstalledApp, status: AppStatus) { self.app = app; self.status = status }
 }
 
-/// 极简双语：系统首选语言是中文就用中文。
-public enum L10n {
-    public static let isChinese: Bool = {
-        (Locale.preferredLanguages.first ?? "en").hasPrefix("zh")
-    }()
-    public static func t(_ zh: String, _ en: String) -> String { isChinese ? zh : en }
-}

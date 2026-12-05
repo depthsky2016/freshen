@@ -133,13 +133,20 @@ struct PrivacyPane: View {
 // MARK: - 界面语言（写 App 自己域的 AppleLanguages，重新打开后生效；跟随系统 = 删掉这个键）
 
 enum InterfaceLanguage: String, CaseIterable, Identifiable {
-    case system, zhHans = "zh-Hans", en
+    case system, zhHans = "zh-Hans", zhHant = "zh-Hant", en, ja, ko, de, fr, es
     var id: String { rawValue }
+    /// 语言名用它自己的写法，换到哪种语言都认得出
     var label: String {
         switch self {
         case .system: return L10n.t("跟随系统", "System")
         case .zhHans: return "简体中文"
+        case .zhHant: return "繁體中文"
         case .en: return "English"
+        case .ja: return "日本語"
+        case .ko: return "한국어"
+        case .de: return "Deutsch"
+        case .fr: return "Français"
+        case .es: return "Español"
         }
     }
 
@@ -148,9 +155,7 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable {
     static func stored() -> InterfaceLanguage {
         let d = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "dev.local.freshen")
         guard let list = d?["AppleLanguages"] as? [String], let first = list.first else { return .system }
-        if first.hasPrefix("zh") { return .zhHans }
-        if first.hasPrefix("en") { return .en }
-        return .system
+        return InterfaceLanguage(rawValue: L10n.resolve([first]).rawValue) ?? .system
     }
 
     static func apply(_ l: InterfaceLanguage) {

@@ -209,6 +209,7 @@ final class TelemetryTests: XCTestCase {
             .familyImpression(target: "zapthen", slot: "bottom", primary: true),
             .familyClick(target: "voiceinput", slot: "bottom", primary: false),
             .ui(.send_feedback),
+            .libraryOpen(group: "dev"), .libraryInstall(target: "docker-desktop", ok: false, reason: .checksum),
         ]
         for e in events {
             let allowed = TelemetryEvent.allowedKeys[e.name]

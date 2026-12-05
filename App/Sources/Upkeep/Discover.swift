@@ -64,11 +64,16 @@ final class PickLibrary: ObservableObject {
     static let shared = PickLibrary()
     static let remote = URL(string: "https://freshen.gatheon.com/picks/")!
     @Published private(set) var catalog: PickCatalog?
+    /// 软件库（1500 款）：随包一份，线上有签名的新版就用新版
+    @Published private(set) var library: LibraryCatalog? { didSet { libByID = Dictionary((library?.apps ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }); similarCache = [:] } }
+    private(set) var libByID: [String: LibraryApp] = [:]
+    private var similarCache: [String: [ShelfApp]] = [:]
     /// 线上补来的图标到了，让界面重画
     @Published private(set) var iconTick = 0
 
     private let fm = FileManager.default
     private var fetchingIcons: Set<String> = []
+    private var libIcons: [String: (NSImage, Bool)] = [:]
     var cacheDir: URL {
         fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("dev.local.freshen/picks", isDirectory: true)
     }
@@ -82,6 +87,44 @@ final class PickLibrary: ObservableObject {
     init() {
         let bundled = PickCatalog.load(Self.bundledDir.appendingPathComponent("picks.json"))
         catalog = Self.newer(bundled, cachedCatalog())
+        let bundledLib = LibraryCatalog.load(Self.bundledDir.appendingPathComponent("library.json"))
+        let cachedLib = Self.offline ? nil : Self.signedFile(cacheDir, "library.json").flatMap { LibraryCatalog.verified($0.0, signature: $0.1) }
+        library = (cachedLib?.version ?? 0) > (bundledLib?.version ?? 0) ? cachedLib : bundledLib
+        libByID = Dictionary((library?.apps ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// 严选、我们的 App 也拿去和软件库比：用它们的一句话简介
+    func probe(_ a: ShelfApp) -> LibraryApp? {
+        switch a {
+        case .lib(let l): return l
+        case .pick(let p):
+            if let l = libByID[p.id] { return l }
+            return LibraryApp(id: p.id, name: p.name, nameEn: p.nameEn ?? p.name, desc: p.tagline, descEn: p.taglineEn,
+                              group: p.group, homepage: p.homepage, price: p.price, pick: true)
+        case .ours(let i, let o):
+            return LibraryApp(id: a.id, name: i.product.localizedName("zh"), nameEn: i.product.localizedName("en"),
+                              desc: i.product.localizedTagline("zh"), descEn: i.product.localizedTagline("en"),
+                              group: o.group, homepage: "", price: i.product.paid ? "paid" : "free")
+        }
+    }
+
+    /// 同类 App（介绍页底部）：同一分类里说明最接近的六个；严选和软件库一起比
+    func similar(to a: ShelfApp, limit: Int = 6) -> [ShelfApp] {
+        if let hit = similarCache[a.id] { return hit }
+        guard let target = probe(a) else { return [] }
+        var pool = library?.apps ?? []
+        for p in catalog?.picks ?? [] where libByID[p.id] == nil { if let x = probe(.pick(p)) { pool.append(x) } }
+        let out = LibraryCatalog.similar(to: target, in: pool, limit: limit).map(shelf)
+        similarCache[a.id] = out
+        return out
+    }
+
+    /// 本机缓存的一份目录和它的签名
+    static func signedFile(_ dir: URL, _ name: String) -> (Data, Data)? {
+        guard let d = try? Data(contentsOf: dir.appendingPathComponent(name)),
+              let sig = try? Data(contentsOf: dir.appendingPathComponent(name + ".sig")),
+              let raw = Data(base64Encoded: String(decoding: sig, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
+        return (d, raw)
     }
 
     private func cachedCatalog() -> PickCatalog? {
@@ -116,7 +159,56 @@ final class PickLibrary: ObservableObject {
                 try? sig.write(to: cacheDir.appendingPathComponent("v1.json.sig"), options: .atomic)
                 if c.version > (catalog?.version ?? 0) { catalog = c }
             } catch {}
+            do {
+                let (d, r1) = try await URLSession.shared.data(from: Self.remote.appendingPathComponent("library.json"))
+                let (sig, r2) = try await URLSession.shared.data(from: Self.remote.appendingPathComponent("library.json.sig"))
+                guard (r1 as? HTTPURLResponse)?.statusCode == 200, (r2 as? HTTPURLResponse)?.statusCode == 200,
+                      let raw = Data(base64Encoded: String(decoding: sig, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)),
+                      let c = LibraryCatalog.verified(d, signature: raw) else { return }
+                try? fm.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+                try? d.write(to: cacheDir.appendingPathComponent("library.json"), options: .atomic)
+                try? sig.write(to: cacheDir.appendingPathComponent("library.json.sig"), options: .atomic)
+                if c.version > (library?.version ?? 0) { library = c }
+            } catch {}
         }
+    }
+
+    /// 软件库的图标：只放在线上（128 px），用到时取，本机缓存；目录里标了没图的不取，画首字母
+    /// (图, 是不是满版方块)；读过的留在内存里，长列表滚动时不反复读盘
+    func icon(_ a: LibraryApp) -> (NSImage, Bool)? {
+        _ = iconTick
+        guard a.icon else { return nil }
+        if let hit = libIcons[a.id] { return hit }
+        let cached = cacheDir.appendingPathComponent("lib-icons/\(a.id).png")
+        if let img = NSImage(contentsOf: cached) {
+            let v = (img, IconTrim.fullBleed(img))
+            libIcons[a.id] = v
+            return v
+        }
+        guard !Self.offline, !fetchingIcons.contains("lib." + a.id) else { return nil }
+        fetchingIcons.insert("lib." + a.id)
+        Task {
+            if let (d, r) = try? await URLSession.shared.data(from: Self.remote.appendingPathComponent("lib-icons/\(a.id).png")),
+               (r as? HTTPURLResponse)?.statusCode == 200, NSImage(data: d) != nil {
+                try? fm.createDirectory(at: cached.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try? d.write(to: cached, options: .atomic)
+                iconTick += 1
+            }
+        }
+        return nil
+    }
+
+    /// 软件库里的一条变成严选页里的一项：也在严选里的，用严选那一条（介绍更全、开发者写死）
+    func shelf(_ a: LibraryApp) -> ShelfApp {
+        if a.pick, let p = catalog?.picks.first(where: { $0.id == a.id }) { return .pick(p) }
+        return .lib(a)
+    }
+
+    static func installed(_ a: LibraryApp) -> URL? {
+        if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_FRESH"] != nil { return nil }
+        if let id = a.bundleID, let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) { return u }
+        let guess = URL(fileURLWithPath: "/Applications/\(a.nameEn).app")
+        return FileManager.default.fileExists(atPath: guess.path) ? guess : nil
     }
 
     /// 图标：本机缓存 → 随包 → 线上补一张
@@ -152,41 +244,68 @@ final class PickLibrary: ObservableObject {
 enum ShelfApp: Identifiable, Hashable {
     case pick(Pick)
     case ours(DiscoverItem, PickOurs)
+    /// 软件库里的（没进严选的）：不认定开发者，装时核签名、公证和文件校验值
+    case lib(LibraryApp)
     var id: String {
-        switch self { case .pick(let p): return p.id; case .ours(let i, _): return "ours." + i.id }
+        switch self { case .pick(let p): return p.id; case .ours(let i, _): return "ours." + i.id; case .lib(let a): return "lib." + a.id }
     }
     var name: String {
-        switch self { case .pick(let p): return p.displayName; case .ours(let i, _): return i.name }
+        switch self { case .pick(let p): return p.displayName; case .ours(let i, _): return i.name; case .lib(let a): return a.displayName }
     }
     var tagline: String {
-        switch self { case .pick(let p): return p.displayTagline; case .ours(let i, _): return i.tagline }
+        switch self { case .pick(let p): return p.displayTagline; case .ours(let i, _): return i.tagline; case .lib(let a): return a.displayDesc }
     }
+    /// 软件库的没有写死开发者，空着
     var developer: String {
-        switch self { case .pick(let p): return p.developer; case .ours: return DiscoverSources.developer }
+        switch self { case .pick(let p): return p.developer; case .ours: return DiscoverSources.developer; case .lib: return "" }
     }
     var team: String {
-        switch self { case .pick(let p): return p.team; case .ours: return DiscoverSources.team }
+        switch self { case .pick(let p): return p.team; case .ours: return DiscoverSources.team; case .lib: return "" }
     }
     var priceLabel: String {
         switch self {
         case .pick(let p): return p.priceLabel
         case .ours(let i, _): return i.product.paid ? L10n.t("付费", "Paid") : L10n.t("免费", "Free")
+        case .lib(let a): return a.priceLabel
         }
     }
     var groupID: String {
-        switch self { case .pick(let p): return p.group; case .ours(_, let o): return o.group }
+        switch self { case .pick(let p): return p.group; case .ours(_, let o): return o.group; case .lib(let a): return a.group }
     }
     var about: String {
-        switch self { case .pick(let p): return p.displayAbout; case .ours(let i, let o): return o.displayAbout ?? i.tagline }
+        switch self {
+        case .pick(let p): return p.displayAbout
+        case .ours(let i, let o): return o.displayAbout ?? i.tagline
+        case .lib(let a): return a.displayDesc
+        }
     }
     var uses: [String] {
-        switch self { case .pick(let p): return p.displayUses; case .ours(_, let o): return o.displayUses }
+        switch self { case .pick(let p): return p.displayUses; case .ours(_, let o): return o.displayUses; case .lib: return [] }
     }
     var notes: [String] {
-        switch self { case .pick(let p): return p.displayNotes; case .ours(_, let o): return o.displayNotes }
+        switch self { case .pick(let p): return p.displayNotes; case .ours(_, let o): return o.displayNotes; case .lib: return [] }
     }
     var homepage: URL? {
-        switch self { case .pick(let p): return URL(string: p.homepage); case .ours(let i, _): return i.link }
+        switch self { case .pick(let p): return URL(string: p.homepage); case .ours(let i, _): return i.link; case .lib(let a): return URL(string: a.homepage) }
+    }
+    var isLibrary: Bool { if case .lib = self { return true }; return false }
+    /// 核实过的开源仓库（严选的也查软件库里同一条的核实结果）
+    @MainActor var openSource: (url: URL, license: String)? {
+        let entry: LibraryApp?
+        switch self {
+        case .lib(let a): entry = a
+        case .pick(let p): entry = PickLibrary.shared.libByID[p.id]
+        case .ours: entry = nil
+        }
+        guard let e = entry, e.isOpenSource, let u = e.repoURL else { return nil }
+        return (u, e.license ?? "")
+    }
+    var isFree: Bool {
+        switch self {
+        case .pick(let p): return p.price == "free"
+        case .ours(let i, _): return !i.product.paid
+        case .lib(let a): return a.price == "free"
+        }
     }
     /// 从 Mac App Store 装（我们的双语幕）
     var viaStore: Bool {
@@ -206,7 +325,11 @@ final class AppJobs: ObservableObject {
     func of(_ a: ShelfApp) -> Phase { phases[a.id] ?? .idle }
     func installed(_ a: ShelfApp) -> URL? {
         if case .done(let u) = of(a) { return u }
-        switch a { case .pick(let p): return PickLibrary.installed(p); case .ours(let i, _): return i.installedURL }
+        switch a {
+        case .pick(let p): return PickLibrary.installed(p)
+        case .ours(let i, _): return i.installedURL
+        case .lib(let l): return PickLibrary.installed(l)
+        }
     }
 
     func get(_ a: ShelfApp, model: Model) {
@@ -224,6 +347,12 @@ final class AppJobs: ObservableObject {
             }
             guard let src = DiscoverSources.source(item) else { if let l = item.link { NSWorkspace.shared.open(l) }; return }
             run(a, model: model) { cb in try await model.installer.installNew(src, progress: cb) }
+        case .lib(let l):
+            model.ui(.open_library_get)
+            run(a, model: model) { cb in
+                let c = await model.catalog()
+                return try await model.installer.installLibrary(l, catalog: c, progress: cb)
+            }
         }
     }
 
@@ -280,21 +409,25 @@ struct DiscoverView: View {
     @State private var featuredIDs: [String]? = nil
     @State private var detail: ShelfApp?
     @State private var groupAsk: [ShelfApp]?
+    @State private var query = ""
+    @State private var searchReported = false
+    @State private var category: PickGroup?
 
     var body: some View {
-        PageFrame(title: L10n.t("严选", "Picks"), subtitle: lib.catalog.map(stamp)) {
-            if let c = lib.catalog {
-                let feats = featured(c)
-                if !feats.isEmpty { HeroCarousel(items: feats) { open($0) }.padding(.top, 4) }
-                let recent = c.picks.filter { $0.isRecent() }.map(ShelfApp.pick)
-                if !recent.isEmpty { Shelf(title: L10n.t("最近加入", "Recently Added"), apps: recent, open: open) { groupAsk = $0 } }
-                ForEach(c.groups) { g in
-                    let list = entries(in: g, c)
-                    if !list.isEmpty { Shelf(title: g.displayTitle, apps: list, open: open) { groupAsk = $0 } }
-                }
+        Group {
+            if let g = category, lib.catalog != nil {
+                CategoryPage(group: g, contents: contents(g), back: { category = nil }, open: open)
+                    .id(g.id)
+            } else {
+                main
             }
         }
         .sheet(item: $detail) { AppDetailView(app: $0, groupTitle: groupTitle($0)).environmentObject(model) }
+        .onChange(of: query) { _, q in
+            // 一次搜索记一次：从空到有字时记，清空后再搜再记
+            if q.trimmingCharacters(in: .whitespaces).isEmpty { searchReported = false }
+            else if !searchReported { searchReported = true; Telemetry.shared.track(.libraryOpen(group: "search")) }
+        }
         .alert(L10n.t("装好这 \(groupAsk?.count ?? 0) 个 App？", "Install these \(groupAsk?.count ?? 0) apps?"),
                isPresented: Binding(get: { groupAsk != nil }, set: { if !$0 { groupAsk = nil } }), presenting: groupAsk) { list in
             Button(L10n.t("全部获取", "Get All")) { AppJobs.shared.getAll(list, model: model) }
@@ -305,6 +438,10 @@ struct DiscoverView: View {
                           "One at a time, each from its developer and verified before install. Nothing already on this Mac is replaced."))
         }
         .onAppear {
+            if let q = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_QUERY"], query.isEmpty { query = q }   // 出图自检：搜索结果
+            if let gid = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_CATEGORY"], category == nil {   // 出图自检：分类页
+                category = lib.catalog?.groups.first { $0.id == gid }
+            }
             lib.refresh()
             if featuredIDs == nil, let c = lib.catalog { featuredIDs = Self.pickFeatured(c) }
             guard !reported else { return }
@@ -313,11 +450,47 @@ struct DiscoverView: View {
         }
     }
 
+    func openCategory(_ g: PickGroup) {
+        Telemetry.shared.track(.libraryOpen(group: g.id))
+        category = g
+    }
+
+    func contents(_ g: PickGroup) -> CategoryContents {
+        guard let c = lib.catalog else { return CategoryContents(groupID: g.id, picks: []) }
+        return CategoryContents(groupID: g.id, picks: entries(in: g, c))
+    }
+
+    var main: some View {
+        PageFrame(title: L10n.t("严选", "Picks"), subtitle: lib.catalog.map(stamp)) {
+            LibrarySearchField(text: $query)
+        } content: {
+            if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                LibrarySearchResults(query: query, groupTitle: groupTitle(id:), open: open)
+            } else if let c = lib.catalog {
+                let feats = featured(c)
+                if !feats.isEmpty { HeroCarousel(items: feats) { open($0) }.padding(.top, 4) }
+                CategoryGrid(groups: c.groups.map { ($0, contents($0)) }.filter { !$0.1.all.isEmpty }, open: openCategory)
+                // 最近加入：只放装的人最多的 12 款（12-05 一次加了 100 多款，全放进来这一排就没法看）；各分类里照样列全
+                let recent = c.picks.filter { $0.isRecent() }
+                    .sorted { (lib.libByID[$0.id]?.installs ?? 0) > (lib.libByID[$1.id]?.installs ?? 0) }
+                    .prefix(12).map(ShelfApp.pick)
+                if !recent.isEmpty { Shelf(title: L10n.t("最近加入", "Recently Added"), apps: recent, open: open) { groupAsk = $0 } }
+                ForEach(c.groups) { g in
+                    let list = entries(in: g, c)
+                    if !list.isEmpty {
+                        Shelf(title: g.displayTitle, apps: list, total: list.count + libraryMore(g, c), more: { openCategory(g) },
+                              open: open) { groupAsk = $0 }
+                    }
+                }
+            }
+        }
+    }
+
     func open(_ a: ShelfApp) { model.ui(.open_pick_detail); detail = a }
 
     /// 一组里：目录的 App 和我们的 App 放在一起；没装的在前，装过的在后；我们的从第二位起隔三个放一个，不压在第一个
     func entries(in g: PickGroup, _ c: PickCatalog) -> [ShelfApp] {
-        let picks = c.picks(in: g).filter { !$0.isRecent() }.map(ShelfApp.pick)
+        let picks = c.picks(in: g).map(ShelfApp.pick)
         let ours: [ShelfApp] = (c.ours ?? []).filter { $0.group == g.id }.compactMap { o in
             items.first { $0.id == o.id && $0.product.platform != .ios }.map { ShelfApp.ours($0, o) }
         }
@@ -329,15 +502,22 @@ struct DiscoverView: View {
         return missing + have
     }
 
-    func groupTitle(_ a: ShelfApp) -> String {
-        lib.catalog?.groups.first { $0.id == a.groupID }?.displayTitle ?? ""
+    func groupTitle(_ a: ShelfApp) -> String { groupTitle(id: a.groupID) }
+    func groupTitle(id: String) -> String {
+        lib.catalog?.groups.first { $0.id == id }?.displayTitle ?? ""
+    }
+
+    /// 这个分类在软件库里、不在严选里的有几款
+    func libraryMore(_ g: PickGroup, _ c: PickCatalog) -> Int {
+        let picks = Set(c.picks.map(\.id))
+        return (lib.library?.apps ?? []).filter { $0.group == g.id && !picks.contains($0.id) }.count
     }
 
     /// 标题下一行：「43 个核对过的 App · 12月5日更新」
     func stamp(_ c: PickCatalog) -> String {
         let n = c.picks.count + (c.ours ?? []).filter { o in items.contains { $0.id == o.id } }.count
         guard let d = c.updatedDate else { return L10n.t("\(n) 个核对过的 App", "\(n) checked apps") }
-        let f = DateFormatter(); f.locale = Locale(identifier: L10n.isChinese ? "zh_CN" : "en_US")
+        let f = DateFormatter(); f.locale = L10n.locale
         f.setLocalizedDateFormatFromTemplate("MMMd")
         return L10n.t("\(n) 个核对过的 App · \(f.string(from: d))更新", "\(n) checked apps · Updated \(f.string(from: d))")
     }
@@ -407,6 +587,19 @@ struct ShelfIcon: View {
             if let u = jobs.installed(app) { AppIcon(path: u.path, size: size) }
             else if case .pick(let p) = app, let img = lib.icon(p) { Image(nsImage: img).resizable().interpolation(.high).frame(width: size, height: size) }
             else if case .ours(let i, _) = app, let img = i.icon { Image(nsImage: img).resizable().interpolation(.high).frame(width: size, height: size) }
+            else if case .lib(let a) = app {
+                if let (img, full) = lib.icon(a) {
+                    if full {
+                        // 官网的 apple-touch-icon 是满版方块：缩一圈、切圆角，和 Mac 图标的留白对齐
+                        let inner = size * 0.82
+                        Image(nsImage: img).resizable().interpolation(.high).frame(width: inner, height: inner)
+                            .clipShape(RoundedRectangle(cornerRadius: inner * 0.2237, style: .continuous))
+                            .frame(width: size, height: size)
+                    } else {
+                        Image(nsImage: img).resizable().interpolation(.high).frame(width: size, height: size)
+                    }
+                } else { LetterIcon(name: a.displayName, key: a.id, size: size) }
+            }
             else { RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).fill(Color.primary.opacity(0.06)).frame(width: size, height: size) }
         }
     }
@@ -608,6 +801,9 @@ private struct HeroBanner: View {
 private struct Shelf: View {
     let title: String
     let apps: [ShelfApp]
+    /// 这一类一共几款（含软件库）；给了 more 就在标题旁放「全部 N 款」，点进分类页
+    var total: Int = 0
+    var more: (() -> Void)? = nil
     let open: (ShelfApp) -> Void
     let getAll: ([ShelfApp]) -> Void
     @ObservedObject private var jobs = AppJobs.shared
@@ -627,8 +823,23 @@ private struct Shelf: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 14) {
-                Text(title).font(.system(size: 17, weight: .bold))
+                if let more {
+                    Button(action: more) {
+                        HStack(spacing: 5) {
+                            Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(.primary)
+                            Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(L10n.t("看这一类的全部", "See everything in this category"))
+                } else {
+                    Text(title).font(.system(size: 17, weight: .bold))
+                }
                 Spacer(minLength: 12)
+                if let more, total > 0 {
+                    Button(L10n.t("全部 \(total) 款", "See All \(total)"), action: more).buttonStyle(UPLink()).font(UP.small)
+                }
                 let m = missing
                 if m.count >= 2 {
                     Button(L10n.t("全部获取（\(m.count)）", "Get All (\(m.count))")) { getAll(m) }
@@ -701,7 +912,7 @@ private struct ShelfCard: View {
                         GetButton(app: app)
                     }
                     Spacer(minLength: 6)
-                    Text(app.priceLabel).font(UP.tiny).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
+                    AppMarks(app: app, showPick: false)
                 }
             }
         }
@@ -721,6 +932,16 @@ private struct ShelfCard: View {
 }
 
 enum IconTrim {
+    /// 四个角都不透明：满版方块的图（不是 Mac 那种带留白的异形图标）
+    static func fullBleed(_ img: NSImage) -> Bool {
+        guard let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return false }
+        let n = 16
+        var px = [UInt8](repeating: 0, count: n * n * 4)
+        guard let ctx = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: n, height: n))
+        return [0, n - 1, n * (n - 1), n * n - 1].allSatisfy { px[$0 * 4 + 3] > 200 }
+    }
     static func trim(_ img: NSImage) -> NSImage {
         guard let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return img }
         let w = cg.width, h = cg.height

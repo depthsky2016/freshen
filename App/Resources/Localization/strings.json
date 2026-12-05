@@ -1,0 +1,3017 @@
+[
+ {
+  "zh": "App Store 的更新",
+  "en": "App Store Updates",
+  "file": "AppStoreBlock.swift"
+ },
+ {
+  "zh": "这些是从 App Store 装的，由 App Store 来装新版；装好回到常新，这里会自己消失",
+  "en": "These came from the App Store, which installs their updates. Come back when done and they'll clear here",
+  "file": "AppStoreBlock.swift"
+ },
+ {
+  "zh": "在 App Store 全部更新",
+  "en": "Update All in App Store",
+  "file": "AppStoreBlock.swift"
+ },
+ {
+  "zh": "在 App Store 更新",
+  "en": "Update in App Store",
+  "file": "AppStoreBlock.swift"
+ },
+ {
+  "zh": "在 App Store 里打开 %@",
+  "en": "Open %@ in the App Store",
+  "file": "AppStoreBlock.swift"
+ },
+ {
+  "zh": "打开",
+  "en": "Open",
+  "file": "AppStoreBlock.swift"
+ },
+ {
+  "zh": "更多",
+  "en": "More",
+  "file": "AppStoreBlock.swift"
+ },
+ {
+  "zh": "Claude Code（在终端里直接处理）",
+  "en": "Claude Code (fixes it in Terminal)",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "Claude 网页版",
+  "en": "Claude on the web",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "ChatGPT 网页版",
+  "en": "ChatGPT on the web",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "Apple 芯片",
+  "en": "Apple silicon",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "位置：%@",
+  "en": "Location: %@",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "本机版本：%@（build %@）",
+  "en": "Installed: %@ (build %@)",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "新版本：%@，来源 %@",
+  "en": "Available: %@, from %@",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "下载地址：%@",
+  "en": "Download: %@",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "开发者页面：%@",
+  "en": "Developer page: %@",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "常新报的错：%@",
+  "en": "Freshen’s error: %@",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "我在用 Mac 上的常新（Freshen）更新 App，下面这个没更新成功，请帮我解决。",
+  "en": "I use Freshen to update apps on my Mac. This one failed to update; please help me fix it.",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "我在用 Mac 上的常新（Freshen）管理 App 更新，下面这个常新查不到更新，请帮我弄清楚它现在该怎么更新、最新版是多少。",
+  "en": "I use Freshen to keep apps updated on my Mac. Freshen can’t find updates for this one; please find out how it updates now and what the latest version is.",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "请先找出原因，再告诉我怎么做。删除文件、替换 App 或要输入管理员密码之前先问我；不要动我的文稿和 App 的数据。如果最后只能手动装，告诉我去哪里下载官方安装包、怎么装。",
+  "en": "Find the cause first, then tell me what to do. Ask me before deleting files, replacing the app or entering an admin password; don’t touch my documents or the app’s data. If it can only be installed by hand, tell me where to get the official installer and how.",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "已在终端里交给 Claude Code，它要动文件时会先问你。",
+  "en": "Handed to Claude Code in Terminal; it asks before changing files.",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "说明已拷贝，在 %@ 里按 ⌘V 粘贴发送。",
+  "en": "Copied. Paste it into %@ with ⌘V.",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "已在浏览器打开，说明也拷贝好了，没带进去就按 ⌘V。",
+  "en": "Opened in your browser; the text is also on the clipboard.",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "没能打开终端，说明已拷贝，可以贴给任何 AI。",
+  "en": "Couldn’t open Terminal; the text is copied for any AI.",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "交给 AI",
+  "en": "Ask AI",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "把这个 App 的情况和报错交给 %@",
+  "en": "Send this app’s details and error to %@",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "（默认）",
+  "en": " (default)",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "只拷贝说明",
+  "en": "Copy Description Only",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "说明已拷贝，可以贴给任何 AI。",
+  "en": "Copied; paste it into any AI.",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "换一个 AI，或只拷贝说明",
+  "en": "Pick another AI, or just copy the text",
+  "file": "AskAI.swift"
+ },
+ {
+  "zh": "按分类看",
+  "en": "Browse by Category",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "%@ 款",
+  "en": "%@ apps",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "严选",
+  "en": "Picks",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "回到严选（⌘[）",
+  "en": "Back to Picks (⌘[)",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "全部",
+  "en": "All",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "免费",
+  "en": "Free",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "开源",
+  "en": "Open Source",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "严选 %@ 款，软件库 %@ 款",
+  "en": "%@ in Picks, %@ in the Library",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "这一类里还没有核实过开源的 App。",
+  "en": "No verified open-source apps in this category yet.",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "这一类里没有免费的 App。",
+  "en": "No free apps in this category.",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "我们挑过、核对过开发者的。",
+  "en": "Chosen by us, with the developer verified.",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "软件库",
+  "en": "Library",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "Homebrew 上装得多的，按安装量排。没有逐个核对：装之前确认有开发者签名、通过苹果公证、文件和 Homebrew 记录的校验值一致，有一项不对就不装。",
+  "en": "Popular on Homebrew, ordered by installs. Not reviewed one by one: before installing, Freshen checks for a developer signature, Apple notarization and a checksum matching Homebrew's record, and stops if any fails.",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "软件库的清单、安装量和英文说明整理自 Homebrew 公开目录（BSD 2-Clause，© Homebrew contributors）；开源标记逐个核对过 GitHub 上的许可证。",
+  "en": "The Library list, install counts and English descriptions are compiled from Homebrew's public catalog (BSD 2-Clause, © Homebrew contributors). Open-source marks are checked against each project's license on GitHub.",
+  "file": "CategoryPage.swift"
+ },
+ {
+  "zh": "M 月 d 日 HH:mm",
+  "en": "MMM d, HH:mm",
+  "file": "Components.swift"
+ },
+ {
+  "zh": "M 月 d 日",
+  "en": "MMM d",
+  "file": "Components.swift"
+ },
+ {
+  "zh": "下载中",
+  "en": "Downloading",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "核对中",
+  "en": "Checking",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "安装中",
+  "en": "Installing",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "等退出",
+  "en": "Waiting",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "今天发布",
+  "en": "released today",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "%@ 天前发布",
+  "en": "released %@d ago",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "%@ 发布",
+  "en": "released %@",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "退出并更新 %@ 个",
+  "en": "Quit & Update %@",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "好",
+  "en": "OK",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "已更新 %@ 个 App",
+  "en": "Updated %@ apps",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "%@ 个等你退出后更新",
+  "en": "%@ waiting for you to quit",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "这次没有装上新版本",
+  "en": "Nothing was installed",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "旧版本都留着，3 天内在下面「最近 3 天」里可以还原。",
+  "en": "Old versions are kept; restore from History within 3 days.",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "%@ 个正在运行，退出后自动换上。",
+  "en": "%@ are running and update when you quit them.",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "%@ 个没装上，原因和办法在下方。",
+  "en": "%@ not installed; see below.",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "%@ 个其实已是最新，之后不再列出。",
+  "en": "%@ were already current.",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "跳过 %@，等下一版",
+  "en": "Skip %@",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "停在 %@.x，只装 %@.x 的更新",
+  "en": "Stay on %@.x",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "不再更新 %@",
+  "en": "Never Update %@",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "更新说明",
+  "en": "Release Notes",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "在访达中显示",
+  "en": "Show in Finder",
+  "file": "ContentView.swift"
+ },
+ {
+  "zh": "可以用来",
+  "en": "What it's for",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "装之前知道",
+  "en": "Good to know",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "常新怎么装",
+  "en": "How Freshen installs it",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "返回 %@",
+  "en": "Back to %@",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "打开官网",
+  "en": "Open Website",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "完成",
+  "en": "Done",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "源代码在 GitHub",
+  "en": "Source code on GitHub",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "%@ 许可，源代码在 GitHub",
+  "en": "%@ license, source code on GitHub",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "同类 App",
+  "en": "Similar Apps",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "开发者",
+  "en": "Developer",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "装时读签名",
+  "en": "Read at install",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "价格",
+  "en": "Price",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "分类",
+  "en": "Category",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "最新版本",
+  "en": "Latest version",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "下载自",
+  "en": "Downloads from",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "这台 Mac",
+  "en": "This Mac",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "没装",
+  "en": "Not installed",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "已装 %@",
+  "en": "Installed %@",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "已装",
+  "en": "Installed",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "在 Mac App Store 里获取和更新，常新只负责带你过去。",
+  "en": "Get and update it in the Mac App Store; Freshen just takes you there.",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "开发者官网",
+  "en": "the developer's site",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "这款在软件库里，收录自 Homebrew 上装得多的 App，没有经过我们逐个核对。",
+  "en": "This app is in the Library, which lists popular apps from Homebrew. We have not reviewed it one by one.",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "只从开发者自己的地址下载（%@），常新不存安装包。",
+  "en": "Downloaded only from the developer (%@); Freshen keeps no copies.",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "装之前核对三样：有开发者签名、通过苹果公证、下载的文件和 Homebrew 公开记录的校验值一致。有一样不对就不装。",
+  "en": "Before installing, three checks: a developer signature, Apple notarization, and a file checksum that matches Homebrew's public record. If any fails, nothing is installed.",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "这台 Mac 上已经有 %@ 时不会覆盖，你现有的版本原样不动。",
+  "en": "If %@ is already on this Mac, nothing is replaced.",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "装好后和别的 App 一样，常新替你检查更新。",
+  "en": "After that, Freshen keeps it up to date like any other app.",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "装之前核对开发者签名和苹果公证，签名必须是 %@（%@）。",
+  "en": "Before installing, the signature and Apple notarization are checked; it must be signed by %@ (%@).",
+  "file": "Detail.swift"
+ },
+ {
+  "zh": "付费",
+  "en": "Paid",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "下载",
+  "en": "Downloading",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "核对签名",
+  "en": "Verifying",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "安装",
+  "en": "Installing",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "装好这 %@ 个 App？",
+  "en": "Install these %@ apps?",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "全部获取",
+  "en": "Get All",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "取消",
+  "en": "Cancel",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "、",
+  "en": ", ",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "一个接一个装，都只从开发者那里下载，装前核对签名；这台 Mac 上已经有的不会覆盖。",
+  "en": "One at a time, each from its developer and verified before install. Nothing already on this Mac is replaced.",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "最近加入",
+  "en": "Recently Added",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "%@ 个核对过的 App",
+  "en": "%@ checked apps",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "%@ 个核对过的 App · %@更新",
+  "en": "%@ checked apps · Updated %@",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "获取",
+  "en": "Get",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "没装上：%@",
+  "en": "Not installed: %@",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "已核对开发者。安装器已经打开，在里面点继续装完。",
+  "en": "Developer checked. Finish in the Installer.",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "上一个",
+  "en": "Previous",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "下一个",
+  "en": "Next",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "没装上，点开看原因",
+  "en": "Not installed; open for details",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "查看介绍",
+  "en": "View Details",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "看这一类的全部",
+  "en": "See everything in this category",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "全部 %@ 款",
+  "en": "See All %@",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "全部获取（%@）",
+  "en": "Get All (%@)",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "在安装器里装完",
+  "en": "Finish in Installer",
+  "file": "Discover.swift"
+ },
+ {
+  "zh": "可还原",
+  "en": "Restorable",
+  "file": "History.swift"
+ },
+ {
+  "zh": "没装上",
+  "en": "Not Installed",
+  "file": "History.swift"
+ },
+ {
+  "zh": "AI 做的",
+  "en": "By AI",
+  "file": "History.swift"
+ },
+ {
+  "zh": "还没有记录。之后每次更新和还原都记在这里：谁做的、从哪下载、核对结果；更新后 3 天内可以还原。",
+  "en": "Nothing yet. Every update and rollback is recorded here: who did it, where it came from, what was checked. Updates can be restored for 3 days.",
+  "file": "History.swift"
+ },
+ {
+  "zh": "没有符合的记录。",
+  "en": "No matching records.",
+  "file": "History.swift"
+ },
+ {
+  "zh": "记录",
+  "en": "History",
+  "file": "History.swift"
+ },
+ {
+  "zh": "搜 App 名称或版本",
+  "en": "Search app or version",
+  "file": "History.swift"
+ },
+ {
+  "zh": "更新和还原都会记在这里。",
+  "en": "Updates and rollbacks appear here.",
+  "file": "History.swift"
+ },
+ {
+  "zh": "最近 3 天没有可还原的更新或卸载。",
+  "en": "Nothing to restore from the last 3 days.",
+  "file": "History.swift"
+ },
+ {
+  "zh": "最近 3 天的 %@ 次更新或卸载可以撤回。哪个不对劲，点开它看来历，或直接还原。",
+  "en": "%@ updates or uninstalls from the last 3 days can be undone.",
+  "file": "History.swift"
+ },
+ {
+  "zh": "今天",
+  "en": "Today",
+  "file": "History.swift"
+ },
+ {
+  "zh": "昨天",
+  "en": "Yesterday",
+  "file": "History.swift"
+ },
+ {
+  "zh": "M 月 d 日 EEEE",
+  "en": "EEEE, MMM d",
+  "file": "History.swift"
+ },
+ {
+  "zh": "撤销",
+  "en": "Undo",
+  "file": "History.swift"
+ },
+ {
+  "zh": "还原",
+  "en": "Restore",
+  "file": "History.swift"
+ },
+ {
+  "zh": "已还原",
+  "en": "Restored",
+  "file": "History.swift"
+ },
+ {
+  "zh": "撤销卸载 %@？",
+  "en": "Undo uninstalling %@?",
+  "file": "History.swift"
+ },
+ {
+  "zh": "App 和它的设置、缓存放回原处，和卸载前一样。",
+  "en": "The app and its settings go back where they were.",
+  "file": "History.swift"
+ },
+ {
+  "zh": "撤销卸载",
+  "en": "Undo Uninstall",
+  "file": "History.swift"
+ },
+ {
+  "zh": "把 %@ 还原到 %@？",
+  "en": "Restore %@ to %@?",
+  "file": "History.swift"
+ },
+ {
+  "zh": "还原到 %@",
+  "en": "Restore %@",
+  "file": "History.swift"
+ },
+ {
+  "zh": "%@ 会先退出。",
+  "en": "%@ will quit first.",
+  "file": "History.swift"
+ },
+ {
+  "zh": "换回 %@，",
+  "en": "Version %@ comes back, ",
+  "file": "History.swift"
+ },
+ {
+  "zh": "设置和数据回到 %@ 更新前的样子；之后的改动会丢失。",
+  "en": "with settings and data as they were before the update on %@. Later changes are lost.",
+  "file": "History.swift"
+ },
+ {
+  "zh": "设置和数据不动。",
+  "en": "settings and data are left as they are.",
+  "file": "History.swift"
+ },
+ {
+  "zh": "%@ 记为跳过，不再列出；出了更新的版本会照常提醒。",
+  "en": "%@ is skipped; newer versions will still show.",
+  "file": "History.swift"
+ },
+ {
+  "zh": "撤销卸载",
+  "en": "Uninstall undone",
+  "file": "History.swift"
+ },
+ {
+  "zh": "还原 %@ → %@",
+  "en": "Restored %@ → %@",
+  "file": "History.swift"
+ },
+ {
+  "zh": "新装 %@",
+  "en": "Installed %@",
+  "file": "History.swift"
+ },
+ {
+  "zh": "卸载 %@",
+  "en": "Uninstalled %@",
+  "file": "History.swift"
+ },
+ {
+  "zh": "已移进备份",
+  "en": "Moved to backup",
+  "file": "History.swift"
+ },
+ {
+  "zh": "已撤销",
+  "en": "Undone",
+  "file": "History.swift"
+ },
+ {
+  "zh": "已核对并安装",
+  "en": "Checked and installed",
+  "file": "History.swift"
+ },
+ {
+  "zh": "已核对，等你退出后换上",
+  "en": "Checked; replaced when you quit",
+  "file": "History.swift"
+ },
+ {
+  "zh": "没装上：",
+  "en": "Not installed: ",
+  "file": "History.swift"
+ },
+ {
+  "zh": "交给 App Store",
+  "en": "Handed to App Store",
+  "file": "History.swift"
+ },
+ {
+  "zh": "交给系统安装器",
+  "en": "Handed to Installer",
+  "file": "History.swift"
+ },
+ {
+  "zh": "撤销卸载…",
+  "en": "Undo Uninstall…",
+  "file": "History.swift"
+ },
+ {
+  "zh": "还原到 %@…",
+  "en": "Restore %@…",
+  "file": "History.swift"
+ },
+ {
+  "zh": "命令行",
+  "en": "Command line",
+  "file": "History.swift"
+ },
+ {
+  "zh": "自动",
+  "en": "Automatic",
+  "file": "History.swift"
+ },
+ {
+  "zh": "你",
+  "en": "You",
+  "file": "History.swift"
+ },
+ {
+  "zh": "谁做的",
+  "en": "By",
+  "file": "History.swift"
+ },
+ {
+  "zh": "（通过 %@）",
+  "en": " (via %@)",
+  "file": "History.swift"
+ },
+ {
+  "zh": "依据",
+  "en": "Rule",
+  "file": "History.swift"
+ },
+ {
+  "zh": "时间",
+  "en": "Time",
+  "file": "History.swift"
+ },
+ {
+  "zh": "下载自",
+  "en": "From",
+  "file": "History.swift"
+ },
+ {
+  "zh": "和旧版同一开发者",
+  "en": "Same developer",
+  "file": "History.swift"
+ },
+ {
+  "zh": "是",
+  "en": "Yes",
+  "file": "History.swift"
+ },
+ {
+  "zh": "否",
+  "en": "No",
+  "file": "History.swift"
+ },
+ {
+  "zh": "Apple 公证",
+  "en": "Notarized",
+  "file": "History.swift"
+ },
+ {
+  "zh": "通过",
+  "en": "Passed",
+  "file": "History.swift"
+ },
+ {
+  "zh": "未通过",
+  "en": "Failed",
+  "file": "History.swift"
+ },
+ {
+  "zh": "更新包签名",
+  "en": "Package",
+  "file": "History.swift"
+ },
+ {
+  "zh": "备份",
+  "en": "Backup",
+  "file": "History.swift"
+ },
+ {
+  "zh": "旧版本",
+  "en": "Old version",
+  "file": "History.swift"
+ },
+ {
+  "zh": "数据备份",
+  "en": "Data backup",
+  "file": "History.swift"
+ },
+ {
+  "zh": "没有可备份的数据",
+  "en": "No data to back up",
+  "file": "History.swift"
+ },
+ {
+  "zh": "已撤销，放回原处",
+  "en": "Undone",
+  "file": "History.swift"
+ },
+ {
+  "zh": "App 和设置都在备份里，留到 %@",
+  "en": "App and settings kept until %@",
+  "file": "History.swift"
+ },
+ {
+  "zh": "已过 3 天，已删除",
+  "en": "Removed after 3 days",
+  "file": "History.swift"
+ },
+ {
+  "zh": "%@，留到 %@",
+  "en": "%@, kept until %@",
+  "file": "History.swift"
+ },
+ {
+  "zh": "搜索 App",
+  "en": "Search Apps",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "记录（⌘Y）",
+  "en": "History (⌘Y)",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "重新检查（⌘R）",
+  "en": "Check Again (⌘R)",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "设置（⌘,）",
+  "en": "Settings (⌘,)",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "去看看",
+  "en": "Show",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "更新 %@ 到 %@？",
+  "en": "Update %@ to %@?",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "\n旧版本和数据保留 3 天，可以还原。",
+  "en": "\nThe old version and data are kept for 3 days.",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "更新",
+  "en": "Update",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "仍然更新 %@？",
+  "en": "Update %@ anyway?",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "\n开发者换了签名账号时会这样，安装包被人替换时也会这样。新版本仍要通过 Apple 公证才会安装；旧版本保留 3 天，可以还原。",
+  "en": "\nThis happens when a developer changes accounts, or when a package was replaced. The new version must still pass Apple notarization; the old one is kept 3 days.",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "仍然更新",
+  "en": "Update Anyway",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "我的 App",
+  "en": "My Apps",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "更新",
+  "en": "Updates",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "去更新",
+  "en": "See Updates",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "去严选看看",
+  "en": "Browse Picks",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "先逛逛严选",
+  "en": "Browse Picks First",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "看看这台 Mac 上都装了什么",
+  "en": "Looking at what's on this Mac",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "正在查新版本",
+  "en": "Checking for new versions",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "找到 %@ 个 App",
+  "en": "Found %@ apps",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "%@ 个 App 有新版本",
+  "en": "%@ apps have updates",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "%@ 个 App 都是最新的",
+  "en": "All %@ apps are up to date",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "点一下就装好；装出问题，3 天内能退回旧版。",
+  "en": "One click to install. If something breaks, roll back within 3 days.",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "常新会接着照看，有新版本再告诉你。",
+  "en": "Freshen keeps watch and tells you when something new arrives.",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "跳过",
+  "en": "Skip",
+  "file": "Intro.swift"
+ },
+ {
+  "zh": "收起",
+  "en": "Hide",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "显示",
+  "en": "Show",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "正在卸载 %@ / %@",
+  "en": "Uninstalling %@ / %@",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "点图标选择要卸载的 App",
+  "en": "Click apps to select them",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "已选 %@ 个",
+  "en": "%@ selected",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "全选",
+  "en": "Select All",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "全不选",
+  "en": "Deselect All",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "卸载 %@ 个…",
+  "en": "Uninstall %@…",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "有新版本",
+  "en": "Updates",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "需要确认",
+  "en": "Needs Review",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "上次检查 %@",
+  "en": "Checked %@",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "%@ 个 App",
+  "en": "%@ apps",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "%@ 个有新版本",
+  "en": "%@ with updates",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "修复版和小版本，旧版本留 3 天可还原",
+  "en": "Minor and patch releases; old versions kept 3 days",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "大版本和刚发布的版本，不自动安装",
+  "en": "Major versions and fresh releases are not installed automatically",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "选择",
+  "en": "Select",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "选几个 App 一起卸载；也可以按住 ⌘ 点图标",
+  "en": "Select apps to uninstall together; or ⌘-click icons",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "在 App Store 更新",
+  "en": "Update in the App Store",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "已是最新",
+  "en": "Up to Date",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "常新管不到的",
+  "en": "Not Covered",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "没找到更新来源，或由 Setapp 更新，或你设置了不更新。",
+  "en": "No update source found, managed by Setapp, or ignored by you.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "可以更新",
+  "en": "Ready",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "等你决定",
+  "en": "Your Call",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "正在检查这台 Mac 上的 App…",
+  "en": "Checking the apps on this Mac…",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "这里没有 App",
+  "en": "Nothing here",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "没有找到「%@」",
+  "en": "No match for “%@”",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "正在停止",
+  "en": "Stopping",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "停止",
+  "en": "Stop",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "全部更新",
+  "en": "Update All",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "简介",
+  "en": "Get Info",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "不再更新这个 App",
+  "en": "Never Update This App",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "卸载所选的 %@ 个…",
+  "en": "Uninstall %@ Selected…",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "卸载…",
+  "en": "Uninstall…",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "点一下更新到 %@",
+  "en": "Click to update to %@",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "点一下更新到 %@（会先问你一句）",
+  "en": "Click to update to %@",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "点一下再试一次",
+  "en": "Click to try again",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "点一下打开 App Store 更新",
+  "en": "Click to update in the App Store",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "大版本 ",
+  "en": "Major ",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "新发布 ",
+  "en": "New ",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "已换上新版",
+  "en": "Updated",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "没装上",
+  "en": "Not installed",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "退出后换上",
+  "en": "After quit",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "暂不更新",
+  "en": "Not Now",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "本机版本",
+  "en": "Installed",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "新版本",
+  "en": "Available",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "发布",
+  "en": "Released",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "类型",
+  "en": "Kind",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "上次更新",
+  "en": "Last update",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "大版本",
+  "en": "Major",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "刚发布",
+  "en": "Fresh release",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "修复版",
+  "en": "Patch",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "小版本",
+  "en": "Minor",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "大版本可能要新的许可证，用法也可能有变化，所以等你点头再装。",
+  "en": "A major version may need a new license, so it waits for you.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "刚发布几天，发布满 3 天后会列入「有新版本」。",
+  "en": "Released recently; listed with updates after 3 days.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "装好后常新会自己重新打开。",
+  "en": "Freshen reopens after updating.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "正在运行，下载好后等你退出再换上。",
+  "en": "Running; replaced after you quit.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "新版本已下载并核对，App 退出后换上。",
+  "en": "Downloaded and checked; replaced when the app quits.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "这个 App 由 App Store 更新。",
+  "en": "This app updates through the App Store.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "这个 App 由 Setapp 更新。",
+  "en": "This app updates through Setapp.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "你设置了不更新它，可以在设置的「更新规则」里改回来。",
+  "en": "You chose not to update it; change this in Settings › Rules.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "这次没查到新版本：%@",
+  "en": "Couldn’t check this time: %@",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "没找到它的更新来源，常新暂时管不到它。",
+  "en": "No update source found for this app.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "更新到 %@",
+  "en": "Update to %@",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "更新到 %@…",
+  "en": "Update to %@…",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "已换上新版本",
+  "en": "Updated",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "仍然更新…",
+  "en": "Update Anyway…",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "再试一次",
+  "en": "Try Again",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "退出并更新",
+  "en": "Quit & Update",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "打开 App Store",
+  "en": "Open App Store",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "已是最新版本",
+  "en": "Up to date",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "问 AI 怎么更新",
+  "en": "Ask AI How to Update",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "效率",
+  "en": "Productivity",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "开发工具",
+  "en": "Developer Tools",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "工具",
+  "en": "Utilities",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "社交",
+  "en": "Social",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "图形与设计",
+  "en": "Graphics & Design",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "摄影",
+  "en": "Photography",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "视频",
+  "en": "Video",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "音乐",
+  "en": "Music",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "娱乐",
+  "en": "Entertainment",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "商务",
+  "en": "Business",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "教育",
+  "en": "Education",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "财务",
+  "en": "Finance",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "生活",
+  "en": "Lifestyle",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "新闻",
+  "en": "News",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "参考",
+  "en": "Reference",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "医疗",
+  "en": "Medical",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "健康健美",
+  "en": "Health & Fitness",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "旅行",
+  "en": "Travel",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "天气",
+  "en": "Weather",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "体育",
+  "en": "Sports",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "图书",
+  "en": "Books",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "游戏",
+  "en": "Games",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "已更新到 %@",
+  "en": "Updated to %@",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "在打开的系统设置里，把「常新」的开关打开，这次更新会接着装。",
+  "en": "In System Settings, switch on Freshen. This update continues right after.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "App Store 刚更新好 %@ 个 App。",
+  "en": "The App Store just updated %@ apps.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "本机已是这一版",
+  "en": "Already this version",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "常新已更新，正在重新打开。",
+  "en": "Freshen was updated and is reopening.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "开发者签名变了",
+  "en": "Developer signature changed",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "%@ 没有退出，可能有没保存的内容。在它里面退出后，会自动换上新版。",
+  "en": "%@ didn’t quit, maybe because of unsaved work. Quit it yourself and the update finishes.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "%@ 没有退出，没有还原。",
+  "en": "%@ did not quit; not rolled back.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "%@ 已还原到 %@，%@ 记为跳过。",
+  "en": "%@ rolled back to %@.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "%@ 没有退出，可能有没保存的内容。",
+  "en": "%@ did not quit, maybe because of unsaved work.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "已卸载 %@。3 天内可以在「更新」页底部撤销。",
+  "en": "%@ was uninstalled. You can undo it in Updates for 3 days.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "没卸载：%@",
+  "en": "Not uninstalled: %@",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "已卸载 %@ 个 App，3 天内可以在「更新」页底部逐个撤销。",
+  "en": "Uninstalled %@ apps. Undo any of them in Updates for 3 days.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "%@ 没有退出，没卸载。",
+  "en": "%@ did not quit.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "%@ 没卸载成。",
+  "en": "%@ could not be uninstalled.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "%@ 已放回原处，设置也一起放回了。",
+  "en": "%@ is back, with its settings.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "这个 App 要管理员密码才能换",
+  "en": "This app needs your admin password to replace",
+  "file": "PasswordFree.swift"
+ },
+ {
+  "zh": "它是用管理员身份装的。可以打开「免密更新」：在系统设置里允许一次，以后更新、还原、卸载这类 App 都不用再输密码。设置里随时能关。",
+  "en": "It was installed by an administrator. Turn on Password-Free Updates: allow it once in System Settings, and Freshen won't ask for your password again when it updates, restores or uninstalls apps like this. You can turn it off in Settings.",
+  "file": "PasswordFree.swift"
+ },
+ {
+  "zh": "打开免密更新",
+  "en": "Turn On",
+  "file": "PasswordFree.swift"
+ },
+ {
+  "zh": "这次输入密码",
+  "en": "Enter Password This Time",
+  "file": "PasswordFree.swift"
+ },
+ {
+  "zh": "通用",
+  "en": "General",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "更新规则",
+  "en": "Rules",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "AI 访问",
+  "en": "AI Access",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "隐私",
+  "en": "Privacy",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "重新打开常新后生效。",
+  "en": "Takes effect after Freshen restarts.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "界面语言",
+  "en": "Language",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "自动更新只在常新开着时进行；登录时打开，它会在后台照看，不弹窗口。",
+  "en": "Automatic updates only run while Freshen is open.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "登录时打开常新",
+  "en": "Open Freshen at login",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "关于与反馈",
+  "en": "About & Feedback",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "反馈问题",
+  "en": "Report a problem",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "邮件会带上版本号和诊断 ID",
+  "en": "The email includes the version and diagnostic ID",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "发邮件给我们…",
+  "en": "Email Us…",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "诊断 ID",
+  "en": "Diagnostic ID",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "已拷贝",
+  "en": "Copied",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "拷贝",
+  "en": "Copy",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "版本",
+  "en": "Version",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "关于常新",
+  "en": "About Freshen",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "在这台 Mac 上",
+  "en": "On this Mac",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "常新读取应用程序文件夹里每个 App 的名称、版本和开发者签名，在本机比较新旧。检查更新时，它直接向各 App 自己的更新地址、Homebrew 公开目录、GitHub 和 App Store 查询，每次请求只带要查的那个 App 的标识，不带你的 App 列表。打开「严选」时，每天最多一次从常新官网取一份推荐目录，请求里不带本机信息。安装记录、旧版本和数据备份只存在这台 Mac 上。",
+  "en": "Freshen reads each app's name, version and developer signature and compares them on this Mac. To check for updates it asks each app's own update address, the public Homebrew catalog, GitHub and the App Store directly; each request carries only the identifier of the app being checked, never your list of apps. Opening Picks fetches the catalog from Freshen’s website at most once a day, without any information about your Mac. History, old versions and data backups stay on this Mac.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "匿名使用统计（PostHog）：上报一个随机安装标识符和功能使用事件，例如检查、安装、还原的结果和大致耗时；不含你的名字、文件路径和 App 列表。安装和还原时会带上那个 App 的 Bundle ID 和版本号（例如 com.google.Chrome 131.0），用来算每一版的失败率和还原率。可随时关闭。",
+  "en": "Anonymous usage statistics (PostHog): a random install identifier and feature events such as the result and rough duration of checks, installs and rollbacks. No name, file paths or app list. Installs and rollbacks include that app's bundle ID and version (e.g. com.google.Chrome 131.0) to measure failure and rollback rates per version. You can turn this off at any time.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "匿名使用统计",
+  "en": "Anonymous usage statistics",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "隐私政策",
+  "en": "Privacy policy",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "在浏览器中打开",
+  "en": "Open in Browser",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "跟随系统",
+  "en": "System",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "重新打开常新后换成新的界面语言",
+  "en": "Restart Freshen to change the language",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "现在重新打开",
+  "en": "Restart Now",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "稍后",
+  "en": "Later",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "还需要在「系统设置 → 通用 → 登录项」里允许常新。",
+  "en": "Allow Freshen in System Settings → General → Login Items.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "没设成：%@",
+  "en": "Could not change: %@",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "我们做的 iPhone App",
+  "en": "Our iPhone apps",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "收起",
+  "en": "Show Less",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "全部 %@ 个",
+  "en": "All %@",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "常新 Freshen",
+  "en": "Freshen",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "版本 %@（%@）",
+  "en": "Version %@ (%@)",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "免费，开源（MIT）。更新信息来自各 App 公开的更新地址、Homebrew 公开目录（BSD 2-Clause）和 GitHub。",
+  "en": "Free and open source (MIT). Update information comes from each app's public update address, the Homebrew catalog (BSD 2-Clause) and GitHub.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "官网",
+  "en": "Website",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "隐私政策",
+  "en": "Privacy",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "联系我们",
+  "en": "Contact",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "还差一步：在系统设置「登录项与扩展」里，把「常新」的开关打开。",
+  "en": "One more step: in System Settings › Login Items & Extensions, switch on Freshen.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "有些 App 是用管理员身份装的，换新版、还原、卸载都要密码。打开后在系统设置里允许一次，以后不再问。常新会用一个只负责挪动「应用程序」里 App 的小助手。",
+  "en": "Some apps were installed by an administrator, so updating, restoring or uninstalling them needs a password. Allow once in System Settings and Freshen won't ask again. It uses a small helper that only moves apps in Applications.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "免密更新",
+  "en": "Password-free updates",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "打开系统设置",
+  "en": "Open System Settings",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "关掉后，所有更新都等你点安装。",
+  "en": "When off, every update waits for you.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "自动安装修复版和小版本",
+  "en": "Install minor and patch updates automatically",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "版本号第一位不变的更新。常新开着时每 6 小时检查一次。",
+  "en": "Updates where the first version number stays the same. Checks every 6 hours while open.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "需要你确认的",
+  "en": "Always asks you",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "大版本",
+  "en": "Major versions",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "版本号第一位变了，可能要新的许可证",
+  "en": "First number changes; may need a new license",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "新发布",
+  "en": "New releases",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "发布不满 3 天的先不装，满 3 天按上面的规则",
+  "en": "Held until 3 days after release",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "正在运行的 App",
+  "en": "Running apps",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "备好新版本，你退出它之后再换",
+  "en": "Staged; replaced after you quit it",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "每次安装前核对",
+  "en": "Checked before every install",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "任何一项不通过就不安装，记录里写明原因。",
+  "en": "If any check fails, nothing is installed and the reason is recorded.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "开发者签名",
+  "en": "Developer signature",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "和旧版本是同一个开发者",
+  "en": "Same developer as the old version",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "Apple 公证",
+  "en": "Apple notarization",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "更新包签名",
+  "en": "Package signature",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "来源提供时核对 EdDSA 或 SHA-512",
+  "en": "EdDSA or SHA-512 when the source provides one",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "比本机的新",
+  "en": "Newer than installed",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "应用数据备份包括偏好设置和 Application Support 里的文件夹；超过 2 GB 的文件夹和沙盒容器不备份。",
+  "en": "Data backup covers preferences and Application Support folders; folders over 2 GB and sandbox containers are skipped.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "旧版本和应用数据",
+  "en": "Old version and data",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "保留 3 天",
+  "en": "Kept 3 days",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "总量上限",
+  "en": "Limit",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "5 GB，超过时先删最旧的",
+  "en": "5 GB, oldest removed first",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "现在占用",
+  "en": "Used now",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "忽略",
+  "en": "Ignored",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "被忽略的更新不会列出，也不会被自动安装或被 AI 安装。",
+  "en": "Ignored updates are not listed, installed automatically, or installed by AI.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "没有忽略的 App",
+  "en": "Nothing ignored",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "忽略了 %@ 个",
+  "en": "%@ ignored",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "管理…",
+  "en": "Manage…",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "已忽略",
+  "en": "Ignored",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "没有忽略的更新。在更新上点「暂不更新」，可以跳过这个版本、停在当前大版本或不再更新这个 App。",
+  "en": "Nothing ignored. Use \"Not Now\" on an update to skip a version, stay on the current major version, or never update an app.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "跳过的版本",
+  "en": "Skipped versions",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "停在当前大版本",
+  "en": "Staying on a major version",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "不更新",
+  "en": "Never update",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "出了更新的版本会重新列出来。",
+  "en": "Newer versions will show again.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "大版本更新不再列出；同一大版本里的修复版照常列出（更新来源提供旧版本线时）。",
+  "en": "Major updates are hidden; fixes within the same major version still show when the source lists them.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "这些 App 的任何更新都不列出，也不会被自动安装或被 AI 安装。",
+  "en": "No updates are listed, installed automatically, or installed by AI.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "本机 %@",
+  "en": "Installed %@",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "最新 %@",
+  "en": "Latest %@",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "%@ · %@",
+  "en": "%@ · %@",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "恢复",
+  "en": "Restore",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "AI 通过 upk 命令或 MCP 读取更新、按下面的权限操作。每次操作都写进记录，标明是哪个 AI。",
+  "en": "AIs use the upk command or MCP. Every action is recorded with the AI's name.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "允许 AI 访问",
+  "en": "Allow AI access",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "关掉后 AI 只能查看，不能安装、还原或跳过。",
+  "en": "When off, AIs can only read.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "AI 可直接执行",
+  "en": "AI can do without asking",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "查看更新和记录",
+  "en": "Read updates and history",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "始终允许",
+  "en": "Always",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "安装修复版和小版本",
+  "en": "Install minor and patch updates",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "还原到上一版本",
+  "en": "Roll back to the previous version",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "跳过某个版本",
+  "en": "Skip a version",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "需要确认",
+  "en": "Needs confirmation",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "「每次询问」：AI 必须先问你，拿到你的同意后带上确认再装；记录里写「用户已确认」。",
+  "en": "\"Ask every time\": the AI must ask you first and pass your confirmation; the record says so.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "大版本、付费升级",
+  "en": "Major and paid upgrades",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "每次询问",
+  "en": "Ask every time",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "不允许",
+  "en": "Not allowed",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "开发者签名变更",
+  "en": "Developer signature changed",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "始终拒绝",
+  "en": "Always refused",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "接入",
+  "en": "Connect",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "说明是一段给 AI 读的文字：有哪些命令、上面的权限、出错时怎么办。",
+  "en": "The guide is text for your AI: commands, the permissions above, what to do on errors.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "给 AI 的说明",
+  "en": "Guide for your AI",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "贴进对话或项目说明里",
+  "en": "Paste into a chat or project instructions",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "拷贝说明",
+  "en": "Copy Guide",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "拷贝命令",
+  "en": "Copy Command",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "拷贝路径",
+  "en": "Copy Path",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "已连接",
+  "en": "Connected",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "还没有 AI 连过。接入方法在下面。",
+  "en": "No AI has connected yet. See below.",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "无",
+  "en": "None",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "最近 %@",
+  "en": "Last %@",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "已断开",
+  "en": "Disconnected",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "恢复",
+  "en": "Reconnect",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "断开",
+  "en": "Disconnect",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "有更新 %@",
+  "en": "Update %@",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "App Store 有更新 %@",
+  "en": "App Store update %@",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "检查失败：%@",
+  "en": "Check failed: %@",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "没有更新来源",
+  "en": "No update source",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "已是最新 · %@",
+  "en": "Up to date · %@",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "已是最新 · App Store",
+  "en": "Up to date · App Store",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "系统自带",
+  "en": "Built in",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "已忽略 · 最新 %@",
+  "en": "Ignored · latest %@",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "全部 App",
+  "en": "All Apps",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "搜索名称或 Bundle ID",
+  "en": "Search name or bundle ID",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "安装包解不开（dmg：image not recognized）",
+  "en": "Could not open the package",
+  "file": "Snapshot.swift"
+ },
+ {
+  "zh": "搜索严选和软件库",
+  "en": "Search Picks and Library",
+  "file": "SoftwareLibrary.swift"
+ },
+ {
+  "zh": "清除",
+  "en": "Clear",
+  "file": "SoftwareLibrary.swift"
+ },
+ {
+  "zh": "严选和软件库里都没有「%@」。",
+  "en": "Nothing in Picks or the Library matches “%@”.",
+  "file": "SoftwareLibrary.swift"
+ },
+ {
+  "zh": "只列出前 %@ 款，换个更具体的词能找得更准。",
+  "en": "Showing the first %@. Try a more specific word.",
+  "file": "SoftwareLibrary.swift"
+ },
+ {
+  "zh": "严选：开发者核对过",
+  "en": "Picks: developer verified",
+  "file": "SoftwareLibrary.swift"
+ },
+ {
+  "zh": "开源",
+  "en": "Open source",
+  "file": "SoftwareLibrary.swift"
+ },
+ {
+  "zh": "App 的名称和图标归各自开发者所有，常新只用它们指认是哪个 App。开发者希望撤下，请写信到 freshen@gatheon.com。",
+  "en": "App names and icons belong to their developers; Freshen shows them only to identify each app. Developers can ask for removal at freshen@gatheon.com.",
+  "file": "SoftwareLibrary.swift"
+ },
+ {
+  "zh": "刚更新了 %@ 个 App",
+  "en": "%@ apps just updated",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "在更新记录里看",
+  "en": "See Update History",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "App 都是最新版本",
+  "en": "All apps are up to date",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "最近 3 天",
+  "en": "Last 3 Days",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "装过、卸过的都在这里，3 天内可以还原",
+  "en": "Anything from the last 3 days can be restored",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "全部记录",
+  "en": "All History",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "点一下就装，旧版本留 3 天可还原；大版本先问你",
+  "en": "Click to update; old versions are kept 3 days. Major versions ask first",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "等你退出",
+  "en": "Waiting for You to Quit",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "新版本已下载并核对",
+  "en": "Downloaded and checked",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "全部退出并更新",
+  "en": "Quit All & Update",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "正在运行，退出后换上",
+  "en": "Running; replaced after you quit",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "这一周",
+  "en": "This Week",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "这个月",
+  "en": "This Month",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "更早",
+  "en": "Earlier",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "没写发布日期",
+  "en": "No Release Date",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "要你决定",
+  "en": "Your Call",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "大版本和刚发布的，不自动装",
+  "en": "Major versions and fresh releases aren’t installed automatically",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "看更新说明",
+  "en": "Release Notes",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "已更新",
+  "en": "Updated",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "更新…",
+  "en": "Update…",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "暂不",
+  "en": "Not Now",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "大版本，可能需要新的许可证，用法也可能有变化。",
+  "en": "Major version; may need a new license.",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "发布不到 3 天，想现在装就点更新。",
+  "en": "Released under 3 days ago; update now if you like.",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "卸载 %@？",
+  "en": "Uninstall %@?",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "空",
+  "en": "Empty",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "全部先移进常新的备份，3 天内在「更新」页底部点「撤销」，原样放回。",
+  "en": "Everything goes into Freshen’s backup first. Undo it at the bottom of Updates within 3 days.",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "这个 App 没有公开的残留清单，只找了以它标识命名的设置和缓存，可能还有别的残留。",
+  "en": "No public leftover list for this app; only settings and caches named after it were found.",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "文稿、桌面和你自己建的文件不动。",
+  "en": "Your documents and files are not touched.",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "%@ 正在运行，会先退出。",
+  "en": "%@ is running and will quit first.",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "退出并卸载",
+  "en": "Quit and Uninstall",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "卸载",
+  "en": "Uninstall",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "移走 App 本体，共 %@",
+  "en": "Moves the app, %@",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "移走 App 和 %@ 项设置、缓存，共 %@",
+  "en": "Moves the app and %@ leftovers, %@",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "卸载这 %@ 个 App？",
+  "en": "Uninstall these %@ apps?",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "和 %@ 项设置、缓存",
+  "en": "+ %@ leftovers",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "全部先移进常新的备份，3 天内在「更新」页底部逐个撤销，原样放回。",
+  "en": "Everything goes into Freshen’s backup first. Undo any of them at the bottom of Updates within 3 days.",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "其中 %@ 个没有公开的残留清单，只找了以它标识命名的设置和缓存。",
+  "en": "%@ of them have no public leftover list; only settings and caches named after them were found.",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "%@ 正在运行，会先退出；退不掉的跳过。",
+  "en": "%@ will quit first; any that won’t quit are skipped.",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "卸载 %@ 个",
+  "en": "Uninstall %@",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "移走 %@ 个 App，共 %@",
+  "en": "Moves %@ apps, %@",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "移走 %@ 个 App 和 %@ 项设置、缓存，共 %@",
+  "en": "Moves %@ apps and %@ leftovers, %@",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "常新",
+  "en": "Freshen",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "反馈问题…",
+  "en": "Send Feedback…",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "再看一遍开场",
+  "en": "Replay Intro",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "重新检查",
+  "en": "Check Again",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "还有 %@ 个 App 在等你退出后更新",
+  "en": "%@ apps are waiting to update when you quit them",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "现在退出常新，这些更新这次就不装了，下次检查会重新列出来。",
+  "en": "If you quit Freshen now, these updates won't be installed this time.",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "仍然退出",
+  "en": "Quit Anyway",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "https://freshen.gatheon.com/",
+  "en": "https://freshen.gatheon.com/en/",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "https://freshen.gatheon.com/privacy",
+  "en": "https://freshen.gatheon.com/en/privacy",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "反馈",
+  "en": "feedback",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "\n\n—\n诊断 ID：%@\nmacOS %@",
+  "en": "\n\n—\nDiagnostic ID: %@\nmacOS %@",
+  "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "跳过 %@，有更新的版本时再提示",
+  "en": "Skipping %@; newer versions will show",
+  "file": "Checker.swift"
+ },
+ {
+  "zh": "停在 %@.x，只装 %@.x 的更新",
+  "en": "Staying on %@.x",
+  "file": "Checker.swift"
+ },
+ {
+  "zh": "手动",
+  "en": "Manual",
+  "file": "Checker.swift"
+ },
+ {
+  "zh": "从「严选」安装",
+  "en": "Installed from Picks",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "本机已经装了 %@，不会覆盖",
+  "en": "%@ is already on this Mac",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "「应用程序」里已经有 %@，不会覆盖",
+  "en": "%@ is already in Applications",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "读不到更新源",
+  "en": "Could not read the update feed",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "来源未提供，只核对代码签名",
+  "en": "None provided; code signature checked",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "和 Homebrew 记录的 SHA-256 一致",
+  "en": "SHA-256 matches Homebrew",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "EdDSA 一致",
+  "en": "EdDSA matches",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "没有开发者签名",
+  "en": "unsigned",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "安装包没有开发者签名",
+  "en": "The installer package has no developer signature",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "没有开发者签名",
+  "en": "No developer signature",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "没有通过 Apple 公证检查",
+  "en": "Did not pass Apple notarization check",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "「应用程序」里已经有 %@",
+  "en": "%@ is already in Applications",
+  "file": "InstallNew.swift"
+ },
+ {
+  "zh": "已备好，退出后自动更新",
+  "en": "Ready, updates when you quit it",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "已在 App Store 打开",
+  "en": "Opened in App Store",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "已交给系统安装器",
+  "en": "Opened in Installer",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "已通过 Homebrew 更新到 %@",
+  "en": "Updated via Homebrew to %@",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "没有下载地址",
+  "en": "No download URL",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "不认识的安装包格式",
+  "en": "Unsupported package format",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "安装包里没找到这个 App",
+  "en": "App not found in package",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "安装包里是另一个 App（%@），没替换",
+  "en": "Package contains a different app (%@)",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "签名校验没过，没替换：%@",
+  "en": "Signature check failed: %@",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "开发者签名变了：旧版是 %@，新版是 %@",
+  "en": "Developer signature changed: %@ → %@",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "下载到的版本（%@）并不比本机新，没替换",
+  "en": "Downloaded version (%@) is not newer",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "下载的文件校验和不符",
+  "en": "Checksum mismatch",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "Sparkle 签名不符",
+  "en": "Sparkle signature mismatch",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "没有权限替换 %@",
+  "en": "No permission to replace %@",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "正在运行，退出后再装",
+  "en": "App is running; quit it first",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "安装包解不开（%@）",
+  "en": "Could not open the package (%@)",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "下载没成功：%@",
+  "en": "Download failed: %@",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "新版改名叫「%@」了，是另一个 App，没替换旧的。要用新版请到开发者网站下载",
+  "en": "The app was renamed to %@; not replaced. Get it from the developer’s site",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "这个 App 用系统安装器装",
+  "en": "Installs with the system Installer",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "已核对开发者，安装器已经打开，在里面点继续装完",
+  "en": "Developer checked; finish in the Installer",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "这个 App 要用系统安装器装，点「再试一次」会打开安装器",
+  "en": "Needs the system Installer; click Try Again to open it",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "SHA-512 一致",
+  "en": "SHA-512 matches",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "安装包签名：%@",
+  "en": "Installer signature: %@",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "Homebrew 校验",
+  "en": "Checked by Homebrew",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "dmg 拷贝",
+  "en": "dmg copy",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "旧版没有开发者签名，新版由 %@ 签名",
+  "en": "Old version was unsigned; new one is signed by %@",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "开发者签名变了：%@ → %@，用户已确认",
+  "en": "Developer changed: %@ → %@; user confirmed",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "Bundle ID 从 %@ 改为 %@，开发者签名相同",
+  "en": "Bundle ID changed from %@ to %@, same developer",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "找不到这条记录",
+  "en": "Record not found",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "旧版本已不在备份里，无法还原",
+  "en": "The old version is no longer in backups",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": " 还原前",
+  "en": " before rollback",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "免费，有付费版",
+  "en": "Free, with paid plan",
+  "file": "LibraryCatalog.swift"
+ },
+ {
+  "zh": "见官网",
+  "en": "See website",
+  "file": "LibraryCatalog.swift"
+ },
+ {
+  "zh": "从「软件库」安装，下载自开发者官方地址",
+  "en": "Installed from the Library, downloaded from the developer",
+  "file": "LibraryCatalog.swift"
+ },
+ {
+  "zh": "开放目录",
+  "en": "Open catalog",
+  "file": "Models.swift"
+ },
+ {
+  "zh": "从「严选」安装，下载自开发者官方地址",
+  "en": "Installed from Picks, downloaded from the developer",
+  "file": "Picks.swift"
+ },
+ {
+  "zh": "规则：自动安装修复版和小版本",
+  "en": "Rule: auto-install minor and patch updates",
+  "file": "Settings.swift"
+ },
+ {
+  "zh": "AI 访问：安装修复版和小版本",
+  "en": "AI access: install minor and patch updates",
+  "file": "Settings.swift"
+ },
+ {
+  "zh": "AI 访问：大版本每次询问，用户已确认",
+  "en": "AI access: major updates ask first, user confirmed",
+  "file": "Settings.swift"
+ },
+ {
+  "zh": "AI 访问：还原到上一版本",
+  "en": "AI access: roll back",
+  "file": "Settings.swift"
+ },
+ {
+  "zh": "卸载",
+  "en": "uninstalled",
+  "file": "Uninstall.swift"
+ },
+ {
+  "zh": "移走 App 和 %@ 项残留，共 %@",
+  "en": "Moved the app and %@ leftovers",
+  "file": "Uninstall.swift"
+ },
+ {
+  "zh": "移走 App 和 %@ 项残留，%@ 项没挪动（可能没有权限）",
+  "en": "Moved the app and %@ leftovers; %@ could not be moved",
+  "file": "Uninstall.swift"
+ },
+ {
+  "zh": "备份已经不在了，无法还原",
+  "en": "The backup is gone",
+  "file": "Uninstall.swift"
+ },
+ {
+  "zh": "备份清单读不到，无法还原",
+  "en": "Backup manifest is unreadable",
+  "file": "Uninstall.swift"
+ },
+ {
+  "zh": "「应用程序」里已经有 %@，先删掉它再还原",
+  "en": "%@ is already installed",
+  "file": "Uninstall.swift"
+ },
+ {
+  "zh": "撤销卸载，App 和设置放回原处",
+  "en": "Uninstall undone",
+  "file": "Uninstall.swift"
+ },
+ {
+  "zh": "主版本号 %@ → %@。可能需要新的许可证，用法可能有变化。",
+  "en": "Major version %@ → %@. May need a new license; usage may change.",
+  "file": "Verdict.swift"
+ },
+ {
+  "zh": "%@ 天前",
+  "en": "%@ days ago",
+  "file": "Verdict.swift"
+ },
+ {
+  "zh": "新发布",
+  "en": "New",
+  "file": "Verdict.swift"
+ },
+ {
+  "zh": "%@发布。按规则在发布满 3 天后安装。",
+  "en": "Released %@. Installs 3 days after release.",
+  "file": "Verdict.swift"
+ },
+ {
+  "zh": "%@ %@ 是大版本更新：%@要安装吗？",
+  "en": "%@ %@ is a major update. %@ Install it?",
+  "file": "main.swift"
+ },
+ {
+  "zh": "在 App Store 里更新",
+  "en": "Update in the App Store",
+  "file": "main.swift"
+ },
+ {
+  "zh": "%@ 个 App；可直接装 %@ 个，大版本 %@ 个，新发布 %@ 个，App Store %@ 个",
+  "en": "%@ apps; %@ safe, %@ major, %@ new, %@ in App Store",
+  "file": "main.swift"
+ },
+ {
+  "zh": "用户已在常新里关闭 AI 访问。",
+  "en": "AI access is turned off in Freshen.",
+  "file": "main.swift"
+ },
+ {
+  "zh": "用户已在常新里断开 %@。",
+  "en": "%@ was disconnected in Freshen.",
+  "file": "main.swift"
+ },
+ {
+  "zh": "用户设置为不允许 AI 安装大版本。请让用户在常新里自己确认。",
+  "en": "Major updates by AI are not allowed. Ask the user to confirm in Freshen.",
+  "file": "main.swift"
+ },
+ {
+  "zh": "用户设置为不允许 AI 安装更新。",
+  "en": "AI is not allowed to install updates.",
+  "file": "main.swift"
+ },
+ {
+  "zh": "没有可装的更新（名字或 Bundle ID 对不上，或已是最新）",
+  "en": "No update found",
+  "file": "main.swift"
+ },
+ {
+  "zh": "%@ %@ 是大版本更新：%@要安装吗？",
+  "en": "%@ is a major update. Install it?",
+  "file": "main.swift"
+ },
+ {
+  "zh": "正在运行，没有安装。请用户退出它后再装，或在常新里点更新（会在退出时自动安装）。",
+  "en": "Running; not installed. Ask the user to quit it first.",
+  "file": "main.swift"
+ },
+ {
+  "zh": "安装 %@ 个更新",
+  "en": "Installed %@ updates",
+  "file": "main.swift"
+ },
+ {
+  "zh": "用户设置为不允许 AI 还原。",
+  "en": "AI is not allowed to roll back.",
+  "file": "main.swift"
+ },
+ {
+  "zh": "没有 %@ 可还原的记录（旧版本只保留 3 天）。",
+  "en": "Nothing to roll back for %@.",
+  "file": "main.swift"
+ },
+ {
+  "zh": "还原 %@",
+  "en": "Rolled back %@",
+  "file": "main.swift"
+ },
+ {
+  "zh": "用户设置为不允许 AI 跳过版本。",
+  "en": "AI is not allowed to skip versions.",
+  "file": "main.swift"
+ },
+ {
+  "zh": "没有 %@ 的更新",
+  "en": "No update for %@",
+  "file": "main.swift"
+ },
+ {
+  "zh": "已跳过 %@ %@",
+  "en": "Skipped %@ %@",
+  "file": "main.swift"
+ },
+ {
+  "zh": "本机没有 %@",
+  "en": "%@ is not installed",
+  "file": "main.swift"
+ },
+ {
+  "zh": "%@ 没有可跳过的新版本",
+  "en": "No new version to skip",
+  "file": "main.swift"
+ },
+ {
+  "zh": "忽略列表里没有 %@",
+  "en": "%@ is not ignored",
+  "file": "main.swift"
+ },
+ {
+  "zh": "%@ 已恢复检查",
+  "en": "%@ will be checked again",
+  "file": "main.swift"
+ },
+ {
+  "zh": "中文用户常用",
+  "en": "Everyday apps in China",
+  "file": "picks.json"
+ },
+ {
+  "zh": "AI 助手",
+  "en": "AI assistants",
+  "file": "picks.json"
+ },
+ {
+  "zh": "效率工具",
+  "en": "Utilities",
+  "file": "picks.json"
+ },
+ {
+  "zh": "笔记和文档",
+  "en": "Notes and documents",
+  "file": "picks.json"
+ },
+ {
+  "zh": "阅读和学习",
+  "en": "Reading and learning",
+  "file": "picks.json"
+ },
+ {
+  "zh": "系统和文件",
+  "en": "System and files",
+  "file": "picks.json"
+ },
+ {
+  "zh": "安全和隐私",
+  "en": "Security and privacy",
+  "file": "picks.json"
+ },
+ {
+  "zh": "影音和图片",
+  "en": "Video, audio and images",
+  "file": "picks.json"
+ },
+ {
+  "zh": "设计",
+  "en": "Design",
+  "file": "picks.json"
+ },
+ {
+  "zh": "邮件、日历和聊天",
+  "en": "Mail, calendar and chat",
+  "file": "picks.json"
+ },
+ {
+  "zh": "浏览器和网络",
+  "en": "Browsers and internet",
+  "file": "picks.json"
+ },
+ {
+  "zh": "开发工具",
+  "en": "Developer tools",
+  "file": "picks.json"
+ },
+ {
+  "zh": "看视频",
+  "en": "Video",
+  "file": "picks.json"
+ },
+ {
+  "zh": "笔记",
+  "en": "Notes",
+  "file": "picks.json"
+ },
+ {
+  "zh": "输入法",
+  "en": "Input",
+  "file": "picks.json"
+ },
+ {
+  "zh": "截图",
+  "en": "Screenshots",
+  "file": "picks.json"
+ },
+ {
+  "zh": "剪贴板",
+  "en": "Clipboard",
+  "file": "picks.json"
+ }
+]

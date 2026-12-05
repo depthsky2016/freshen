@@ -32,6 +32,8 @@ public struct Record: Codable, Identifiable, Sendable, Hashable {
     public var source: String?
     public var outcome: Outcome = .installed
     public var error: String?
+    /// 新版改了名、是另一个 App（不随语言变的标记，用来判断不再自动重试）
+    public var renamed: Bool?
 
     // 校验
     public var downloadURL: String?

@@ -14,6 +14,8 @@ public final class HomebrewCatalog: @unchecked Sendable {
         public let identifiers: [String]
         /// 卸载时该清的路径（zap / uninstall 里的 trash、delete、rmdir 原文，带 ~ 和通配符）
         public var leftovers: [String] = []
+        /// 下载文件的 sha256（小写十六进制）；cask 写 no_check 时为空
+        public var sha256: String? = nil
 
         /// 同名 App 是否真的是这个 cask：cask 里写了标识的，必须包含本机 Bundle ID。
         public func matches(bundleID: String) -> Bool {
@@ -124,6 +126,7 @@ public final class HomebrewCatalog: @unchecked Sendable {
                             identifiers: HomebrewCatalog.identifiers(in: (c["artifacts"] as? [[String: Any]]) ?? []))
             cask.homepage = (c["homepage"] as? String).flatMap(URL.init(string:))
             cask.leftovers = HomebrewCatalog.leftovers(in: (c["artifacts"] as? [[String: Any]]) ?? [])
+            if let s = (c["sha256"] as? String)?.lowercased(), s.count == 64, s.allSatisfy(\.isHexDigit) { cask.sha256 = s }
             for n in names { map[n.lowercased(), default: []].append(cask) }
             tokens[token] = cask
         }
