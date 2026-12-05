@@ -578,5 +578,9 @@
  "Chosen by us, with the developer verified.": "저희가 고르고 개발자를 확인한 앱입니다.",
  "Popular on Homebrew, ordered by installs. Not reviewed one by one: before installing, Freshen checks for a developer signature, Apple notarization and a checksum matching Homebrew's record, and stops if any fails.": "Homebrew에서 많이 설치된 앱을 설치 수 순으로 보여 줍니다. 하나하나 검토하지는 않았습니다. 설치 전에 개발자 서명, Apple 공증, Homebrew 기록과 일치하는 체크섬을 확인하고, 하나라도 맞지 않으면 설치하지 않습니다.",
  "See everything in this category": "이 카테고리 전체 보기",
- "See All %@": "전체 %@개"
+ "See All %@": "전체 %@개",
+ "iPhone · App Store": "iPhone · App Store",
+ "View in App Store": "App Store에서 보기",
+ "Nothing on this Mac matches “%@”": "이 Mac에 “%@”이(가) 없습니다",
+ "Search Picks and the Library": "추천과 라이브러리에서 찾기"
 }

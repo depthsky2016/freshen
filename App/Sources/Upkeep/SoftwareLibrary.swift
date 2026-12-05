@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import UpkeepCore
+import GatheonFamily
 
 // 软件库的界面（2026-12-05 作者「目标是 1500 款软件库，严选 200 款」）：
 // 严选页顶上一个搜索框，同时搜严选和软件库；分类页见 CategoryPage.swift。软件库的条目点开是同一个介绍页（AppDetailView），写明它没有逐个核对、装前查什么。
@@ -66,49 +67,35 @@ struct LibraryRow: View {
     }
 }
 
-/// 搜索框（严选页标题右边）
-struct LibrarySearchField: View {
-    @Binding var text: String
-    @FocusState private var focused: Bool
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(.secondary)
-            TextField(L10n.t("搜索严选和软件库", "Search Picks and Library"), text: $text)
-                .textFieldStyle(.plain).font(.system(size: 13))
-                .focused($focused)
-                .onExitCommand { text = "" }
-            if !text.isEmpty {
-                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
-                    .buttonStyle(.plain).help(L10n.t("清除", "Clear"))
-            }
-        }
-        .padding(.horizontal, 9).frame(width: 250, height: 28)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.primary.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(focused ? UP.accent.opacity(0.6) : .clear, lineWidth: 1))
-    }
-}
-
 /// 搜索结果：严选在前，软件库在后
 struct LibrarySearchResults: View {
     let query: String
     let groupTitle: (String) -> String
     let open: (ShelfApp) -> Void
+    /// 我们自己的 Mac App 和 iPhone App：中英文名字、一句话介绍都搜（12-05 作者 搜「shotbox」「截图管家」搜不到）
+    var ours: [ShelfApp] = []
+    var phones: [DiscoverItem] = []
     @ObservedObject private var lib = PickLibrary.shared
     static let cap = 100
 
     var body: some View {
         let q = query.trimmingCharacters(in: .whitespaces)
-        let picks = pickHits(q)
+        let picks = oursHits(q) + pickHits(q)
+        let phoneHits = phones.filter { Self.score($0.id, $0.product, q) > 0 }
         let pickIDs = Set(picks.map(\.id))
         let more = (lib.library?.search(q) ?? []).filter { !pickIDs.contains($0.id) }.map { lib.shelf($0) }.filter { !pickIDs.contains($0.id) }
         VStack(alignment: .leading, spacing: 0) {
-            if picks.isEmpty && more.isEmpty {
+            if picks.isEmpty && more.isEmpty && phoneHits.isEmpty {
                 Text(L10n.t("严选和软件库里都没有「\(q)」。", "Nothing in Picks or the Library matches “\(q)”."))
                     .font(.system(size: 13)).foregroundStyle(.secondary).padding(.top, 24)
             }
             if !picks.isEmpty {
                 header(L10n.t("严选", "Picks"), picks.count)
                 ForEach(picks) { a in LibraryRow(app: a, groupTitle: groupTitle(a.groupID)) { open(a) } }
+            }
+            if !phoneHits.isEmpty {
+                header(L10n.t("我们做的 iPhone App", "Our iPhone apps"), phoneHits.count)
+                ForEach(phoneHits) { i in PhoneRow(item: i) }
             }
             if !more.isEmpty {
                 header(L10n.t("软件库", "Library"), more.count)
@@ -127,6 +114,22 @@ struct LibrarySearchResults: View {
             Text(L10n.t("\(n) 款", "\(n) apps")).font(UP.small).foregroundStyle(.secondary)
         }
         .padding(.top, 22).padding(.bottom, 6)
+    }
+
+    /// 我们的 App：中文名、英文名、两种语言的介绍都搜，不管界面是哪种语言
+    static func score(_ id: String, _ p: FamilyProduct, _ q: String) -> Int {
+        guard !q.isEmpty else { return 0 }
+        let probe = LibraryApp(id: id, name: p.localizedName("zh"), nameEn: p.localizedName("en"),
+                               desc: p.localizedTagline("zh"), descEn: p.localizedTagline("en"), group: "", homepage: "", price: "")
+        return probe.score(q)
+    }
+    func oursHits(_ q: String) -> [ShelfApp] {
+        ours.compactMap { a -> (ShelfApp, Int)? in
+            guard case .ours(let i, _) = a else { return nil }
+            let s = Self.score(i.id, i.product, q)
+            return s > 0 ? (a, s) : nil
+        }
+        .sorted { $0.1 > $1.1 }.map(\.0)
     }
 
     /// 严选里的：名字、简介都搜
@@ -184,5 +187,37 @@ struct MarksNotice: View {
         Text(L10n.t("App 的名称和图标归各自开发者所有，常新只用它们指认是哪个 App。开发者希望撤下，请写信到 freshen@gatheon.com。",
                     "App names and icons belong to their developers; Freshen shows them only to identify each app. Developers can ask for removal at freshen@gatheon.com."))
             .font(UP.tiny).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// 搜索结果里我们的 iPhone App：图标、名字、一句话，点了去 App Store
+struct PhoneRow: View {
+    let item: DiscoverItem
+    @State private var hover = false
+    var body: some View {
+        HStack(spacing: 14) {
+            Group {
+                if let img = item.phoneIcon {
+                    Image(nsImage: img).resizable().interpolation(.high)
+                        .clipShape(RoundedRectangle(cornerRadius: 40 * 0.2237, style: .continuous))
+                        .frame(width: 40, height: 40)
+                } else { LetterIcon(name: item.name, key: item.id, size: 40) }
+            }
+            .frame(width: 48, height: 48)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
+                Text(item.tagline).font(UP.small).foregroundStyle(.secondary).lineLimit(1)
+                Text(L10n.t("iPhone · App Store", "iPhone · App Store")).font(UP.tiny).foregroundStyle(.tertiary)
+            }
+            Spacer(minLength: 12)
+            if let u = item.link {
+                Button(L10n.t("在 App Store 查看", "View in App Store")) { NSWorkspace.shared.open(u) }.buttonStyle(PillStyle())
+            }
+        }
+        .padding(.vertical, 9).padding(.horizontal, 10)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(hover ? 0.05 : 0)))
+        .contentShape(Rectangle())
+        .onTapGesture { if let u = item.link { NSWorkspace.shared.open(u) } }
+        .onHover { hover = $0 }
     }
 }

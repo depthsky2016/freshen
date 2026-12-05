@@ -578,5 +578,9 @@
  "Chosen by us, with the developer verified.": "私たちが選び、開発元を確認したAppです。",
  "Popular on Homebrew, ordered by installs. Not reviewed one by one: before installing, Freshen checks for a developer signature, Apple notarization and a checksum matching Homebrew's record, and stops if any fails.": "Homebrewで多くインストールされているAppを、インストール数順に並べています。1つずつ確認はしていません。インストール前に、開発元の署名、Appleの公証、Homebrewの記録と一致するチェックサムを確認し、どれか1つでも合わなければインストールしません。",
  "See everything in this category": "このカテゴリをすべて見る",
- "See All %@": "すべて（%@）"
+ "See All %@": "すべて（%@）",
+ "iPhone · App Store": "iPhone · App Store",
+ "View in App Store": "App Storeで見る",
+ "Nothing on this Mac matches “%@”": "このMacには「%@」がありません",
+ "Search Picks and the Library": "厳選とライブラリで探す"
 }

@@ -16,7 +16,7 @@ struct HomeView: View {
     @EnvironmentObject var model: Model
     @State var page: HomePage
     @State var selected: String?
-    @State private var query = ""
+    @State private var query = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_QUERY"] ?? ""   // 出图自检可预填搜索词
     /// 大版本确认、换签名确认共用一个弹框：同一个视图挂两个 .alert 时只有后挂的那个会弹（12-04 作者「这几个更新点不动」）
     @State private var asking: Asking?
     enum Asking: Identifiable {
@@ -40,7 +40,7 @@ struct HomeView: View {
             .tint(UP.accent)
             .frame(minWidth: 960, minHeight: 560)
             .toolbarBackground(.hidden, for: .windowToolbar)   // 标题栏和内容同一个底，标签浮在上面
-            .searchable(text: $query, placement: .toolbar, prompt: Text(L10n.t("搜索 App", "Search Apps")))
+            .searchable(text: $query, placement: .toolbar, prompt: Text(page == .discover ? L10n.t("搜索严选和软件库", "Search Picks and Library") : L10n.t("搜索 App", "Search Apps")))
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button { page = page == .history ? .home : .history } label: {
@@ -121,13 +121,14 @@ struct HomeView: View {
         case .home: library
         case .updates: TimelineView(query: query, go: { page = $0 }, ask: { asking = .major($0) }, allow: { asking = .team($0) })
         case .history: HistoryPage()
-        case .discover: DiscoverView()
+        case .discover: DiscoverView(query: query)
         }
     }
 
     /// 图标墙占满整个宽度；某个 App 的详情点开才出现（浮窗），不再常驻右栏（12-04 作者「这个侧边栏感觉很奇怪」）
     var library: some View {
-        LibraryView(scope: .all, selection: $selected, query: query, ask: { asking = .major($0) }, allow: { asking = .team($0) })
+        LibraryView(scope: .all, selection: $selected, query: query, ask: { asking = .major($0) }, allow: { asking = .team($0) },
+                    findElsewhere: { page = .discover })
     }
 }
 

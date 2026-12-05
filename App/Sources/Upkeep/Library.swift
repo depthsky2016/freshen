@@ -75,6 +75,8 @@ struct LibraryView: View {
     let ask: (Update) -> Void
     let allow: (Update) -> Void
     var showHeader = true
+    /// 本机没搜到时，带着这个词去严选和软件库找（12-05：全窗口只留右上角一个搜索框，按页面搜不同的东西）
+    var findElsewhere: (() -> Void)? = nil
     @State private var showOther = false
     /// 多选（12-05 作者「卸载能不能支持多选」）：点「选择」或按住 ⌘ 点图标进入，参照照片 App 的选择模式
     @State private var selecting = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_PICKING"] != nil
@@ -285,8 +287,13 @@ struct LibraryView: View {
 
     var empty: some View {
         HStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill").font(.system(size: 26)).foregroundStyle(UP.accent)
-            Text(query.isEmpty ? L10n.t("这里没有 App", "Nothing here") : L10n.t("没有找到「\(query)」", "No match for “\(query)”")).font(UP.body)
+            Image(systemName: query.isEmpty ? "checkmark.circle.fill" : "magnifyingglass").font(.system(size: 22)).foregroundStyle(query.isEmpty ? UP.accent : .secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(query.isEmpty ? L10n.t("这里没有 App", "Nothing here") : L10n.t("这台 Mac 上没有「\(query)」", "Nothing on this Mac matches “\(query)”")).font(UP.body)
+                if !query.isEmpty, let go = findElsewhere {
+                    Button(L10n.t("去严选和软件库里找", "Search Picks and the Library"), action: go).buttonStyle(UPLink()).font(UP.small)
+                }
+            }
         }
         .padding(.leading, 6)
     }

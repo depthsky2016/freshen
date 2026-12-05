@@ -578,5 +578,9 @@
  "Chosen by us, with the developer verified.": "Choisies par nous, développeur vérifié.",
  "Popular on Homebrew, ordered by installs. Not reviewed one by one: before installing, Freshen checks for a developer signature, Apple notarization and a checksum matching Homebrew's record, and stops if any fails.": "Populaires sur Homebrew, classées par nombre d’installations. Non vérifiées une par une : avant d’installer, Freshen contrôle la signature du développeur, la notarisation Apple et une somme de contrôle identique à celle de Homebrew, et s’arrête si l’un de ces points échoue.",
  "See everything in this category": "Voir toute la catégorie",
- "See All %@": "Tout voir (%@)"
+ "See All %@": "Tout voir (%@)",
+ "iPhone · App Store": "iPhone · App Store",
+ "View in App Store": "Voir dans l’App Store",
+ "Nothing on this Mac matches “%@”": "Rien sur ce Mac ne correspond à « %@ »",
+ "Search Picks and the Library": "Chercher dans la Sélection et la Bibliothèque"
 }

@@ -409,13 +409,14 @@ struct DiscoverView: View {
     @State private var featuredIDs: [String]? = nil
     @State private var detail: ShelfApp?
     @State private var groupAsk: [ShelfApp]?
-    @State private var query = ""
+    /// 搜索词来自窗口右上角的搜索框（12-05 作者 截图：页里再放一个搜索框，两个框并排让人不知道用哪个）
+    var query: String = ""
     @State private var searchReported = false
     @State private var category: PickGroup?
 
     var body: some View {
         Group {
-            if let g = category, lib.catalog != nil {
+            if let g = category, lib.catalog != nil, query.trimmingCharacters(in: .whitespaces).isEmpty {
                 CategoryPage(group: g, contents: contents(g), back: { category = nil }, open: open)
                     .id(g.id)
             } else {
@@ -438,7 +439,6 @@ struct DiscoverView: View {
                           "One at a time, each from its developer and verified before install. Nothing already on this Mac is replaced."))
         }
         .onAppear {
-            if let q = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_QUERY"], query.isEmpty { query = q }   // 出图自检：搜索结果
             if let gid = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_CATEGORY"], category == nil {   // 出图自检：分类页
                 category = lib.catalog?.groups.first { $0.id == gid }
             }
@@ -462,10 +462,9 @@ struct DiscoverView: View {
 
     var main: some View {
         PageFrame(title: L10n.t("严选", "Picks"), subtitle: lib.catalog.map(stamp)) {
-            LibrarySearchField(text: $query)
-        } content: {
             if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                LibrarySearchResults(query: query, groupTitle: groupTitle(id:), open: open)
+                LibrarySearchResults(query: query, groupTitle: groupTitle(id:), open: open, ours: oursEntries(),
+                                     phones: items.filter { $0.product.platform == .ios })
             } else if let c = lib.catalog {
                 let feats = featured(c)
                 if !feats.isEmpty { HeroCarousel(items: feats) { open($0) }.padding(.top, 4) }
@@ -500,6 +499,11 @@ struct DiscoverView: View {
         for (k, o) in ours.filter({ jobs.installed($0) == nil }).enumerated() { missing.insert(o, at: min(1 + k * 4, missing.count)) }
         let have = (picks + ours).filter { jobs.installed($0) != nil }
         return missing + have
+    }
+
+    /// 我们自己的 Mac App（搜索时和严选一起找）
+    func oursEntries() -> [ShelfApp] {
+        (lib.catalog?.ours ?? []).compactMap { o in items.first { $0.id == o.id && $0.product.platform != .ios }.map { ShelfApp.ours($0, o) } }
     }
 
     func groupTitle(_ a: ShelfApp) -> String { groupTitle(id: a.groupID) }

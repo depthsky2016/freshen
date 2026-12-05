@@ -895,6 +895,11 @@
   "file": "History.swift"
  },
  {
+  "zh": "搜索严选和软件库",
+  "en": "Search Picks and Library",
+  "file": "Home.swift"
+ },
+ {
   "zh": "搜索 App",
   "en": "Search Apps",
   "file": "Home.swift"
@@ -1140,8 +1145,13 @@
   "file": "Library.swift"
  },
  {
-  "zh": "没有找到「%@」",
-  "en": "No match for “%@”",
+  "zh": "这台 Mac 上没有「%@」",
+  "en": "Nothing on this Mac matches “%@”",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "去严选和软件库里找",
+  "en": "Search Picks and the Library",
   "file": "Library.swift"
  },
  {
@@ -2200,16 +2210,6 @@
   "file": "Snapshot.swift"
  },
  {
-  "zh": "搜索严选和软件库",
-  "en": "Search Picks and Library",
-  "file": "SoftwareLibrary.swift"
- },
- {
-  "zh": "清除",
-  "en": "Clear",
-  "file": "SoftwareLibrary.swift"
- },
- {
   "zh": "严选和软件库里都没有「%@」。",
   "en": "Nothing in Picks or the Library matches “%@”.",
   "file": "SoftwareLibrary.swift"
@@ -2232,6 +2232,16 @@
  {
   "zh": "App 的名称和图标归各自开发者所有，常新只用它们指认是哪个 App。开发者希望撤下，请写信到 freshen@gatheon.com。",
   "en": "App names and icons belong to their developers; Freshen shows them only to identify each app. Developers can ask for removal at freshen@gatheon.com.",
+  "file": "SoftwareLibrary.swift"
+ },
+ {
+  "zh": "iPhone · App Store",
+  "en": "iPhone · App Store",
+  "file": "SoftwareLibrary.swift"
+ },
+ {
+  "zh": "在 App Store 查看",
+  "en": "View in App Store",
   "file": "SoftwareLibrary.swift"
  },
  {
