@@ -1,29 +1,37 @@
-# 常新 Freshen
+<p align="center"><img src="App/Resources/AppIcon-1024.png" width="96" alt="Freshen"></p>
 
-[English](README.en.md)
+<h1 align="center">Freshen</h1>
 
-常新是一个 Mac 应用更新管家：扫描「应用程序」里装的 App，查出哪些有新版本，一键装好；装错了可以还原到上一版。除了图形界面，还带一个命令行工具 `upk`，也能当 MCP 服务给 AI 助手用。
+<p align="center"><b>Keep every Mac app up to date, with 3-day rollback and a checked app catalog. Free and open source.</b></p>
 
-![常新的「更新」页：列出能更新的 App，点一下就装](assets/shot-updates.webp)
+<p align="center">English · <a href="README.zh-CN.md">中文</a> · <a href="https://freshen.gatheon.com/en/?ct=github-freshen">Website</a> · <a href="https://github.com/depthsky2016/freshen/releases/latest">Download</a></p>
 
-![常新的「严选」页：核对过开发者签名的 App，按用途分组，点「获取」就装](assets/shot-picks.webp)
+<p align="center">
+  <a href="https://freshen.gatheon.com/en/?ct=github-freshen-badge"><img src="https://img.shields.io/badge/Website-freshen.gatheon.com-2F8F5B?style=for-the-badge&logo=safari&logoColor=white" height="40" alt="Website: freshen.gatheon.com"></a>
+  &nbsp;
+  <a href="https://github.com/depthsky2016/freshen/releases/latest"><img src="https://img.shields.io/badge/Download-Free%20%C2%B7%20Mac-1F1A13?style=for-the-badge&logo=apple&logoColor=white" height="40" alt="Download"></a>
+</p>
 
-## 它做什么
+Freshen is an app updater for the Mac. It scans the apps in your Applications folder, finds the ones with a newer version, installs them in one click, and can roll back to the previous version if something goes wrong. It also ships a command-line tool, `upk`, which can double as an MCP server for AI assistants.
 
-- 读取每个 App 的名称、版本和开发者签名，在本机比较新旧。
-- 查新版本时，直接问各 App 自己的更新地址（Sparkle、Electron）、Homebrew 公开目录、GitHub 和 App Store；每次请求只带要查的那个 App 的标识，不带你的 App 列表。
-- 安装前核对下载校验值和开发者签名；换了签名的更新会先问你。
-- 每次安装都留记录和旧版本、数据备份，可以还原。
-- 卸载：App 连同它的设置和缓存一起移进备份，3 天内可以撤销。
-- 「严选」页：一份人工核过的 App 目录（95 个），在常新里直接获取。
+![Freshen's Picks page: hand-checked apps grouped by use, each one a click to install](assets/shot-picks-en.webp)
 
-## 下载
+## What it does
 
-官方构建（Developer ID 签名、已公证、能自己更新）：[freshen.gatheon.com](https://freshen.gatheon.com)，或本仓库的 [Releases](https://github.com/depthsky2016/freshen/releases)。需要 macOS 14 或更新。
+- Reads each app's name, version and developer signature and compares them on your Mac.
+- To check for updates it asks each app's own update feed (Sparkle, Electron), the public Homebrew catalog, GitHub and the App Store directly. Each request carries only the identifier of the app being checked, never your list of apps.
+- Verifies the download checksum and the developer signature before installing; an update signed by a different developer asks you first.
+- Every install keeps a record plus the old version and a data backup, so it can be rolled back.
+- Uninstall: an app and its settings and caches move into a backup, and can be undone within 3 days.
+- "Picks": a hand-checked directory of 95 apps you can install from inside Freshen.
 
-## 构建
+## Download
 
-需要 macOS 14 或更新、Xcode 或 Command Line Tools（Swift 5.9 以上）。没有第三方依赖，不用联网拉包。
+Official build (Developer ID signed, notarized, updates itself): [freshen.gatheon.com](https://freshen.gatheon.com/en/) or this repository's [Releases](https://github.com/depthsky2016/freshen/releases). Requires macOS 14 or later.
+
+## Build
+
+Requires macOS 14 or later and Xcode or the Command Line Tools (Swift 5.9+). No third-party dependencies, nothing to download.
 
 ```
 git clone https://github.com/depthsky2016/freshen.git
@@ -32,56 +40,56 @@ cd freshen
 open dist/Freshen.app
 ```
 
-`./build.sh` 会编译、组装 `dist/Freshen.app`，用 ad-hoc 签名，并用 `codesign --verify` 校验。Bundle ID 是 `dev.local.freshen`。因为没有 Apple 开发者签名，第一次打开可能被系统拦住：右键 → 打开，或运行 `xattr -dr com.apple.quarantine dist/Freshen.app`。
+`./build.sh` compiles, assembles `dist/Freshen.app`, signs it ad-hoc and runs `codesign --verify`. The bundle ID is `dev.local.freshen`. Without an Apple developer signature, macOS may block the first launch: right-click → Open, or run `xattr -dr com.apple.quarantine dist/Freshen.app`.
 
-跑测试：
+Tests:
 
 ```
 cd App && swift test
 ```
 
-## 命令行 upk
+## Command line: upk
 
-构建后在 `dist/Freshen.app/Contents/Resources/upk`。
+After building, it lives at `dist/Freshen.app/Contents/Resources/upk`.
 
 ```
-upk status [--json]                       列出有更新的 App 及结论（可直接装 / 大版本 / 新发布）
-upk update --safe | <App>… [--confirmed]  安装；--safe 只装修复版和小版本
-upk rollback <App|记录 id>                还原到上一版本
-upk log [--json] [--limit N]              安装记录
-upk ignore <App> [--version|--major|--app]  忽略：跳过这个版本 / 停在当前大版本 / 不更新
-upk unignore <App>                        取消忽略
-upk ignored [--json]                      忽略列表
-upk probe [<App>…] [--json]               试装（下载、核对、解包、验签，不替换）
-upk mcp                                   以 MCP（stdio）方式给 AI 用
-upk guide                                 给 AI 读的说明
+upk status [--json]                       apps with updates and a verdict (safe / major / new release)
+upk update --safe | <App>… [--confirmed]  install; --safe only installs fixes and minor versions
+upk rollback <App|record id>              roll back to the previous version
+upk log [--json] [--limit N]              install history
+upk ignore <App> [--version|--major|--app]  skip this version / stay on this major / never update
+upk unignore <App>                        remove an ignore rule
+upk ignored [--json]                      list ignore rules
+upk probe [<App>…] [--json]               dry run (download, verify, unpack, check signature; no replace)
+upk mcp                                   serve MCP over stdio for AI tools
+upk guide                                 instructions for AI tools
 ```
 
-## 隐私
+## Privacy
 
-- 这份源码构建出来的版本**不发送任何统计**：统计地址和 key 只会从 Info.plist 读，`./build.sh` 默认不写，设置里的「匿名使用统计」开关因此不显示，而是写明「这个版本没有配置统计地址」。
-- 联网的只有：查更新（见上）、打开「严选」时从 `freshen.gatheon.com/picks/` 取目录（一天最多一次，不带本机信息，目录有签名，公钥在源码里）。
-- 安装记录、旧版本和数据备份只存在你的 Mac 上。
+- A build from this source **sends no usage statistics.** The statistics host and key are read only from Info.plist, which `./build.sh` leaves empty by default. The "Anonymous usage statistics" switch in Settings is therefore hidden and replaced by a note saying no statistics address is configured.
+- The only network traffic is the update checks above, and fetching the Picks catalog from `freshen.gatheon.com/picks/` when you open Picks (at most once a day, with no information about your Mac; the catalog is signed and the public key is in the source).
+- Install records, old versions and data backups stay on your Mac.
 
-## 和官方构建的区别
+## Differences from the official build
 
-| | 官方发行版 | 自行构建 |
+| | Official release | Your own build |
 |---|---|---|
-| 签名 | Developer ID 签名、公证 | ad-hoc 签名，首次打开要手动放行 |
-| Bundle ID | 官方的 | `dev.local.freshen`（偏好、记录目录与官方版分开） |
-| 匿名使用统计 | 默认开，可关 | 没有，不显示开关 |
-| 自动更新 | 官方渠道推送 | 没有，自己 `git pull` 后重新构建 |
-| 免密更新 | 有：在系统设置里允许一次，替换管理员装的 App 不再问密码（小助手 `FreshenHelper`，只认官方签名） | 没有，每次输密码 |
-| 名称与图标 | 官方 | 不随代码授权，见 `TRADEMARK.md` |
+| Signing | Developer ID, notarized | ad-hoc; allow it manually on first launch |
+| Bundle ID | the official one | `dev.local.freshen` (separate preferences and records) |
+| Anonymous statistics | on by default, can be turned off | none; no switch shown |
+| Auto-update | delivered through the official channel | none; `git pull` and rebuild |
+| Password-free updates | yes: allow once in System Settings and replacing admin-installed apps stops asking for a password (helper `FreshenHelper`, accepts only the official signature) | no; asks for the password each time |
+| Name and icon | official | not licensed with the code, see `TRADEMARK.md` |
 
-## 作者和其他工具
+## About the developer
 
-我白天社畜，晚上和 AI 一起做产品，留给产品的只有晚上两个小时。这一路怎么做的，我都记录在[业余巨头](https://sidegiants.com/?ref=github-freshen)；其他工具和最近在写的东西，在[我的 GitHub 主页](https://github.com/depthsky2016)。
+I have a day job and build products with AI in the two hours I get each evening. I write down how it all works at [Side Giants](https://sidegiants.com/en/?ct=github-freshen). More tools and recent posts are on [my GitHub profile](https://github.com/depthsky2016).
 
-- [Filewise](https://github.com/depthsky2016/filewise)：在本机读懂文件内容，把「下载 (3).pdf」改成看得懂的名字，不用写规则。
-- [Shotbox](https://github.com/depthsky2016/shotbox)：截图后在本机识别图里的字，记得一个词就能搜回原图。
-- [Zapthen](https://github.com/depthsky2016/zapthen)：按住右键 0.3 秒叫出面板，搜 App、算算式、翻剪贴板。
+- [Filewise](https://github.com/depthsky2016/filewise): renames files by what is inside them, on-device. An open-source Hazel alternative that needs no rules.
+- [Shotbox](https://github.com/depthsky2016/shotbox): reads the text in every screenshot on-device, so you can find it later by any word.
+- [Zapthen](https://github.com/depthsky2016/zapthen): hold the right mouse button to open a panel that searches apps, does quick math and browses the clipboard.
 
-## 许可
+## License
 
-代码 MIT（`LICENSE`）。名称和图标见 `TRADEMARK.md`，第三方声明见 `THIRD-PARTY-NOTICES.md`。
+Code: MIT (`LICENSE`). Name and icon: see `TRADEMARK.md`. Third-party notices: `THIRD-PARTY-NOTICES.md`.
