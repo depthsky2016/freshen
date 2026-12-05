@@ -74,6 +74,14 @@ upk guide                                 给 AI 读的说明
 | 免密更新 | 有：在系统设置里允许一次，替换管理员装的 App 不再问密码（小助手 `FreshenHelper`，只认官方签名） | 没有，每次输密码 |
 | 名称与图标 | 官方 | 不随代码授权，见 `TRADEMARK.md` |
 
+## 作者和其他工具
+
+我白天社畜，晚上和 AI 一起做产品，留给产品的只有晚上两个小时。这一路怎么做的，我都记录在[业余巨头](https://sidegiants.com/?ref=github-freshen)；其他工具和最近在写的东西，在[我的 GitHub 主页](https://github.com/depthsky2016)。
+
+- [Filewise](https://github.com/depthsky2016/filewise)：在本机读懂文件内容，把「下载 (3).pdf」改成看得懂的名字，不用写规则。
+- [Shotbox](https://github.com/depthsky2016/shotbox)：截图后在本机识别图里的字，记得一个词就能搜回原图。
+- [Zapthen](https://github.com/depthsky2016/zapthen)：按住右键 0.3 秒叫出面板，搜 App、算算式、翻剪贴板。
+
 ## 许可
 
 代码 MIT（`LICENSE`）。名称和图标见 `TRADEMARK.md`，第三方声明见 `THIRD-PARTY-NOTICES.md`。
