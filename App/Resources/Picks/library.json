@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "updated": "2026-12-05",
  "apps": [
   {
@@ -13,7 +13,7 @@
    "price": "freemium",
    "bundleID": "com.docker.docker",
    "installs": 538328,
-   "icon": false,
+   "icon": true,
    "pick": true
   },
   {
@@ -197,7 +197,7 @@
    "homepage": "https://www.blender.org/",
    "price": "free",
    "installs": 138088,
-   "icon": false,
+   "icon": true,
    "pick": true
   },
   {
@@ -866,7 +866,7 @@
    "price": "free",
    "bundleID": "net.kovidgoyal.calibre",
    "installs": 49005,
-   "icon": false,
+   "icon": true,
    "pick": true
   },
   {
@@ -1515,7 +1515,7 @@
    "homepage": "https://tigervnc.org/",
    "price": "free",
    "installs": 23809,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -1836,7 +1836,7 @@
    "price": "freemium",
    "bundleID": "com.getdropbox.dropbox",
    "installs": 18948,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -1850,7 +1850,7 @@
    "price": "free",
    "bundleID": "com.oracle.mysqlworkbench",
    "installs": 18582,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -2017,7 +2017,7 @@
    "price": "free",
    "bundleID": "net.sourceforge.skim-app.skim.bookmarks",
    "installs": 16238,
-   "icon": false,
+   "icon": true,
    "pick": true
   },
   {
@@ -2189,7 +2189,7 @@
    "price": "free",
    "bundleID": "net.sourceforge.grandperspectiv",
    "installs": 14715,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -2233,7 +2233,7 @@
    "homepage": "https://www.codeweavers.com/products/crossover-mac/",
    "price": "paid",
    "installs": 14446,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -2295,7 +2295,7 @@
    "price": "free",
    "bundleID": "com.rstudio.desktop",
    "installs": 13616,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -3294,7 +3294,7 @@
    "homepage": "https://www.qgis.org/",
    "price": "free",
    "installs": 8141,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -3628,7 +3628,7 @@
    "price": "freemium",
    "bundleID": "com.nvidia.gfnpc.mall",
    "installs": 7121,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -3704,7 +3704,7 @@
    "price": "unknown",
    "bundleID": "com.deepseek.dsh",
    "installs": 7018,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -4038,7 +4038,7 @@
    "price": "free",
    "bundleID": "ai.perplexity.CometUpdater.wake",
    "installs": 6319,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -4580,7 +4580,7 @@
    "price": "freemium",
    "bundleID": "com.DigiDNA.iMazing3Mac",
    "installs": 4929,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -5024,7 +5024,7 @@
    "license": "GPL-3.0",
    "bundleID": "com.macromates.TextMate",
    "installs": 4373,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -5116,7 +5116,7 @@
    "price": "free",
    "bundleID": "com.qtproject.QtCreator",
    "installs": 4254,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -5144,7 +5144,7 @@
    "price": "freemium",
    "bundleID": "com.trae.app",
    "installs": 4205,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -5561,7 +5561,7 @@
    "price": "freemium",
    "bundleID": "net.xmind.vana.app",
    "installs": 3834,
-   "icon": false,
+   "icon": true,
    "pick": true
   },
   {
@@ -5625,7 +5625,7 @@
    "price": "freemium",
    "bundleID": "com.primatelabs.parkdale",
    "installs": 3711,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -6039,7 +6039,7 @@
    "homepage": "https://play0ad.com/",
    "price": "free",
    "installs": 3425,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -6052,7 +6052,7 @@
    "homepage": "https://www.spice-space.org/osx-client.html",
    "price": "free",
    "installs": 3413,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -6097,7 +6097,7 @@
    "price": "freemium",
    "bundleID": "com.gitbutler.app",
    "installs": 3391,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -6265,7 +6265,7 @@
    "homepage": "https://www.dosbox.com/",
    "price": "free",
    "installs": 3306,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -6670,7 +6670,7 @@
    "price": "freemium",
    "bundleID": "com.devolutions.remotedesktopmanager",
    "installs": 3021,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -6698,7 +6698,7 @@
    "price": "free",
    "bundleID": "epp.package.java",
    "installs": 3007,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -6725,7 +6725,7 @@
    "price": "paid",
    "bundleID": "io.readwise.read",
    "installs": 2981,
-   "icon": false,
+   "icon": true,
    "pick": true
   },
   {
@@ -7104,7 +7104,7 @@
    "price": "free",
    "bundleID": "com.bot.pc.doubao.browser",
    "installs": 2712,
-   "icon": false,
+   "icon": true,
    "pick": true
   },
   {
@@ -7398,7 +7398,7 @@
    "price": "free",
    "bundleID": "com.eteks.sweethome3d",
    "installs": 2530,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -7412,7 +7412,7 @@
    "price": "freemium",
    "bundleID": "com.moonshot.kimichat",
    "installs": 2523,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -7583,7 +7583,7 @@
    "price": "freemium",
    "bundleID": "com.larksuite.larkApp",
    "installs": 2417,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -7746,7 +7746,7 @@
    "price": "free",
    "bundleID": "org.openjdk.jmc",
    "installs": 2348,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -7855,7 +7855,7 @@
    "price": "free",
    "bundleID": "best.swift.Notepad",
    "installs": 2308,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -7883,7 +7883,7 @@
    "price": "free",
    "bundleID": "com.kiwifruitware.Burn",
    "installs": 2284,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -7911,7 +7911,7 @@
    "price": "free",
    "bundleID": "co.posit.positron",
    "installs": 2269,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -8236,7 +8236,7 @@
    "price": "free",
    "bundleID": "com.tencent.WeWorkMac",
    "installs": 2122,
-   "icon": false,
+   "icon": true,
    "pick": true
   },
   {
@@ -8706,7 +8706,7 @@
    "price": "free",
    "bundleID": "net.scribus",
    "installs": 1902,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -9283,7 +9283,7 @@
    "homepage": "https://mumu.163.com/mac/",
    "price": "free",
    "installs": 1716,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -9372,7 +9372,7 @@
    "homepage": "https://www.openttd.org/",
    "price": "free",
    "installs": 1695,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -9403,7 +9403,7 @@
    "price": "free",
    "bundleID": "com.bytedance.douyin.desktop",
    "installs": 1688,
-   "icon": false,
+   "icon": true,
    "pick": true
   },
   {
@@ -9518,7 +9518,7 @@
    "price": "freemium",
    "bundleID": "com.install4j.0526-4458-1435-8154.837",
    "installs": 1645,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -10609,7 +10609,7 @@
    "price": "free",
    "bundleID": "epp.package.committers",
    "installs": 1359,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -10841,7 +10841,7 @@
    "price": "freemium",
    "bundleID": "io.caido.Caido",
    "installs": 1300,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -11271,7 +11271,7 @@
    "homepage": "https://docs.freeplane.org/",
    "price": "free",
    "installs": 1221,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -11344,7 +11344,7 @@
    "price": "freemium",
    "bundleID": "com.navicat.NavicatPremiumLite",
    "installs": 1194,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -11580,7 +11580,7 @@
    "price": "free",
    "bundleID": "com.vng.zalo",
    "installs": 1141,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -11608,7 +11608,7 @@
    "price": "freemium",
    "bundleID": "com.deezer.deezer-desktop",
    "installs": 1138,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -11656,7 +11656,7 @@
    "price": "paid",
    "bundleID": "com.navicat.NavicatPremium",
    "installs": 1122,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -12588,7 +12588,7 @@
    "homepage": "https://roonlabs.com/",
    "price": "paid",
    "installs": 999,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -12764,7 +12764,7 @@
    "price": "free",
    "bundleID": "epp.package.jee",
    "installs": 973,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -13122,7 +13122,7 @@
    "price": "free",
    "bundleID": "com.electron.sdm",
    "installs": 911,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -13164,7 +13164,7 @@
    "price": "freemium",
    "bundleID": "uk.co.screamingfrog.seo.spider",
    "installs": 906,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -13195,7 +13195,7 @@
    "price": "freemium",
    "bundleID": "ca.derivative.TouchDesigner",
    "installs": 899,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -13405,7 +13405,7 @@
    "price": "paid",
    "bundleID": "com.bastiaanverreijt.Transnomino",
    "installs": 874,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -13969,7 +13969,7 @@
    "price": "free",
    "bundleID": "com.nvidia.devtools.QuadD",
    "installs": 810,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -14066,7 +14066,7 @@
    "price": "freemium",
    "bundleID": "com.brnbw.Tuna",
    "installs": 804,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -14335,7 +14335,7 @@
    "price": "free",
    "bundleID": "org.playonmac.playonmac",
    "installs": 775,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -14489,7 +14489,7 @@
    "price": "freemium",
    "bundleID": "ru.yandex.desktop.disk.screenshots",
    "installs": 750,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -14646,7 +14646,7 @@
    "price": "unknown",
    "bundleID": "com.workbuddy.workbuddy-ai",
    "installs": 733,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15359,7 +15359,7 @@
    "price": "free",
    "bundleID": "edu.ucsd.cs.mmccrack.bibdesk",
    "installs": 680,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15626,7 +15626,7 @@
    "price": "free",
    "bundleID": "cn.futu.niuniu.nx",
    "installs": 659,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15690,7 +15690,7 @@
    "license": "GPL-3.0",
    "bundleID": "org.opensciencetools.psychopy",
    "installs": 657,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15717,7 +15717,7 @@
    "homepage": "https://app.8bitdo.com/Ultimate-Software-V2/",
    "price": "free",
    "installs": 656,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15730,7 +15730,7 @@
    "homepage": "https://clipbook.app/",
    "price": "freemium",
    "installs": 656,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15818,7 +15818,7 @@
    "price": "paid",
    "bundleID": "net.telestream.wirecast",
    "installs": 647,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15832,7 +15832,7 @@
    "price": "paid",
    "bundleID": "com.cordlessdog.Stay",
    "installs": 646,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15846,7 +15846,7 @@
    "price": "free",
    "bundleID": "com.snoize.MIDIMonitor",
    "installs": 645,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15877,7 +15877,7 @@
    "price": "free",
    "bundleID": "edu.mit.scratch.scratch-desktop",
    "installs": 641,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15894,7 +15894,7 @@
    "license": "BSD-3-Clause",
    "bundleID": "cc.avogadro",
    "installs": 640,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15907,7 +15907,7 @@
    "homepage": "https://miktex.org/",
    "price": "free",
    "installs": 640,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -15941,7 +15941,7 @@
    "license": "GPL-2.0",
    "bundleID": "org.frescobaldi.frescobaldi",
    "installs": 638,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16027,7 +16027,7 @@
    "price": "freemium",
    "bundleID": "com.youdao.YoudaoDict",
    "installs": 620,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16055,7 +16055,7 @@
    "price": "freemium",
    "bundleID": "studio.fireball.OneSwitch",
    "installs": 616,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16086,7 +16086,7 @@
    "price": "freemium",
    "bundleID": "com.moonsworth.client",
    "installs": 612,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16113,7 +16113,7 @@
    "price": "freemium",
    "bundleID": "ch.protonmeet.desktop",
    "installs": 612,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16244,7 +16244,7 @@
    "price": "paid",
    "bundleID": "com.charlessoft.pacifist",
    "installs": 603,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16258,7 +16258,7 @@
    "price": "paid",
    "bundleID": "com.fatcatsoftware.pledpro",
    "installs": 602,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16320,7 +16320,7 @@
    "price": "free",
    "bundleID": "com.kobo.Analytics",
    "installs": 597,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16334,7 +16334,7 @@
    "price": "freemium",
    "bundleID": "com.tweety.MediaMate",
    "installs": 593,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16348,7 +16348,7 @@
    "price": "freemium",
    "bundleID": "com.pingman.pingplotter.mac",
    "installs": 591,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16362,7 +16362,7 @@
    "price": "paid",
    "bundleID": "com.electron.brain.fm",
    "installs": 590,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16375,7 +16375,7 @@
    "homepage": "https://btu.bose.com/",
    "price": "free",
    "installs": 586,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16448,7 +16448,7 @@
    "price": "free",
    "bundleID": "com.DigiDNA.iMazingProfileEditorMac",
    "installs": 578,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16465,7 +16465,7 @@
    "license": "GPL-3.0",
    "bundleID": "org.clementine-player.clementine",
    "installs": 576,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16539,7 +16539,7 @@
    "license": "GPL-3.0",
    "bundleID": "com.bktus.gpgfrontend",
    "installs": 570,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16633,7 +16633,7 @@
    "repo": "tabulapdf/tabula",
    "license": "MIT",
    "installs": 558,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16647,7 +16647,7 @@
    "price": "freemium",
    "bundleID": "com.FormaGrid.Airtable",
    "installs": 552,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16705,7 +16705,7 @@
    "homepage": "https://praat.org/",
    "price": "free",
    "installs": 549,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16747,7 +16747,7 @@
    "price": "free",
    "bundleID": "de.monkeybreadsoftware.freeware.ipinmenubar",
    "installs": 547,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16806,7 +16806,7 @@
    "price": "unknown",
    "bundleID": "fun.thriller.XcodePilot",
    "installs": 541,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16853,7 +16853,7 @@
    "license": "MIT",
    "bundleID": "com.Langflow",
    "installs": 539,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -16988,7 +16988,7 @@
    "homepage": "https://code-industry.net/masterpdfeditor/",
    "price": "freemium",
    "installs": 530,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17016,7 +17016,7 @@
    "price": "free",
    "bundleID": "uk.co.opencommunity.vienna2",
    "installs": 527,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17074,7 +17074,7 @@
    "price": "free",
    "bundleID": "com.macroplant.adapter",
    "installs": 518,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17116,7 +17116,7 @@
    "price": "paid",
    "bundleID": "com.stclairsoft.AppTamer",
    "installs": 517,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17186,7 +17186,7 @@
    "price": "freemium",
    "bundleID": "com.tablecruncher.Tablecruncher",
    "installs": 515,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17216,7 +17216,7 @@
    "price": "freemium",
    "bundleID": "com.codeius.izip",
    "installs": 513,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17247,7 +17247,7 @@
    "price": "paid",
    "bundleID": "com.brassmonkery.Multitouch",
    "installs": 513,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17292,7 +17292,7 @@
    "price": "freemium",
    "bundleID": "app.dataflare.desktop",
    "installs": 509,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17457,7 +17457,7 @@
    "price": "paid",
    "bundleID": "com.syntevo.smartsvn",
    "installs": 502,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17499,7 +17499,7 @@
    "price": "paid",
    "bundleID": "com.mac-attender.Network-Radar",
    "installs": 499,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17513,7 +17513,7 @@
    "price": "unknown",
    "bundleID": "cools.wins.main",
    "installs": 499,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17589,7 +17589,7 @@
    "price": "paid",
    "bundleID": "com.stclairsoft.DefaultFolderX6",
    "installs": 494,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17603,7 +17603,7 @@
    "price": "unknown",
    "bundleID": "com.bjango.iStatServer",
    "installs": 494,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17681,7 +17681,7 @@
    "price": "unknown",
    "bundleID": "com.Replacicon.Replacicon",
    "installs": 491,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17723,7 +17723,7 @@
    "price": "free",
    "bundleID": "com.WavesAudio.central",
    "installs": 486,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17737,7 +17737,7 @@
    "price": "free",
    "bundleID": "org.broad.igv",
    "installs": 484,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17751,7 +17751,7 @@
    "price": "free",
    "bundleID": "com.anker.pcankerwork",
    "installs": 483,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17779,7 +17779,7 @@
    "price": "unknown",
    "bundleID": "com.monarch.macos",
    "installs": 481,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -17953,7 +17953,7 @@
    "price": "freemium",
    "bundleID": "com.pieces.x",
    "installs": 475,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18031,7 +18031,7 @@
    "price": "paid",
    "bundleID": "de.jinx.JollysFastVNC",
    "installs": 467,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18045,7 +18045,7 @@
    "price": "paid",
    "bundleID": "pl.maketheweb.pixelsnap2",
    "installs": 467,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18161,7 +18161,7 @@
    "price": "freemium",
    "bundleID": "com.azefsw.audioconnect",
    "installs": 461,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18225,7 +18225,7 @@
    "homepage": "https://www.freezeapp.net/",
    "price": "paid",
    "installs": 455,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18289,7 +18289,7 @@
    "price": "free",
    "bundleID": "org.monal-im.prod.catalyst.monal",
    "installs": 453,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18439,7 +18439,7 @@
    "price": "freemium",
    "bundleID": "com.amazon.clouddrive.mac",
    "installs": 443,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18466,7 +18466,7 @@
    "homepage": "https://www.ffworks.net/",
    "price": "paid",
    "installs": 442,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18497,7 +18497,7 @@
    "price": "paid",
    "bundleID": "org.hejki.osx.sshce",
    "installs": 442,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18557,7 +18557,7 @@
    "price": "freemium",
    "bundleID": "com.electron.chatwork",
    "installs": 439,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18649,7 +18649,7 @@
    "price": "paid",
    "bundleID": "app.mightymac.IntelliDock",
    "installs": 437,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18679,7 +18679,7 @@
    "homepage": "https://gluonhq.com/products/scene-builder/",
    "price": "free",
    "installs": 437,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18706,7 +18706,7 @@
    "homepage": "https://www.trankynam.com/gotv/",
    "price": "free",
    "installs": 435,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18964,7 +18964,7 @@
    "price": "free",
    "bundleID": "si.biolab.orange",
    "installs": 423,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -18978,7 +18978,7 @@
    "price": "free",
    "bundleID": "com.alibaba.tongyi",
    "installs": 422,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19033,7 +19033,7 @@
    "price": "paid",
    "bundleID": "ch.tripmode.nke.TripMode",
    "installs": 421,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19091,7 +19091,7 @@
    "price": "free",
    "bundleID": "org.115Browser.115Browser",
    "installs": 415,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19105,7 +19105,7 @@
    "price": "unknown",
    "bundleID": "getdockspace.app",
    "installs": 414,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19119,7 +19119,7 @@
    "price": "free",
    "bundleID": "com.soda.music",
    "installs": 414,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19162,7 +19162,7 @@
    "homepage": "https://www.w1hkj.org/",
    "price": "free",
    "installs": 413,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19176,7 +19176,7 @@
    "price": "paid",
    "bundleID": "com.houdah.HoudahSpot4",
    "installs": 412,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19207,7 +19207,7 @@
    "price": "paid",
    "bundleID": "us.sitesucker.mac.sitesucker-pro",
    "installs": 412,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19340,7 +19340,7 @@
    "price": "paid",
    "bundleID": "io.staruml.staruml.ShipIt.6B4DD3EE-2BFA-5A1C-A64F-50799C342D41",
    "installs": 406,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19384,7 +19384,7 @@
    "homepage": "https://jp-minerals.org/vesta/en/",
    "price": "free",
    "installs": 404,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19429,7 +19429,7 @@
    "price": "unknown",
    "bundleID": "com.emmgunn.MKVtools3",
    "installs": 403,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19459,7 +19459,7 @@
    "homepage": "https://codinn.com/tunnel/",
    "price": "paid",
    "installs": 402,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19486,7 +19486,7 @@
    "homepage": "https://scrapp.me/",
    "price": "freemium",
    "installs": 400,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19681,7 +19681,7 @@
    "price": "unknown",
    "bundleID": "com.caye.macosdockcc.v2",
    "installs": 393,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19695,7 +19695,7 @@
    "price": "free",
    "bundleID": "org.onionshare.onionshare",
    "installs": 391,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19723,7 +19723,7 @@
    "price": "free",
    "bundleID": "com.8BitDo.Advance",
    "installs": 390,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19768,7 +19768,7 @@
    "price": "paid",
    "bundleID": "com.goodsnooze.vivid",
    "installs": 390,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19796,7 +19796,7 @@
    "price": "unknown",
    "bundleID": "ru.alexfreud.ReAmp",
    "installs": 389,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -19813,7 +19813,7 @@
    "license": "GPL-3.0",
    "bundleID": "com.DanTheMan827.AppSigner",
    "installs": 388,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20006,7 +20006,7 @@
    "price": "paid",
    "bundleID": "com.macility.keycue",
    "installs": 380,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20047,7 +20047,7 @@
    "price": "paid",
    "bundleID": "com.BuhlData.WISOsteuerMac2026",
    "installs": 379,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20148,7 +20148,7 @@
    "price": "paid",
    "bundleID": "com.quicken.Quicken",
    "installs": 374,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20193,7 +20193,7 @@
    "license": "GPL-2.0",
    "bundleID": "org.speedcrunch",
    "installs": 373,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20255,7 +20255,7 @@
    "price": "freemium",
    "bundleID": "de.beyondco.tinkerwell",
    "installs": 370,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20298,7 +20298,7 @@
    "price": "paid",
    "bundleID": "net.telestream.screenflow.globallibrary",
    "installs": 367,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20326,7 +20326,7 @@
    "price": "free",
    "bundleID": "org.flightgear.mac",
    "installs": 366,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20373,7 +20373,7 @@
    "license": "Apache-2.0",
    "bundleID": "org.mujoco.mujoco",
    "installs": 364,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20386,7 +20386,7 @@
    "homepage": "https://www.rhino3d.com/",
    "price": "paid",
    "installs": 364,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20417,7 +20417,7 @@
    "price": "paid",
    "bundleID": "com.captainsdeck.app",
    "installs": 362,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20522,7 +20522,7 @@
    "price": "paid",
    "bundleID": "com.splasm.audiobookbuilder2",
    "installs": 356,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20569,7 +20569,7 @@
    "repo": "FrodeSolheim/fs-uae-launcher",
    "license": "GPL-2.0",
    "installs": 355,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20583,7 +20583,7 @@
    "price": "freemium",
    "bundleID": "com.purplecover.anylist.mac",
    "installs": 354,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20611,7 +20611,7 @@
    "price": "unknown",
    "bundleID": "studio.techflow.badgeify",
    "installs": 353,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20652,7 +20652,7 @@
    "homepage": "https://www.opencascade.com/products/cad-assistant/",
    "price": "free",
    "installs": 352,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20762,7 +20762,7 @@
    "price": "paid",
    "bundleID": "com.unsignedinteger.Deckset-Paddle",
    "installs": 347,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20804,7 +20804,7 @@
    "price": "paid",
    "bundleID": "com.trankynam.aText",
    "installs": 346,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20818,7 +20818,7 @@
    "price": "free",
    "bundleID": "com.primatelabs.macos.geekbenchml",
    "installs": 346,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20832,7 +20832,7 @@
    "price": "freemium",
    "bundleID": "com.kubernetic.desktop",
    "installs": 345,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20877,7 +20877,7 @@
    "price": "paid",
    "bundleID": "com.bitwig.studio",
    "installs": 344,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20908,7 +20908,7 @@
    "price": "freemium",
    "bundleID": "com.msteedman.mochi",
    "installs": 344,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -20922,7 +20922,7 @@
    "price": "free",
    "bundleID": "com.spitfireaudio.spitfireaudio",
    "installs": 344,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21087,7 +21087,7 @@
    "homepage": "https://okaapps.com/product/1441507725",
    "price": "free",
    "installs": 338,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21100,7 +21100,7 @@
    "homepage": "https://www.foxmail.com/",
    "price": "free",
    "installs": 335,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21187,7 +21187,7 @@
    "price": "free",
    "bundleID": "org.oscar-team.OSCAR20",
    "installs": 332,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21204,7 +21204,7 @@
    "license": "Apache-2.0",
    "bundleID": "com.valkey.admin",
    "installs": 331,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21232,7 +21232,7 @@
    "price": "freemium",
    "bundleID": "com.youku.mac",
    "installs": 330,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21249,7 +21249,7 @@
    "license": "MPL-2.0",
    "bundleID": "app.glide-browser.glide",
    "installs": 329,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21276,7 +21276,7 @@
    "price": "paid",
    "bundleID": "com.navicat.NavicatForMySQL",
    "installs": 329,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21290,7 +21290,7 @@
    "price": "freemium",
    "bundleID": "com.wondershare.PDFelement",
    "installs": 329,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21365,7 +21365,7 @@
    "price": "free",
    "bundleID": "com.barco.clickshare",
    "installs": 326,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21379,7 +21379,7 @@
    "price": "paid",
    "bundleID": "com.houdah.CustomShortcuts",
    "installs": 326,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21410,7 +21410,7 @@
    "price": "free",
    "bundleID": "org.doxygen.Doxywizard",
    "installs": 325,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21437,7 +21437,7 @@
    "homepage": "https://www.marginnote.com/",
    "price": "paid",
    "installs": 325,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21484,7 +21484,7 @@
    "price": "paid",
    "bundleID": "com.squirrels.Ditto",
    "installs": 323,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21512,7 +21512,7 @@
    "price": "free",
    "bundleID": "com.lowtechguys.IsThereNet",
    "installs": 323,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21526,7 +21526,7 @@
    "price": "paid",
    "bundleID": "com.electron.motion",
    "installs": 323,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21643,7 +21643,7 @@
    "price": "paid",
    "bundleID": "cn.better365.BetterAndBetter",
    "installs": 318,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21657,7 +21657,7 @@
    "price": "paid",
    "bundleID": "io.appmakes.Paletro",
    "installs": 318,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21702,7 +21702,7 @@
    "price": "freemium",
    "bundleID": "com.apipost.apipost.fe.desctop.cn.8.x",
    "installs": 317,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21758,7 +21758,7 @@
    "price": "paid",
    "bundleID": "com.MagicQuit",
    "installs": 316,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21772,7 +21772,7 @@
    "price": "paid",
    "bundleID": "com.tapbots.Pastebot3Mac",
    "installs": 316,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21802,7 +21802,7 @@
    "homepage": "https://www.joshjacob.com/mac-development/qrjournal.php",
    "price": "free",
    "installs": 315,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21830,7 +21830,7 @@
    "price": "freemium",
    "bundleID": "com.tencent.tencentmeeting",
    "installs": 313,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21860,7 +21860,7 @@
    "price": "unknown",
    "bundleID": "com.emmgunn.MP4tools3",
    "installs": 312,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21916,7 +21916,7 @@
    "price": "free",
    "bundleID": "com.adiumX.adiumX",
    "installs": 310,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21944,7 +21944,7 @@
    "price": "free",
    "bundleID": "org.itksnap",
    "installs": 308,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -21999,7 +21999,7 @@
    "homepage": "https://chatterino.com/",
    "price": "free",
    "installs": 306,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -22047,7 +22047,7 @@
    "price": "paid",
    "bundleID": "com.c-command.SpamSieve",
    "installs": 305,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -22078,7 +22078,7 @@
    "price": "free",
    "bundleID": "com.zentraedi.zspaceMacApp",
    "installs": 303,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -22120,7 +22120,7 @@
    "price": "freemium",
    "bundleID": "com.voyagerx.vrew",
    "installs": 302,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -22134,7 +22134,7 @@
    "price": "unknown",
    "bundleID": "com.raphaelamorim.canario",
    "installs": 301,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
@@ -22148,7 +22148,7 @@
    "price": "freemium",
    "bundleID": "com.embyapp.embymediaserver",
    "installs": 301,
-   "icon": false,
+   "icon": true,
    "pick": false
   },
   {
