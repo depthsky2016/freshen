@@ -72,6 +72,14 @@ upk guide                                 instructions for AI tools
 | Password-free updates | yes: allow once in System Settings and replacing admin-installed apps stops asking for a password (helper `FreshenHelper`, accepts only the official signature) | no; asks for the password each time |
 | Name and icon | official | not licensed with the code, see `TRADEMARK.md` |
 
+## About the developer
+
+I have a day job and build products with AI in the two hours I get each evening. I write down how it all works at [Side Giants](https://sidegiants.com/en/?ref=github-freshen). More tools and recent posts are on [my GitHub profile](https://github.com/depthsky2016).
+
+- [Filewise](https://github.com/depthsky2016/filewise): renames files by what is inside them, on-device. An open-source Hazel alternative that needs no rules.
+- [Shotbox](https://github.com/depthsky2016/shotbox): reads the text in every screenshot on-device, so you can find it later by any word.
+- [Zapthen](https://github.com/depthsky2016/zapthen): hold the right mouse button to open a panel that searches apps, does quick math and browses the clipboard.
+
 ## License
 
 Code: MIT (`LICENSE`). Name and icon: see `TRADEMARK.md`. Third-party notices: `THIRD-PARTY-NOTICES.md`.
