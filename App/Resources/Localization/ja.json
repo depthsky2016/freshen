@@ -582,5 +582,8 @@
  "iPhone · App Store": "iPhone · App Store",
  "View in App Store": "App Storeで見る",
  "Nothing on this Mac matches “%@”": "このMacには「%@」がありません",
- "Search Picks and the Library": "厳選とライブラリで探す"
+ "Search Picks and the Library": "厳選とライブラリで探す",
+ "Uninstall Multiple": "まとめてアンインストール",
+ "Select apps to uninstall together; or hover an icon and click the circle, or ⌘-click icons": "複数のAppを選んでまとめてアンインストールします。アイコンにポインタを置いて右下の丸をクリックするか、⌘キーを押しながらクリックしても選べます",
+ "Select to uninstall several at once": "選択して、まとめてアンインストール"
 }

@@ -1035,7 +1035,7 @@
   "file": "Library.swift"
  },
  {
-  "zh": "点图标选择要卸载的 App",
+  "zh": "点图标勾选要卸载的 App",
   "en": "Click apps to select them",
   "file": "Library.swift"
  },
@@ -1095,13 +1095,13 @@
   "file": "Library.swift"
  },
  {
-  "zh": "选择",
-  "en": "Select",
+  "zh": "批量卸载",
+  "en": "Uninstall Multiple",
   "file": "Library.swift"
  },
  {
-  "zh": "选几个 App 一起卸载；也可以按住 ⌘ 点图标",
-  "en": "Select apps to uninstall together; or ⌘-click icons",
+  "zh": "勾选几个 App 一起卸载；也可以把鼠标移到图标上点右下角的圈，或按住 ⌘ 点图标",
+  "en": "Select apps to uninstall together; or hover an icon and click the circle, or ⌘-click icons",
   "file": "Library.swift"
  },
  {
@@ -1167,6 +1167,11 @@
  {
   "zh": "全部更新",
   "en": "Update All",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "勾选，一次卸载多个",
+  "en": "Select to uninstall several at once",
   "file": "Library.swift"
  },
  {

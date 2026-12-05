@@ -582,5 +582,8 @@
  "iPhone · App Store": "iPhone · App Store",
  "View in App Store": "Im App Store ansehen",
  "Nothing on this Mac matches “%@”": "Auf diesem Mac passt nichts zu „%@“",
- "Search Picks and the Library": "In Empfehlungen und Bibliothek suchen"
+ "Search Picks and the Library": "In Empfehlungen und Bibliothek suchen",
+ "Uninstall Multiple": "Mehrere deinstallieren",
+ "Select apps to uninstall together; or hover an icon and click the circle, or ⌘-click icons": "Mehrere Apps auswählen und zusammen deinstallieren; oder auf ein Symbol zeigen und den Kreis anklicken, oder mit ⌘ klicken",
+ "Select to uninstall several at once": "Auswählen, um mehrere auf einmal zu deinstallieren"
 }

@@ -109,7 +109,8 @@ struct LibraryView: View {
                                             picking: selecting && Installer.canUninstall(r.app) ? picked.contains(r.id) : nil,
                                             pickedCount: picked.contains(r.id) ? picked.count : 0,
                                             uninstallPicked: { askPicked() },
-                                            inPickMode: selecting && !Installer.canUninstall(r.app))
+                                            inPickMode: selecting && !Installer.canUninstall(r.app),
+                                            startPick: scope == .all && !selecting && Installer.canUninstall(r.app) ? { startPicking(r) } : nil)
                                         .onTapGesture { tap(r) }
                                         .popover(isPresented: Binding(get: { selection == r.id }, set: { if !$0 && selection == r.id { selection = nil } }), arrowEdge: .trailing) {
                                             AppInspector(selection: r.id, ask: ask, allow: allow, inPopover: true, dismiss: { selection = nil })
@@ -145,7 +146,7 @@ struct LibraryView: View {
                 Text(L10n.t("正在卸载 \(u.done) / \(u.total)", "Uninstalling \(u.done) / \(u.total)")).font(UP.small).monospacedDigit().foregroundStyle(.secondary)
                 Spacer()
             } else {
-                Text(picked.isEmpty ? L10n.t("点图标选择要卸载的 App", "Click apps to select them")
+                Text(picked.isEmpty ? L10n.t("点图标勾选要卸载的 App", "Click apps to select them")
                                     : L10n.t("已选 \(picked.count) 个", "\(picked.count) selected"))
                     .font(UP.small).foregroundStyle(picked.isEmpty ? .secondary : .primary).monospacedDigit()
                 if picked.count < pickable.count {
@@ -174,6 +175,12 @@ struct LibraryView: View {
 
     func askPicked() {
         model.askUninstall(model.libraryApps.filter { picked.contains($0.id) })
+    }
+
+    /// 悬停时点图标右下角的空圈：进入勾选并勾上这一个（12-05 作者「怎么能批量删除 App……应该有一个打勾的选项」）
+    func startPicking(_ r: CheckResult) {
+        selecting = true; selection = nil; model.ui(.enter_select)
+        picked = [r.id]
     }
 
     func togglePick(_ r: CheckResult) {
@@ -232,9 +239,11 @@ struct LibraryView: View {
             }
             Spacer(minLength: 16)
             if scope == .all && !model.results.isEmpty && !selecting {
-                Button(L10n.t("选择", "Select")) { selecting = true; selection = nil; model.ui(.enter_select) }
+                Button { selecting = true; selection = nil; model.ui(.enter_select) } label: {
+                    Label(L10n.t("批量卸载", "Uninstall Multiple"), systemImage: "checkmark.circle")
+                }
                     .buttonStyle(PillStyle())
-                    .help(L10n.t("选几个 App 一起卸载；也可以按住 ⌘ 点图标", "Select apps to uninstall together; or ⌘-click icons"))
+                    .help(L10n.t("勾选几个 App 一起卸载；也可以把鼠标移到图标上点右下角的圈，或按住 ⌘ 点图标", "Select apps to uninstall together; or hover an icon and click the circle, or ⌘-click icons"))
             }
             if scope != .confirm && !selecting { UpdateAllControl() }
         }
@@ -332,6 +341,8 @@ struct AppTile: View {
     var uninstallPicked: () -> Void = {}
     /// 在选择模式里但这个不能卸载（系统自带、常新自己）：整块变淡
     var inPickMode = false
+    /// 不在勾选时：悬停露出右下角的空圈，点了进入勾选并勾上这一个（nil = 这个不能卸载或不在「我的 App」全部）
+    var startPick: (() -> Void)? = nil
     @State private var hovering = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_HOVER"] != nil   // 出图核对悬停样子用
     var r: CheckResult { state.result }
 
@@ -343,7 +354,13 @@ struct AppTile: View {
                 .overlay { ring }
                 .overlay { if hovering, let a = hoverAction { hoverMask(a) } }
                 .overlay(alignment: .topTrailing) { if picking == nil && !inPickMode { badge.offset(x: 5, y: -4) } }
-                .overlay(alignment: .bottomTrailing) { if let p = picking { check(p).offset(x: 6, y: 6) } }
+                .overlay(alignment: .bottomTrailing) {
+                    if let p = picking { check(p).offset(x: 6, y: 6) }
+                    else if hovering, let s = startPick {
+                        Button(action: s) { check(false) }.buttonStyle(.plain).offset(x: 6, y: 6)
+                            .help(L10n.t("勾选，一次卸载多个", "Select to uninstall several at once"))
+                    }
+                }
                 .padding(6)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(selected ? Color.primary.opacity(0.09) : .clear))
             Text(model.displayName(r.app)).font(.system(size: 12, weight: .medium))

@@ -582,5 +582,8 @@
  "iPhone · App Store": "iPhone · App Store",
  "View in App Store": "App Store에서 보기",
  "Nothing on this Mac matches “%@”": "이 Mac에 “%@”이(가) 없습니다",
- "Search Picks and the Library": "추천과 라이브러리에서 찾기"
+ "Search Picks and the Library": "추천과 라이브러리에서 찾기",
+ "Uninstall Multiple": "여러 개 제거",
+ "Select apps to uninstall together; or hover an icon and click the circle, or ⌘-click icons": "여러 앱을 선택해 한꺼번에 제거합니다. 아이콘에 포인터를 올려 오른쪽 아래 원을 클릭하거나 ⌘를 누른 채 클릭해도 됩니다",
+ "Select to uninstall several at once": "선택해서 여러 개를 한꺼번에 제거"
 }
