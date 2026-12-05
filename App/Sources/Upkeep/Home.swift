@@ -89,6 +89,13 @@ struct HomeView: View {
                     .padding(.bottom, 16)
                 }
             }
+            .overlay {
+                if model.showIntro {
+                    IntroView(finish: { page = $0 }).environmentObject(model).transition(.opacity)
+                }
+            }
+            .toolbar(model.showIntro ? .hidden : .automatic, for: .windowToolbar)
+            .onAppear { if IntroData.shouldShow { model.showIntro = true } }
             .sheet(item: $model.uninstallPlan) { UninstallSheet(plan: $0).environmentObject(model) }
             .alert(item: $asking) { a in
                 switch a {
@@ -132,7 +139,7 @@ struct FloatingTabs: View {
     @Namespace private var ns
 
     /// 要你动手的都算：能直接装的、要确认的、没装上的、等退出的
-    var pending: Int { model.safeUpdates.count + model.toConfirm.count + model.failedInstalls.count + model.waitingForQuit.count }
+    var pending: Int { model.safeUpdates.count + model.toConfirm.count + model.failedInstalls.count + model.waitingForQuit.count + model.appStoreUpdates.count }
 
     // 12-05 00:0x 作者「设计感有点 AI 的感觉」：原来是浮在页面上的胶囊、绿色实心选中块、每个标签带图标和角标，
     // 像网页模板。改成 Mac 分段控件的样子：灰底槽、选中段是白色浅投影、只有字，数字跟在字后面用强调色。

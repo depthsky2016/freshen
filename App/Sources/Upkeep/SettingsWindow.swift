@@ -12,7 +12,7 @@ enum SettingsTab: String, Hashable, CaseIterable {
     case general, rules, ai, privacy
     var height: CGFloat {
         switch self {
-        case .general: return 600
+        case .general: return 710
         case .rules: return 660
         case .ai: return 660
         case .privacy: return 470
@@ -69,6 +69,7 @@ struct GeneralPane: View {
                     })).toggleStyle(.switch).labelsHidden()
                 }
             }
+            if PasswordFree.bundled { PasswordFreeGroup() }
             FormGroup(title: L10n.t("关于与反馈", "About & Feedback")) {
                 SettingRow(label: L10n.t("反馈问题", "Report a problem"),
                            detail: L10n.t("邮件会带上版本号和诊断 ID", "The email includes the version and diagnostic ID"), first: true) {
@@ -204,9 +205,8 @@ struct MacInstallChecker: FamilyInstallChecker {
 
 enum FamilyCard {
     static let host = "upkeep"
-    /// 线上登记表还没有 upkeep 这个宿主（要等 Upkeep 的图标定稿，gatheon.com 的机检要求有图标）。
-    /// 在那之前只用随包的表和图标，不取线上表：线上表一旦取到会盖掉随包表，卡就没了。登记表上线后改成 true。
-    static let remoteEnabled = false
+    /// 12-05 起 gatheon.com/family/v1.json 已有 upkeep 宿主，取线上表（取不到或解析不过仍用随包表）。
+    static let remoteEnabled = true
 
     static var resourceDir: URL {
         if let r = Bundle.main.resourceURL?.appendingPathComponent("Family"), FileManager.default.fileExists(atPath: r.path) { return r }
@@ -347,4 +347,41 @@ enum AboutWindow {
         w.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
+}
+
+// MARK: - 免密更新
+
+struct PasswordFreeGroup: View {
+    @State private var on = PasswordFree.isOn
+    @State private var waiting = PasswordFree.waitingApproval
+    let tick = NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+
+    var note: String {
+        if waiting { return L10n.t("还差一步：在系统设置「登录项与扩展」里，把「常新」的开关打开。", "One more step: in System Settings › Login Items & Extensions, switch on Freshen.") }
+        return L10n.t("有些 App 是用管理员身份装的，换新版、还原、卸载都要密码。打开后在系统设置里允许一次，以后不再问。常新会用一个只负责挪动「应用程序」里 App 的小助手。",
+                      "Some apps were installed by an administrator, so updating, restoring or uninstalling them needs a password. Allow once in System Settings and Freshen won't ask again. It uses a small helper that only moves apps in Applications.")
+    }
+
+    var body: some View {
+        FormGroup(note: note) {
+            SettingRow(label: L10n.t("免密更新", "Password-free updates"), first: true) {
+                HStack(spacing: 8) {
+                    if waiting {
+                        Button(L10n.t("打开系统设置", "Open System Settings")) { SMAppService.openSystemSettingsLoginItems() }
+                    }
+                    Toggle("", isOn: Binding(get: { on || waiting }, set: { want in
+                        if want { _ = PasswordFree.turnOn() } else { PasswordFree.turnOff() }
+                        refresh()
+                    })).toggleStyle(.switch).labelsHidden()
+                }
+            }
+        }
+        .onReceive(tick) { _ in refresh() }
+        .task {
+            // 用户在系统设置里点完回来，开关跟着变（最多看 3 分钟）
+            for _ in 0..<180 where !Task.isCancelled { refresh(); try? await Task.sleep(nanoseconds: 1_000_000_000) }
+        }
+    }
+
+    func refresh() { on = PasswordFree.isOn; waiting = PasswordFree.waitingApproval }
 }

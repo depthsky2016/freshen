@@ -40,6 +40,10 @@ final class Model: ObservableObject {
     @Published var uninstallBatch: UninstallBatch?
     /// 多个一起卸载时的进度
     @Published var uninstalling: (done: Int, total: Int)?
+    /// 开场动画（第一次打开放一次，帮助菜单里能再看）
+    @Published var showIntro = false
+    /// 查的过程中逐个出来的结果：路径 → 有没有新版本（开场动画用）
+    @Published var live: [String: Bool] = [:]
     private var brew: HomebrewCatalog?
 
     struct RunSummary { var installed = 0; var waiting = 0; var failed = 0; var already = 0 }
@@ -52,7 +56,7 @@ final class Model: ObservableObject {
     var allowAuto = true
 
     init() {
-        installer.privilegedRunner = { cmd in Model.runPrivileged(cmd) }
+        installer.privilegedRunner = { ops in PasswordFree.run(ops) }
         if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil { installer.restorePending() }
         installer.onPendingFinished = { [weak self] app, result in
             Task { @MainActor in
@@ -70,6 +74,16 @@ final class Model: ObservableObject {
         // upk / AI 写了记录也刷新
         DistributedNotificationCenter.default().addObserver(forName: RecordStore.didChangeDistributed, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.reloadRecords() }
+        }
+        NotificationCenter.default.addObserver(forName: PasswordFree.didAsk, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                guard PasswordFree.waitingApproval else { return }
+                self?.notice = L10n.t("在打开的系统设置里，把「常新」的开关打开，这次更新会接着装。", "In System Settings, switch on Freshen. This update continues right after.")
+            }
+        }
+        // 从 App Store 回来时看一眼：装好了的从「App Store 的更新」里拿掉
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.refreshAppStore() }
         }
         reloadRecords()
         installer.pruneBackups()
@@ -121,6 +135,40 @@ final class Model: ObservableObject {
     var appStoreUpdates: [(CheckResult, UpdateInfo)] {
         results.compactMap { r in if case .managedByAppStore(let i?) = r.status { return (r, i) }; return nil }
     }
+    /// 打开 App Store：给了某个 App 的页面就开那一页，否则开「更新」页（那里有「全部更新」）。
+    func openAppStore(_ page: URL?) {
+        let store = page.flatMap { URL(string: $0.absoluteString.replacingOccurrences(of: "https://", with: "macappstore://")) }
+        if let u = store ?? URL(string: "macappstore://showUpdatesPage") { NSWorkspace.shared.open(u) }
+        appStoreWatch?.cancel()
+        // App Store 装的时候常新可能一直在前台没被切走：每 15 秒看一次，最多 15 分钟
+        appStoreWatch = Task { [weak self] in
+            for _ in 0..<60 {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                guard let self, !Task.isCancelled else { return }
+                self.refreshAppStore()
+                if self.appStoreUpdates.isEmpty { return }
+            }
+        }
+    }
+    private var appStoreWatch: Task<Void, Never>?
+
+    /// 重新读一遍磁盘上的版本，App Store 已经装好的改成「已是最新」。
+    func refreshAppStore() {
+        guard !checking, !appStoreUpdates.isEmpty else { return }
+        var n = 0
+        results = results.map { r in
+            guard case .managedByAppStore(let i?) = r.status, let now = Inventory.read(r.app.url) else { return r }
+            guard !Version.isOutdated(installedVersion: now.version, installedBuild: now.build, remoteVersion: i.version, remoteBuild: nil) else { return r }
+            n += 1
+            return CheckResult(app: now, status: .managedByAppStore(nil))
+        }
+        if n > 0 { notice = L10n.t("App Store 刚更新好 \(n) 个 App。", "The App Store just updated \(n) apps.") }
+    }
+
+    nonisolated static func hasUpdate(_ s: AppStatus) -> Bool {
+        switch s { case .updateAvailable, .managedByAppStore(.some): return true; default: return false }
+    }
+
     func group(_ match: (AppStatus) -> Bool) -> [CheckResult] { results.filter { match($0.status) } }
     var upToDate: [CheckResult] { group { if case .upToDate = $0 { return true }; if case .managedByAppStore(nil) = $0 { return true }; return false } }
     var unknown: [CheckResult] { group { $0 == .unknown } }
@@ -190,8 +238,12 @@ final class Model: ObservableObject {
         checking = true
         lastRun = nil
         progress = (0, 0)
+        live = [:]
         let r = await checker.run { p in
-            Task { @MainActor in self.progress = (p.done, p.total) }
+            Task { @MainActor in
+                self.progress = (p.done, p.total)
+                if let x = p.last { self.live[x.app.path] = Model.hasUpdate(x.status) }
+            }
         }
         results = r
         let pending = installer.pendingIDs
@@ -483,18 +535,4 @@ final class Model: ObservableObject {
         }
     }
 
-    // MARK: 管理员授权
-
-    nonisolated static func runPrivileged(_ cmd: String) -> Bool {
-        let escaped = cmd.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        let src = "do shell script \"\(escaped)\" with administrator privileges"
-        var ok = false
-        let work = {
-            var err: NSDictionary?
-            NSAppleScript(source: src)?.executeAndReturnError(&err)
-            ok = (err == nil)
-        }
-        if Thread.isMainThread { work() } else { DispatchQueue.main.sync(execute: work) }
-        return ok
-    }
 }

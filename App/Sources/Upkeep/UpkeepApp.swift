@@ -19,6 +19,7 @@ struct UpkeepApp: App {
             }
             CommandGroup(after: .help) {
                 Button(L10n.t("反馈问题…", "Send Feedback…")) { AboutPanel.mailFeedback() }
+                Button(L10n.t("再看一遍开场", "Replay Intro")) { Telemetry.shared.track(.ui(.intro_replay)); delegate.showMain(); model.showIntro = true }
             }
             CommandGroup(replacing: .newItem) {
                 Button(L10n.t("重新检查", "Check Again")) { Task { await model.check() } }.keyboardShortcut("r")

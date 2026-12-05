@@ -195,9 +195,9 @@ struct LibraryView: View {
             if u.verdict.kind == .major { ask(u) } else { Task { await model.install(u) } }
         case .failed(let u, _):
             if model.isTeamChange(u) { allow(u) } else { Task { await model.install(u) } }
-        case .appStore:
+        case .appStore(_, let i):
             model.ui(.open_app_store)
-            if let url = URL(string: "macappstore://showUpdatesPage") { NSWorkspace.shared.open(url) }
+            model.openAppStore(i.storeURL)
         default: selection = r.id
         }
     }
@@ -589,7 +589,7 @@ struct AppInspector: View {
         case .appStore:
             PillButton(title: L10n.t("打开 App Store", "Open App Store")) {
                 model.ui(.open_app_store)
-                if let u = URL(string: "macappstore://showUpdatesPage") { NSWorkspace.shared.open(u) }
+                model.openAppStore(nil)
             }
         case .current(let r):
             if let rec = model.lastUpdate(r.app.bundleID), rec.canRollBack {

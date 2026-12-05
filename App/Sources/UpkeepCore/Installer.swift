@@ -1,4 +1,5 @@
 import Foundation
+@_exported import HelperShared
 import AppKit
 import CryptoKit
 
@@ -84,7 +85,7 @@ public final class Installer: @unchecked Sendable {
     /// 退出后完成安装时回调（UI 用来刷新）
     public var onPendingFinished: (@Sendable (InstalledApp, Result<String, Error>) -> Void)?
     /// 没权限时请求管理员授权执行的命令（App 里用 AppleScript 实现；命令行为 nil）
-    public var privilegedRunner: (@Sendable (String) -> Bool)?
+    public var privilegedRunner: (@Sendable ([PrivOp]) -> Bool)?
     let records = RecordStore.shared
 
     /// 旧版本与数据快照保留天数、总量上限
@@ -606,8 +607,7 @@ public final class Installer: @unchecked Sendable {
             catch { try? fm.moveItem(at: aDest, to: a); throw error }
         } catch {
             guard let runner = privilegedRunner else { throw InstallError.permissionDenied(a.path) }
-            let cmd = "/bin/mv \(q(a.path)) \(q(aDest.path)) && /bin/mv \(q(b.path)) \(q(bDest.path)) && /usr/sbin/chown -R \(NSUserName()) \(q(aDest.path)) && /usr/bin/touch \(q(aDest.path))"
-            guard runner(cmd) else { throw InstallError.permissionDenied(a.path) }
+            guard runner([.move(a.path, aDest.path), .move(b.path, bDest.path), .chown(aDest.path), .touch(aDest.path)]) else { throw InstallError.permissionDenied(a.path) }
         }
     }
 

@@ -94,7 +94,7 @@ extension Installer {
         do { try fm.moveItem(at: app, to: dest) }
         catch {
             guard let runner = privilegedRunner,
-                  runner("/bin/mv \(q(app.path)) \(q(dest.path)) && /usr/sbin/chown -R \(NSUserName()) \(q(dest.path))") else { throw InstallError.permissionDenied(dest.path) }
+                  runner([.move(app.path, dest.path), .chown(dest.path)]) else { throw InstallError.permissionDenied(dest.path) }
         }
         Shell.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", dest.path], timeout: 30)
 

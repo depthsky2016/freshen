@@ -50,7 +50,7 @@ struct TimelineView: View {
                 }
                 if model.results.isEmpty {
                     Text(L10n.t("正在检查这台 Mac 上的 App…", "Checking the apps on this Mac…")).font(UP.body).padding(.top, 24)
-                } else if groups.isEmpty && waiting.isEmpty {
+                } else if groups.isEmpty && waiting.isEmpty && model.appStoreUpdates.isEmpty {
                     HStack(spacing: 12) {
                         Image(systemName: "checkmark.circle.fill").font(.system(size: 26)).foregroundStyle(UP.accent)
                         Text(L10n.t("App 都是最新版本", "All apps are up to date")).font(UP.body)
@@ -67,7 +67,7 @@ struct TimelineView: View {
                             ForEach(g.items, id: \.id) { TimelineRow(item: $0, ask: ask, allow: allow) }
                         }
                     }
-                    if !model.appStoreUpdates.isEmpty { appStoreLine.padding(.top, 26) }
+                    AppStoreBlock(query: query)
                 }
                 if !recent.isEmpty { recentBlock }
             }
@@ -179,16 +179,6 @@ struct TimelineView: View {
         return [first] + dated
     }
 
-    var appStoreLine: some View {
-        HStack(spacing: 10) {
-            Text(L10n.t("App Store 里还有 \(model.appStoreUpdates.count) 个更新", "\(model.appStoreUpdates.count) more updates in the App Store"))
-                .font(UP.small).foregroundStyle(.secondary)
-            Button(L10n.t("打开 App Store", "Open App Store")) {
-                model.ui(.open_app_store)
-                if let u = URL(string: "macappstore://showUpdatesPage") { NSWorkspace.shared.open(u) }
-            }.buttonStyle(UPLink()).font(UP.small)
-        }
-    }
 }
 
 struct TimelineRow: View {

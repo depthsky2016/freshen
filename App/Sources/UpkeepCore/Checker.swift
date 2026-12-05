@@ -9,7 +9,7 @@ public final class Checker: @unchecked Sendable {
         self.roots = roots; self.ignore = ignore
     }
 
-    public struct Progress: Sendable { public let done: Int; public let total: Int }
+    public struct Progress: Sendable { public let done: Int; public let total: Int; public var last: CheckResult? = nil }
 
     public func run(progress: (@Sendable (Progress) -> Void)? = nil) async -> [CheckResult] {
         let catalog = await HomebrewCatalog.load()
@@ -26,7 +26,7 @@ public final class Checker: @unchecked Sendable {
         let results = await concurrentMap(apps, limit: 16) { app in
             let r = await self.check(app, catalog: catalog, mas: mas)
             let n = counter.increment()
-            progress?(Progress(done: n, total: total))
+            progress?(Progress(done: n, total: total, last: r))
             return r
         }
         var safe = 0, major = 0, fresh = 0, ignored = 0, store = 0, unknown = 0, failed = 0

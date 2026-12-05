@@ -1,0 +1,114 @@
+import SwiftUI
+import AppKit
+import ServiceManagement
+import UpkeepCore
+
+// 免密更新（12-05 作者「更新产品的时候会提示输入密码，这个可以做成用户确认一次就可以吗」）。
+// 有些 App 是用管理员身份装的（装包器装的、别的电脑拷来的），换新版、还原、卸载都要管理员权限。
+// 以前每次弹一次密码框；现在第一次碰到时问一句，用户在系统设置里确认一次，常新带的小助手就替它挪，以后不再问。
+// 小助手只认常新本体的签名，只做「挪 .app、交还给当前用户、更新修改时间」，规则见 HelperShared。
+
+enum PasswordFree {
+    static let service = SMAppService.daemon(plistName: HelperIDs.plistName)
+    private static let offeredKey = "passwordFreeOffered"
+
+    /// 这个包里带了小助手（自行构建的开源版不带，退回输密码）
+    static var bundled: Bool {
+        FileManager.default.fileExists(atPath: Bundle.main.bundleURL
+            .appendingPathComponent("Contents/Library/LaunchDaemons/\(HelperIDs.plistName)").path)
+    }
+    static var isOn: Bool { bundled && service.status == .enabled }
+    static var waitingApproval: Bool { bundled && service.status == .requiresApproval }
+
+    /// 打开：登记小助手；系统要用户在「登录项与扩展」里点一下，就把那一页打开。
+    @discardableResult
+    static func turnOn() -> Bool {
+        guard bundled else { return false }
+        Telemetry.shared.track(.ui(.password_free_on))
+        if service.status != .enabled { try? service.register() }
+        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        return service.status == .enabled
+    }
+
+    static func turnOff() {
+        Telemetry.shared.track(.ui(.password_free_off))
+        try? service.unregister()
+    }
+
+    // MARK: 执行
+
+    /// 在后台线程调用。先走小助手；没开就在第一次时问一句要不要开，再不行退回输密码。
+    nonisolated static func run(_ ops: [PrivOp]) -> Bool {
+        if isOn, viaHelper(ops) == true { return true }
+        if bundled && !UserDefaults.standard.bool(forKey: offeredKey) {
+            UserDefaults.standard.set(true, forKey: offeredKey)
+            if askToTurnOn(), waitForApproval(), viaHelper(ops) == true { return true }
+        }
+        return viaPassword(ops)
+    }
+
+    /// 系统设置里点了「允许」就继续；最多等 2 分钟，等不到就这次输密码。
+    nonisolated static func waitForApproval() -> Bool {
+        let deadline = Date().addingTimeInterval(120)
+        while Date() < deadline {
+            switch service.status {
+            case .enabled: return true
+            case .notRegistered, .notFound: return false
+            default: Thread.sleep(forTimeInterval: 1)
+            }
+        }
+        return false
+    }
+
+    nonisolated static func askToTurnOn() -> Bool {
+        var yes = false
+        let work = { MainActor.assumeIsolated {
+            let a = NSAlert()
+            a.messageText = L10n.t("这个 App 要管理员密码才能换", "This app needs your admin password to replace")
+            a.informativeText = L10n.t("它是用管理员身份装的。可以打开「免密更新」：在系统设置里允许一次，以后更新、还原、卸载这类 App 都不用再输密码。设置里随时能关。",
+                                       "It was installed by an administrator. Turn on Password-Free Updates: allow it once in System Settings, and Freshen won't ask for your password again when it updates, restores or uninstalls apps like this. You can turn it off in Settings.")
+            a.addButton(withTitle: L10n.t("打开免密更新", "Turn On"))
+            a.addButton(withTitle: L10n.t("这次输入密码", "Enter Password This Time"))
+            NSApp.activate(ignoringOtherApps: true)
+            if a.runModal() == .alertFirstButtonReturn {
+                yes = true
+                _ = turnOn()
+                NotificationCenter.default.post(name: PasswordFree.didAsk, object: nil)
+            }
+        } }
+        if Thread.isMainThread { work() } else { DispatchQueue.main.sync(execute: work) }
+        return yes
+    }
+    static let didAsk = Notification.Name("PasswordFreeDidAsk")
+
+    /// 返回 nil 表示没连上小助手（交给输密码兜底），true/false 是小助手的结果。
+    nonisolated static func viaHelper(_ ops: [PrivOp]) -> Bool? {
+        let c = NSXPCConnection(machServiceName: HelperIDs.machService, options: .privileged)
+        c.remoteObjectInterface = NSXPCInterface(with: FreshenHelperProtocol.self)
+        c.resume()
+        defer { c.invalidate() }
+        let sem = DispatchSemaphore(value: 0)
+        final class Box: @unchecked Sendable { var v: Bool?; var why: String? }
+        let box = Box()
+        let proxy = c.remoteObjectProxyWithErrorHandler { _ in sem.signal() } as? FreshenHelperProtocol
+        guard let proxy else { return nil }
+        proxy.run(ops.map(\.wire)) { ok, why in box.v = ok; box.why = why; sem.signal() }
+        guard sem.wait(timeout: .now() + 60) == .success else { return nil }
+        if let why = box.why { NSLog("Freshen helper: %@", why) }
+        return box.v
+    }
+
+    nonisolated static func viaPassword(_ ops: [PrivOp]) -> Bool {
+        let cmd = ops.map { $0.shell(user: NSUserName()) }.joined(separator: " && ")
+        let escaped = cmd.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        let src = "do shell script \"\(escaped)\" with administrator privileges"
+        var ok = false
+        let work = {
+            var err: NSDictionary?
+            NSAppleScript(source: src)?.executeAndReturnError(&err)
+            ok = (err == nil)
+        }
+        if Thread.isMainThread { work() } else { DispatchQueue.main.sync(execute: work) }
+        return ok
+    }
+}

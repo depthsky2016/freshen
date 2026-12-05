@@ -69,6 +69,7 @@ upk guide                                 instructions for AI tools
 | Bundle ID | the official one | `dev.local.freshen` (separate preferences and records) |
 | Anonymous statistics | on by default, can be turned off | none; no switch shown |
 | Auto-update | delivered through the official channel | none; `git pull` and rebuild |
+| Password-free updates | yes: allow once in System Settings and replacing admin-installed apps stops asking for a password (helper `FreshenHelper`, accepts only the official signature) | no; asks for the password each time |
 | Name and icon | official | not licensed with the code, see `TRADEMARK.md` |
 
 ## License

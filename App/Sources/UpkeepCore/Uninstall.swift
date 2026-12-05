@@ -111,7 +111,7 @@ extension Installer {
         do { try fm.moveItem(at: app.url, to: appDest) }
         catch {
             guard let runner = privilegedRunner,
-                  runner("/bin/mv \(q(app.path)) \(q(appDest.path)) && /usr/sbin/chown -R \(NSUserName()) \(q(appDest.path))") else {
+                  runner([.move(app.path, appDest.path), .chown(appDest.path)]) else {
                 try? fm.removeItem(at: box)
                 throw InstallError.permissionDenied(app.path)
             }
@@ -164,7 +164,7 @@ extension Installer {
             do { try fm.moveItem(at: src, to: dst) }
             catch {
                 if original == orig.path, let runner = privilegedRunner,
-                   runner("/bin/mv \(q(src.path)) \(q(dst.path))") { continue }
+                   runner([.move(src.path, dst.path)]) { continue }
                 if original == orig.path { throw InstallError.permissionDenied(dst.path) }
             }
         }

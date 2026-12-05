@@ -1,0 +1,114 @@
+import Foundation
+
+// 免密更新小助手（12-05 作者「更新产品的时候会提示输入密码……做成用户确认一次就可以」）。
+// 小助手是一个按需启动的系统守护进程（SMAppService.daemon），用户在系统设置里确认一次，
+// 之后替换、还原、卸载「用管理员身份装的 App」都不再问密码。
+// 它只认常新本身（代码签名核对），只做三件事：挪动 .app、把 .app 交还给当前用户、更新修改时间。
+
+public enum HelperIDs {
+    public static let machService = "dev.local.freshen.helper"
+    public static let plistName = "dev.local.freshen.helper.plist"
+    public static let appIdentifier = "dev.local.freshen"
+    public static let teamID = "295NB7L9NZ"
+    public static let version = "1"
+    /// 小助手只接受这个签名的连接：常新本体、同一个开发者账号、Apple 签发的证书链。
+    public static let clientRequirement = "anchor apple generic and identifier \"\(appIdentifier)\" and certificate leaf[subject.OU] = \"\(teamID)\""
+}
+
+/// 小助手的 XPC 接口。ops 每项是 ["move", 从, 到] / ["chown", 路径] / ["touch", 路径]。
+@objc public protocol FreshenHelperProtocol {
+    func run(_ ops: [[String]], reply: @escaping (Bool, String?) -> Void)
+    func version(reply: @escaping (String) -> Void)
+}
+
+/// 要提权才能做的一步。
+public enum PrivOp: Sendable, Equatable {
+    case move(String, String)
+    case chown(String)
+    case touch(String)
+
+    public var wire: [String] {
+        switch self {
+        case .move(let a, let b): return ["move", a, b]
+        case .chown(let p): return ["chown", p]
+        case .touch(let p): return ["touch", p]
+        }
+    }
+
+    public init?(wire w: [String]) {
+        switch (w.first, w.count) {
+        case ("move", 3): self = .move(w[1], w[2])
+        case ("chown", 2): self = .chown(w[1])
+        case ("touch", 2): self = .touch(w[1])
+        default: return nil
+        }
+    }
+
+    /// 没有小助手时退回「输一次密码」的老办法：拼成一条 shell 命令。
+    public func shell(user: String) -> String {
+        func q(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        switch self {
+        case .move(let a, let b): return "/bin/mv \(q(a)) \(q(b))"
+        case .chown(let p): return "/usr/sbin/chown -R \(q(user)) \(q(p))"
+        case .touch(let p): return "/usr/bin/touch \(q(p))"
+        }
+    }
+}
+
+/// 小助手收到请求后逐条核对的规则（单独拿出来，方便测试）。
+public struct HelperPolicy {
+    public let home: String
+    public let uid: uid_t
+    /// 测试时换成临时目录
+    public var applicationsRoots: [String]
+    public var ownerOf: (String) -> uid_t?
+
+    public init(home: String, uid: uid_t, applicationsRoots: [String] = ["/Applications"],
+                ownerOf: @escaping (String) -> uid_t? = HelperPolicy.owner) {
+        self.home = home; self.uid = uid; self.applicationsRoots = applicationsRoots; self.ownerOf = ownerOf
+    }
+
+    public static func owner(_ path: String) -> uid_t? {
+        var st = stat()
+        return lstat(path, &st) == 0 ? st.st_uid : nil
+    }
+
+    public static func isSymlink(_ path: String) -> Bool {
+        var st = stat()
+        return lstat(path, &st) == 0 && (st.st_mode & S_IFMT) == S_IFLNK
+    }
+
+    /// 绝对路径、不含 . 和 ..、最后一段是 .app
+    func cleanApp(_ p: String) -> Bool {
+        guard p.hasPrefix("/"), p.hasSuffix(".app") else { return false }
+        let parts = p.split(separator: "/", omittingEmptySubsequences: false).dropFirst()
+        return !parts.contains { $0 == "." || $0 == ".." || $0.isEmpty }
+    }
+
+    /// 放 .app 的地方：「应用程序」（含子文件夹），或者这个用户自己的文件夹。
+    func allowedParent(_ dir: String) -> Bool {
+        if applicationsRoots.contains(where: { dir == $0 || dir.hasPrefix($0 + "/") }) { return true }
+        if dir == home || dir.hasPrefix(home + "/") { return ownerOf(dir) == uid }
+        // 下载、解包用的临时目录在 /private/var/folders 下，归这个用户
+        if dir.hasPrefix("/private/var/folders/") || dir.hasPrefix("/var/folders/") { return ownerOf(dir) == uid }
+        return false
+    }
+
+    public func check(_ op: PrivOp, exists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }) -> String? {
+        func parent(_ p: String) -> String { (p as NSString).deletingLastPathComponent }
+        switch op {
+        case .move(let a, let b):
+            guard cleanApp(a), cleanApp(b) else { return "只能挪 .app：\(a) → \(b)" }
+            guard !HelperPolicy.isSymlink(a) else { return "不挪符号链接：\(a)" }
+            guard allowedParent(parent(a)), allowedParent(parent(b)) else { return "位置不在允许范围：\(a) → \(b)" }
+            guard !exists(b) else { return "目标已存在：\(b)" }
+            // 两头至少有一头在用户自己的地方：不能在「应用程序」里随意搬来搬去
+            let inApps = { (p: String) in self.applicationsRoots.contains { parent(p) == $0 || parent(p).hasPrefix($0 + "/") } }
+            guard !(inApps(a) && inApps(b)) else { return "不在「应用程序」内部搬动：\(a) → \(b)" }
+            return nil
+        case .chown(let p), .touch(let p):
+            guard cleanApp(p), !HelperPolicy.isSymlink(p), allowedParent(parent(p)) else { return "位置不在允许范围：\(p)" }
+            return nil
+        }
+    }
+}
