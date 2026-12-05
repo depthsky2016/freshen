@@ -4,6 +4,8 @@
 
 Freshen is an app updater for the Mac. It scans the apps in your Applications folder, finds the ones with a newer version, installs them in one click, and can roll back to the previous version if something goes wrong. It also ships a command-line tool, `upk`, which can double as an MCP server for AI assistants.
 
+![Freshen's Picks page: hand-checked apps grouped by use, each one a click to install](assets/shot-picks-en.webp)
+
 ## What it does
 
 - Reads each app's name, version and developer signature and compares them on your Mac.
