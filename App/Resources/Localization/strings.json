@@ -2575,11 +2575,6 @@
   "file": "InstallNew.swift"
  },
  {
-  "zh": "没有通过 Apple 公证检查",
-  "en": "Did not pass Apple notarization check",
-  "file": "InstallNew.swift"
- },
- {
   "zh": "「应用程序」里已经有 %@",
   "en": "%@ is already in Applications",
   "file": "InstallNew.swift"
@@ -2625,8 +2620,18 @@
   "file": "Installer.swift"
  },
  {
+  "zh": "安装包的签名对不上，可能没下载完整或被人改过，没替换",
+  "en": "The package’s signature doesn’t check out; it may be incomplete or altered. Not replaced",
+  "file": "Installer.swift"
+ },
+ {
   "zh": "签名校验没过，没替换：%@",
   "en": "Signature check failed: %@",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "这一版没有通过 Apple 公证检查，没替换。开发者补上公证后会再提醒你",
+  "en": "This version didn’t pass Apple’s notarization check; not replaced",
   "file": "Installer.swift"
  },
  {

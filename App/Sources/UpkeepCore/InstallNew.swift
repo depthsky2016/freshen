@@ -100,9 +100,9 @@ extension Installer {
             throw InstallError.shell(L10n.t("本机已经装了 \(info.name)，不会覆盖", "\(info.name) is already on this Mac"))
         }
 
-        _ = Shell.run("/usr/bin/xattr", ["-cr", app.path], timeout: 120)
+        Installer.stripDetritus(app)
         let sig = Shell.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path], timeout: 300)
-        guard sig?.status == 0 else { throw InstallError.signatureInvalid(sig?.stderr.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") }
+        guard sig?.status == 0 else { throw InstallError.signatureInvalid("") }
         let team = Installer.teamInfo(app)
         if let want = s.teamID {
             guard team.id == want else { throw InstallError.teamMismatch(old: want, new: team.id ?? L10n.t("没有开发者签名", "unsigned")) }
@@ -110,7 +110,7 @@ extension Installer {
             throw InstallError.signatureInvalid(L10n.t("没有开发者签名", "No developer signature"))
         }
         let gate = Shell.run("/usr/sbin/spctl", ["--assess", "--type", "execute", app.path], timeout: 120)
-        guard gate?.status == 0 else { throw InstallError.signatureInvalid(L10n.t("没有通过 Apple 公证检查", "Did not pass Apple notarization check")) }
+        guard gate?.status == 0 else { throw InstallError.notNotarized }
 
         progress(Progress(stage: .installing, fraction: 0.5))
         let dest = destDir.appendingPathComponent(app.lastPathComponent)

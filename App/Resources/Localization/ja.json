@@ -585,5 +585,7 @@
  "Search Picks and the Library": "厳選とライブラリで探す",
  "Uninstall Multiple": "まとめてアンインストール",
  "Select apps to uninstall together; or hover an icon and click the circle, or ⌘-click icons": "複数のAppを選んでまとめてアンインストールします。アイコンにポインタを置いて右下の丸をクリックするか、⌘キーを押しながらクリックしても選べます",
- "Select to uninstall several at once": "選択して、まとめてアンインストール"
+ "Select to uninstall several at once": "選択して、まとめてアンインストール",
+ "The package’s signature doesn’t check out; it may be incomplete or altered. Not replaced": "パッケージの署名が一致しません。ダウンロードが不完全か改ざんされた可能性があるため、置き換えていません",
+ "This version didn’t pass Apple’s notarization check; not replaced": "このバージョンは Apple の公証チェックを通過していないため、置き換えていません"
 }

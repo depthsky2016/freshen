@@ -33,6 +33,8 @@ public final class Installer: @unchecked Sendable {
         case signatureInvalid(String), teamMismatch(old: String, new: String), notNewer(String), alreadyCurrent
         case checksumMismatch, edSignatureInvalid, permissionDenied(String), brewFailed(String), shell(String), appRunning
         case extractFailed(String), download(String)
+        /// 签名有效、开发者也对，但这一版没有通过 Apple 公证检查
+        case notNotarized
         /// 新版改了名字、换了 Bundle ID（Hve Notes → Gridea）：不是同一个 App，不替换
         case renamed(name: String, id: String)
         /// dmg 里真正的安装包是 pkg（Synology Note Station：外面是 Automator 小助手）
@@ -45,7 +47,7 @@ public final class Installer: @unchecked Sendable {
         public var isSecurity: Bool {
             switch self {
             case .signatureInvalid, .teamMismatch, .checksumMismatch, .edSignatureInvalid, .bundleMismatch, .notNewer,
-                 .renamed, .pkgInside, .needsInstaller, .handedToInstaller: return true
+                 .renamed, .notNotarized, .pkgInside, .needsInstaller, .handedToInstaller: return true
             default: return false
             }
         }
@@ -55,7 +57,10 @@ public final class Installer: @unchecked Sendable {
             case .unsupportedArchive: return L10n.t("不认识的安装包格式", "Unsupported package format")
             case .appNotFoundInArchive: return L10n.t("安装包里没找到这个 App", "App not found in package")
             case .bundleMismatch(let b): return L10n.t("安装包里是另一个 App（\(b)），没替换", "Package contains a different app (\(b))")
-            case .signatureInvalid(let m): return L10n.t("签名校验没过，没替换：\(m)", "Signature check failed: \(m)")
+            case .signatureInvalid(let m): return m.isEmpty
+                ? L10n.t("安装包的签名对不上，可能没下载完整或被人改过，没替换", "The package’s signature doesn’t check out; it may be incomplete or altered. Not replaced")
+                : L10n.t("签名校验没过，没替换：\(m)", "Signature check failed: \(m)")
+            case .notNotarized: return L10n.t("这一版没有通过 Apple 公证检查，没替换。开发者补上公证后会再提醒你", "This version didn’t pass Apple’s notarization check; not replaced")
             case .teamMismatch(let o, let n): return L10n.t("开发者签名变了：旧版是 \(o)，新版是 \(n)", "Developer signature changed: \(o) → \(n)")
             case .alreadyCurrent: return L10n.t("本机已是这一版", "Already this version")
             case .notNewer(let v): return L10n.t("下载到的版本（\(v)）并不比本机新，没替换", "Downloaded version (\(v)) is not newer")
@@ -136,7 +141,7 @@ public final class Installer: @unchecked Sendable {
             }
             return out
         } catch {
-            if case InstallError.alreadyCurrent = error { report(.already_current, .none) } else { report(.failed, TelemetryEvent.reason(error)) }
+            if case InstallError.alreadyCurrent = error { report(.already_current, .none) } else { report(TelemetryEvent.result(error), TelemetryEvent.reason(error)) }
             throw error
         }
     }
@@ -511,9 +516,9 @@ public final class Installer: @unchecked Sendable {
         guard let n = Inventory.read(new) else { throw InstallError.appNotFoundInArchive }
         // 从 dmg / zip 拷出来的文件可能带 Finder 信息等扩展属性，严格验签会报 detritus（Edge、ProtonVPN、TG Pro）。
         // 扩展属性不在代码签名范围内，清掉再验。
-        _ = Shell.run("/usr/bin/xattr", ["-cr", new.path], timeout: 120)
+        Installer.stripDetritus(new)
         let sig = Shell.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", new.path], timeout: 300)
-        guard sig?.status == 0 else { throw InstallError.signatureInvalid(sig?.stderr.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") }
+        guard sig?.status == 0 else { rec.note = Installer.codesignDetail(sig?.stderr ?? "", root: new); throw InstallError.signatureInvalid("") }
         let oldTeam = Installer.teamInfo(old.url), newTeam = Installer.teamInfo(new)
         rec.teamID = newTeam.id; rec.teamName = newTeam.name; rec.sameTeam = oldTeam.id == newTeam.id
         func who(_ t: (id: String?, name: String?)) -> String {
@@ -538,7 +543,7 @@ public final class Installer: @unchecked Sendable {
         if newTeam.id != nil {
             let gate = Shell.run("/usr/sbin/spctl", ["--assess", "--type", "execute", new.path], timeout: 120)
             rec.notarized = gate?.status == 0
-            guard gate?.status == 0 else { throw InstallError.signatureInvalid(L10n.t("没有通过 Apple 公证检查", "Did not pass Apple notarization check")) }
+            guard gate?.status == 0 else { rec.note = Installer.codesignDetail(gate?.stderr ?? "", root: new); throw InstallError.notNotarized }
         }
         let newer = Version.isOutdated(installedVersion: old.version, installedBuild: old.build, remoteVersion: n.version, remoteBuild: n.build)
         if !newer {
@@ -550,6 +555,31 @@ public final class Installer: @unchecked Sendable {
             throw InstallError.notNewer(n.version)
         }
         return n.version
+    }
+
+    /// 清掉拷贝带来的 Finder 信息、隔离标记等扩展属性（严格验签会报 detritus：Edge、ProtonVPN、TG Pro），
+    /// 但保留 com.apple.cs.*：非 Mach-O 文件放在 MacOS/、Frameworks/ 里时，签名就存在这几个扩展属性里
+    /// （VLC 的 plugins/*.jar、腾讯柠檬的 Frameworks/*.plist）。以前 `xattr -cr` 全清，把签名一起清掉，
+    /// 验签报「code object is not signed at all」，这是 0.8.5 及以前「签名校验没过」的主要来源。
+    public static func stripDetritus(_ root: URL) {
+        func strip(_ path: String) {
+            let size = listxattr(path, nil, 0, XATTR_NOFOLLOW)
+            guard size > 0 else { return }
+            var buf = [CChar](repeating: 0, count: size)
+            guard listxattr(path, &buf, size, XATTR_NOFOLLOW) == size else { return }
+            let names = buf.split(separator: 0).compactMap { String(validatingCString: Array($0) + [0]) }
+            for n in names where !n.hasPrefix("com.apple.cs.") { removexattr(path, n, XATTR_NOFOLLOW) }
+        }
+        strip(root.path)
+        guard let e = FileManager.default.enumerator(atPath: root.path) else { return }
+        while let rel = e.nextObject() as? String { strip(root.appendingPathComponent(rel).path) }
+    }
+
+    /// codesign / spctl 的输出只留第一条原因和 App 内的相对路径，写进记录方便排查
+    static func codesignDetail(_ stderr: String, root: URL) -> String {
+        let base = root.deletingLastPathComponent().path + "/"
+        let lines = stderr.split(separator: "\n").map { $0.replacingOccurrences(of: base, with: "") }
+        return lines.prefix(2).joined(separator: " ").trimmingCharacters(in: .whitespaces)
     }
 
     /// 开发者签名：Team ID 与「Developer ID Application: 名字 (ID)」里的名字。

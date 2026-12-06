@@ -585,5 +585,7 @@
  "Search Picks and the Library": "Chercher dans la Sélection et la Bibliothèque",
  "Uninstall Multiple": "Désinstaller plusieurs",
  "Select apps to uninstall together; or hover an icon and click the circle, or ⌘-click icons": "Sélectionnez plusieurs apps pour les désinstaller ensemble ; ou survolez une icône et cliquez sur le cercle, ou cliquez avec ⌘",
- "Select to uninstall several at once": "Sélectionner pour en désinstaller plusieurs à la fois"
+ "Select to uninstall several at once": "Sélectionner pour en désinstaller plusieurs à la fois",
+ "The package’s signature doesn’t check out; it may be incomplete or altered. Not replaced": "La signature du paquet ne correspond pas ; il est peut‑être incomplet ou modifié. Non remplacé",
+ "This version didn’t pass Apple’s notarization check; not replaced": "Cette version n’a pas passé la vérification de notarisation d’Apple ; non remplacée"
 }

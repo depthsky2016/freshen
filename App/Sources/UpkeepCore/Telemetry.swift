@@ -8,9 +8,10 @@ import Foundation
 
 public enum TelemetryEvent {
     public enum Initiator: String { case manual, auto, cli, ai }
-    public enum InstallResult: String { case installed, waiting, failed, app_store, installer, already_current }
+    /// blocked：安全检查查出真问题（签名坏、没公证、开发者换了、改了名），有意没装，不算「没装上」
+    public enum InstallResult: String { case installed, waiting, failed, blocked, app_store, installer, already_current }
     public enum Reason: String {
-        case none, extract, download, http_404, timeout, signature, team_changed, bundle_changed, checksum
+        case none, extract, download, http_404, timeout, signature, notarization, team_changed, bundle_changed, checksum
         case not_newer, permission, brew, running, no_download, unsupported, other
     }
     public enum UIAction: String {
@@ -140,6 +141,15 @@ public enum TelemetryEvent {
     }
     public typealias Initiator_ = UpkeepCore.Initiator
 
+    /// 安全检查查出真问题、有意没装的记 blocked，其余记 failed
+    public static func result(_ e: Error) -> InstallResult {
+        guard let i = e as? Installer.InstallError else { return .failed }
+        switch i {
+        case .signatureInvalid, .notNotarized, .teamMismatch, .renamed: return .blocked
+        default: return .failed
+        }
+    }
+
     public static func reason(_ e: Error) -> Reason {
         if let i = e as? Installer.InstallError {
             switch i {
@@ -148,6 +158,7 @@ public enum TelemetryEvent {
             case .bundleMismatch, .renamed: return .bundle_changed
             case .pkgInside, .needsInstaller, .handedToInstaller: return .unsupported
             case .signatureInvalid: return .signature
+            case .notNotarized: return .notarization
             case .teamMismatch: return .team_changed
             case .notNewer: return .not_newer
             case .checksumMismatch, .edSignatureInvalid: return .checksum
