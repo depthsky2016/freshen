@@ -25,13 +25,18 @@
   "file": "AppStoreBlock.swift"
  },
  {
-  "zh": "打开",
-  "en": "Open",
+  "zh": "收起说明",
+  "en": "Hide Notes",
   "file": "AppStoreBlock.swift"
  },
  {
-  "zh": "更多",
-  "en": "More",
+  "zh": "更新说明",
+  "en": "Release Notes",
+  "file": "AppStoreBlock.swift"
+ },
+ {
+  "zh": "打开",
+  "en": "Open",
   "file": "AppStoreBlock.swift"
  },
  {
@@ -322,11 +327,6 @@
  {
   "zh": "不再更新 %@",
   "en": "Never Update %@",
-  "file": "ContentView.swift"
- },
- {
-  "zh": "更新说明",
-  "en": "Release Notes",
   "file": "ContentView.swift"
  },
  {
@@ -2370,6 +2370,61 @@
   "file": "Timeline.swift"
  },
  {
+  "zh": "没装上",
+  "en": "Couldn’t Update",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "%@ 个 App 可以直接更新",
+  "en": "%@ apps are ready to update",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "收起清单",
+  "en": "Hide List",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "看看是哪些",
+  "en": "Show Them",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "要你看一眼",
+  "en": "Needs a Look",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "这些不会自动装，看过再点。",
+  "en": "These won't install on their own.",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "刚发布",
+  "en": "Just released",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "等你退出",
+  "en": "Waiting for You to Quit",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "新版本已下载并核对，退出后换上",
+  "en": "Downloaded and checked; replaced after you quit",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "全部退出并更新",
+  "en": "Quit All & Update",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "正在运行",
+  "en": "Running",
+  "file": "Timeline.swift"
+ },
+ {
   "zh": "最近 3 天",
   "en": "Last 3 Days",
   "file": "Timeline.swift"
@@ -2382,91 +2437,6 @@
  {
   "zh": "全部记录",
   "en": "All History",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "点一下就装，旧版本留 3 天可还原；大版本先问你",
-  "en": "Click to update; old versions are kept 3 days. Major versions ask first",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "等你退出",
-  "en": "Waiting for You to Quit",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "新版本已下载并核对",
-  "en": "Downloaded and checked",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "全部退出并更新",
-  "en": "Quit All & Update",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "正在运行，退出后换上",
-  "en": "Running; replaced after you quit",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "这一周",
-  "en": "This Week",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "这个月",
-  "en": "This Month",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "更早",
-  "en": "Earlier",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "没写发布日期",
-  "en": "No Release Date",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "要你决定",
-  "en": "Your Call",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "大版本和刚发布的，不自动装",
-  "en": "Major versions and fresh releases aren’t installed automatically",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "看更新说明",
-  "en": "Release Notes",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "已更新",
-  "en": "Updated",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "更新…",
-  "en": "Update…",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "暂不",
-  "en": "Not Now",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "大版本，可能需要新的许可证，用法也可能有变化。",
-  "en": "Major version; may need a new license.",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "发布不到 3 天，想现在装就点更新。",
-  "en": "Released under 3 days ago; update now if you like.",
   "file": "Timeline.swift"
  },
  {
@@ -2558,6 +2528,41 @@
   "zh": "移走 %@ 个 App 和 %@ 项设置、缓存，共 %@",
   "en": "Moves %@ apps and %@ leftovers, %@",
   "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "装好后自动重开",
+  "en": "Reopens after update",
+  "file": "UpdateLine.swift"
+ },
+ {
+  "zh": "交给 AI 看看",
+  "en": "Ask AI",
+  "file": "UpdateLine.swift"
+ },
+ {
+  "zh": "更新…",
+  "en": "Update…",
+  "file": "UpdateLine.swift"
+ },
+ {
+  "zh": "版本号第一位变了，可能要新的许可证。点更新会先问你一句。",
+  "en": "The first version number changed; it may need a new license. You'll be asked first.",
+  "file": "UpdateLine.swift"
+ },
+ {
+  "zh": "发布不到 3 天。想现在装就点更新，不急的话满 3 天后会出现在上面。",
+  "en": "Released less than 3 days ago. Update now, or it moves up after 3 days.",
+  "file": "UpdateLine.swift"
+ },
+ {
+  "zh": "旧版本都原样留着，原因写在每一行下面。",
+  "en": "The old versions are untouched; the reason is under each one.",
+  "file": "UpdateLine.swift"
+ },
+ {
+  "zh": "修复版和小版本。签名和公证核对过才换上，旧版本留 3 天可以还原。",
+  "en": "Minor and patch updates. Signature and notarization are checked first; old versions are kept 3 days.",
+  "file": "UpdateLine.swift"
  },
  {
   "zh": "常新",

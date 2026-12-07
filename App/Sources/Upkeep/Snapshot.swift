@@ -15,6 +15,8 @@ enum Snapshot {
             model.allowAuto = false
             await model.check()
             let env = ProcessInfo.processInfo.environment
+            // 出图用的样本：把 N 个已是最新的真实 App 改成「有新版本」，按 作者 12-07 截图的比例配大版本、刚发布、没装上
+            if let n = Int(env["UPKEEP_SNAPSHOT_FAKE"] ?? "") { SnapshotFixture.apply(model, count: n) }
             // 出图核对用：把第一个可安装的标成没装上
             if env["UPKEEP_SNAPSHOT_FAIL"] != nil, let u = model.safeUpdates.first {
                 model.rowStates[u.result.id] = .failed(L10n.t("安装包解不开（dmg：image not recognized）", "Could not open the package"))
@@ -90,5 +92,39 @@ enum Snapshot {
         }
         NSApplication.shared.run()
         return true
+    }
+}
+
+@MainActor
+enum SnapshotFixture {
+    static func bump(_ v: String) -> String {
+        var parts = v.split(separator: ".").map(String.init)
+        guard let last = parts.last, let n = Int(last) else { return v + ".1" }
+        parts[parts.count - 1] = String(n + 1)
+        return parts.joined(separator: ".")
+    }
+    static func apply(_ model: Model, count: Int) {
+        var rs = model.results
+        let pool = rs.indices.filter { i in
+            if case .upToDate = rs[i].status, !rs[i].app.version.isEmpty, Version.components(rs[i].app.version).first.map({ $0 < 100 }) == true { return true }
+            return false
+        }.prefix(count)
+        let notes = ["修复了在外接显示器上窗口位置不对的问题。", "新增深色模式下的图标；改进了启动速度。", "修复若干崩溃问题，提升稳定性。"]
+        var failed: [String] = []
+        for (k, i) in pool.enumerated() {
+            let a = rs[i].app
+            let major = k % 9 == 4
+            let fresh = k == 7
+            let v = major ? "\((Version.components(a.version).first ?? 1) + 1).0" : bump(a.version)
+            let days = fresh ? 1.0 : Double((k * 7) % 45 + 3)
+            let info = UpdateInfo(source: .sparkle, version: v, downloadURL: URL(string: "https://example.com/a.dmg"),
+                                  releaseDate: Date().addingTimeInterval(-days * 86400), notes: k % 5 == 0 ? notes[k % 3] : nil)
+            rs[i] = CheckResult(app: a, status: .updateAvailable(info))
+            if k == 2 || k == 11 { failed.append(rs[i].id) }
+        }
+        model.results = rs
+        let msgs = ["新版改名叫「ElectronReact」了，是另一个 App，没替换旧的。要用新版请到开发者网站下载",
+                    "这一版没有通过 Apple 公证检查，没替换。开发者补上公证后会再提醒你"]
+        for (j, id) in failed.enumerated() { model.rowStates[id] = .failed(msgs[j % 2]) }
     }
 }

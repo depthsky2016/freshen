@@ -107,6 +107,8 @@ final class Model: ObservableObject {
     func open(_ u: Update) -> Bool {
         switch rowStates[u.result.id] { case .done, .waitingForQuit, .failed: return false; default: return true }
     }
+    /// 「更新」标签上的数字，也是更新页标题下那句的数字
+    var pendingCount: Int { safeUpdates.count + toConfirm.count + failedInstalls.count + waitingForQuit.count + appStoreUpdates.count }
     var safeUpdates: [Update] { allUpdates.filter { $0.verdict.kind == .safe && open($0) } }
     /// 「可以更新」清单：还没处理的、正在装的、刚装好的（装好的留在原处打勾，直到下次检查）
     var listRows: [Update] {

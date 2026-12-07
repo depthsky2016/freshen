@@ -608,5 +608,20 @@
  "Connected in %@s": "接続しました（%@ 秒）",
  "Failed: %@": "接続できません：%@",
  "Download Through Proxy": "プロキシ経由でダウンロード",
- "Network": "ネットワーク"
+ "Network": "ネットワーク",
+ "Hide Notes": "説明を閉じる",
+ "Couldn’t Update": "アップデートできませんでした",
+ "%@ apps are ready to update": "%@個のAppをそのままアップデートできます",
+ "Hide List": "リストを閉じる",
+ "Show Them": "どれか見る",
+ "Needs a Look": "確認してほしいもの",
+ "These won't install on their own.": "これらは自動ではインストールされません。確認してから押してください。",
+ "Just released": "リリース直後",
+ "Downloaded and checked; replaced after you quit": "ダウンロードと確認は済んでいます。終了すると置き換わります",
+ "Running": "実行中",
+ "Reopens after update": "アップデート後に自動で再起動",
+ "The first version number changed; it may need a new license. You'll be asked first.": "バージョン番号の最初の桁が変わりました。新しいライセンスが必要な場合があります。アップデート前に確認します。",
+ "Released less than 3 days ago. Update now, or it moves up after 3 days.": "リリースから3日未満です。今すぐ入れたい場合はアップデートを、急がなければ3日後に上へ移ります。",
+ "The old versions are untouched; the reason is under each one.": "古いバージョンはそのまま残っています。理由は各行の下に書いてあります。",
+ "Minor and patch updates. Signature and notarization are checked first; old versions are kept 3 days.": "修正版と小さなアップデートです。署名と公証を確認してから置き換え、古いバージョンは3日間残します。"
 }

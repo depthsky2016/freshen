@@ -608,5 +608,20 @@
  "Connected in %@s": "Verbunden in %@ s",
  "Failed: %@": "Fehlgeschlagen: %@",
  "Download Through Proxy": "Über Proxy laden",
- "Network": "Netzwerk"
+ "Network": "Netzwerk",
+ "Hide Notes": "Notizen ausblenden",
+ "Couldn’t Update": "Nicht aktualisiert",
+ "%@ apps are ready to update": "%@ Apps können direkt aktualisiert werden",
+ "Hide List": "Liste ausblenden",
+ "Show Them": "Anzeigen",
+ "Needs a Look": "Bitte ansehen",
+ "These won't install on their own.": "Diese werden nicht automatisch installiert.",
+ "Just released": "Gerade erschienen",
+ "Downloaded and checked; replaced after you quit": "Geladen und geprüft; wird nach dem Beenden ersetzt",
+ "Running": "Läuft",
+ "Reopens after update": "Öffnet sich danach neu",
+ "The first version number changed; it may need a new license. You'll be asked first.": "Die erste Versionsnummer hat sich geändert; eventuell ist eine neue Lizenz nötig. Sie werden vorher gefragt.",
+ "Released less than 3 days ago. Update now, or it moves up after 3 days.": "Vor weniger als 3 Tagen erschienen. Jetzt aktualisieren oder es rückt nach 3 Tagen nach oben.",
+ "The old versions are untouched; the reason is under each one.": "Die alten Versionen bleiben unverändert; der Grund steht jeweils darunter.",
+ "Minor and patch updates. Signature and notarization are checked first; old versions are kept 3 days.": "Fehlerbehebungen und kleine Updates. Signatur und Beglaubigung werden vorher geprüft; alte Versionen bleiben 3 Tage."
 }
