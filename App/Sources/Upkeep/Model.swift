@@ -198,6 +198,23 @@ final class Model: ObservableObject {
     }
 
     /// 全部 App 里「不再更新」（可能当下没有更新）
+    // 代理（设置 › 网络）
+    var proxyApps: [String] { Settings.shared.proxyApps.sorted { appName(bundleID: $0).localizedStandardCompare(appName(bundleID: $1)) == .orderedAscending } }
+    func usesProxy(_ id: String) -> Bool { Settings.shared.proxyApps.contains(id) }
+    func setProxy(_ id: String, _ on: Bool) {
+        Settings.shared.setProxy(id, on)
+        Telemetry.shared.track(.settingChanged(key: "proxy_app", on: on))
+        objectWillChange.send()
+    }
+    func appName(bundleID id: String) -> String {
+        if let r = results.first(where: { $0.app.bundleID == id }) { return displayName(r.app) }
+        if let p = appPath(bundleID: id) { return FileManager.default.displayName(atPath: p).replacingOccurrences(of: ".app", with: "") }
+        return id
+    }
+    func appPath(bundleID id: String) -> String? {
+        results.first(where: { $0.app.bundleID == id })?.app.path ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)?.path
+    }
+
     func ignoreApp(_ r: CheckResult) {
         IgnoreStore.shared.ignoreApp(r.app.bundleID, name: r.app.name, version: r.app.version)
         if case .updateAvailable(let i) = r.status {

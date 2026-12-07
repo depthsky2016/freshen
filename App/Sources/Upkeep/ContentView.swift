@@ -101,6 +101,7 @@ struct UpdateMenu: View {
             Divider()
         }
         IgnoreItems(u: u)
+        ProxyMenuItem(bundleID: u.result.app.bundleID)
         Divider()
         Button(L10n.t("在访达中显示", "Show in Finder")) { model.reveal(u.result.app.path) }
     }

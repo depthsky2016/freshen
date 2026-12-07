@@ -74,7 +74,7 @@ struct AppDetailView: View {
                     .buttonStyle(UPLink()).font(UP.small).padding(.trailing, 14)
                 }
                 if let u = app.homepage {
-                    Button(L10n.t("打开官网", "Open Website")) { NSWorkspace.shared.open(u) }.buttonStyle(UPLink()).font(UP.small)
+                    Button(L10n.t("打开官网", "Open Website")) { app.trackFamilyClick("detail-site"); NSWorkspace.shared.open(u) }.buttonStyle(UPLink()).font(UP.small)
                 }
                 Spacer()
                 Button(L10n.t("完成", "Done")) { dismiss() }.keyboardShortcut(.cancelAction)

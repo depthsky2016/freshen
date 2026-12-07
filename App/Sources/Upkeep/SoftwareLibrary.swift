@@ -62,7 +62,7 @@ struct LibraryRow: View {
         .accessibilityAddTraits(.isButton)
         .contextMenu {
             Button(L10n.t("查看介绍", "View Details"), action: open)
-            if let u = app.homepage { Button(L10n.t("打开官网", "Open Website")) { NSWorkspace.shared.open(u) } }
+            if let u = app.homepage { Button(L10n.t("打开官网", "Open Website")) { app.trackFamilyClick("search-site"); NSWorkspace.shared.open(u) } }
         }
     }
 }
@@ -211,13 +211,18 @@ struct PhoneRow: View {
             }
             Spacer(minLength: 12)
             if let u = item.link {
-                Button(L10n.t("在 App Store 查看", "View in App Store")) { NSWorkspace.shared.open(u) }.buttonStyle(PillStyle())
+                Button(L10n.t("在 App Store 查看", "View in App Store")) { Self.click(item); NSWorkspace.shared.open(u) }.buttonStyle(PillStyle())
             }
         }
         .padding(.vertical, 9).padding(.horizontal, 10)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(hover ? 0.05 : 0)))
         .contentShape(Rectangle())
-        .onTapGesture { if let u = item.link { NSWorkspace.shared.open(u) } }
+        .onTapGesture { if let u = item.link { Self.click(item); NSWorkspace.shared.open(u) } }
         .onHover { hover = $0 }
+    }
+
+    /// 2026-12-07：搜索结果里我们的 iPhone App 被点开（按钮或整行），记 family_click，带目标产品
+    static func click(_ item: DiscoverItem) {
+        Telemetry.shared.track(.familyClick(target: item.id, slot: "search", primary: false))
     }
 }

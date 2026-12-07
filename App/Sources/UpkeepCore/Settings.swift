@@ -30,6 +30,42 @@ public final class Settings: @unchecked Sendable {
     public static var aiMajorRuleText: String { L10n.t("AI 访问：大版本每次询问，用户已确认", "AI access: major updates ask first, user confirmed") }
     public static var aiRollbackRuleText: String { L10n.t("AI 访问：还原到上一版本", "AI access: roll back") }
 
+    // 代理（issue #2）：有些 App 的下载地址走代理才快或才通，又不想开系统代理。
+    // 填一个代理地址，选「全部 App」或「只有勾选的 App」走它；勾选在 App 的右键菜单里。
+    public var proxyKind: ProxyConfig.Kind? {
+        get { d.string(forKey: "proxyKind").flatMap(ProxyConfig.Kind.init(rawValue:)) }
+        set { d.set(newValue?.rawValue, forKey: "proxyKind") }
+    }
+    public var proxyHost: String { get { d.string(forKey: "proxyHost") ?? "" } set { d.set(newValue, forKey: "proxyHost") } }
+    public var proxyPort: Int { get { d.integer(forKey: "proxyPort") } set { d.set(newValue, forKey: "proxyPort") } }
+    /// true：所有请求都走代理；false：只有勾选的 App 走
+    public var proxyAllApps: Bool { get { d.object(forKey: "proxyAllApps") as? Bool ?? true } set { d.set(newValue, forKey: "proxyAllApps") } }
+    public var proxyApps: Set<String> {
+        get { Set(d.stringArray(forKey: "proxyApps") ?? []) }
+        set { d.set(newValue.sorted(), forKey: "proxyApps") }
+    }
+    public func setProxy(_ bundleID: String, _ on: Bool) {
+        var s = proxyApps
+        if on { s.insert(bundleID) } else { s.remove(bundleID) }
+        proxyApps = s
+    }
+
+    /// 填好了的代理（不管给谁用）
+    public var proxyConfig: ProxyConfig? {
+        guard let k = proxyKind else { return nil }
+        let h = proxyHost.trimmingCharacters(in: .whitespaces)
+        guard !h.isEmpty, (1...65535).contains(proxyPort) else { return nil }
+        return ProxyConfig(kind: k, host: h, port: proxyPort)
+    }
+
+    /// 某个 App 的请求走不走代理；bundleID 为 nil 是常新自己的请求（Homebrew 目录、App Store 查询、严选目录），只在「全部 App」时走。
+    public func proxy(for bundleID: String?) -> ProxyConfig? {
+        guard let c = proxyConfig else { return nil }
+        if proxyAllApps { return c }
+        guard let id = bundleID else { return nil }
+        return proxyApps.contains(id) ? c : nil
+    }
+
     /// 连过的 AI 客户端：名字 → (最近一次时间, 最近一次操作)
     public struct Client: Sendable { public let name: String; public let lastSeen: Date; public let lastAction: String; public let blocked: Bool }
 

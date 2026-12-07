@@ -296,6 +296,7 @@ struct AllAppsView: View {
                     .contextMenu {
                         Button(L10n.t("在访达中显示", "Show in Finder")) { model.reveal(r.app.path) }
                         Button(L10n.t("不再更新这个 App", "Never Update This App")) { model.ignoreApp(r) }
+                        ProxyMenuItem(bundleID: r.app.bundleID)
                     }
                 }
             }

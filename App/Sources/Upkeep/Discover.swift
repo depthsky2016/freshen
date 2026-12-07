@@ -241,6 +241,14 @@ final class PickLibrary: ObservableObject {
 }
 
 /// 严选里的一项：目录里核过的 App，或者我们自己做的 Mac App（12-04 23:4x 作者「我的产品不用单独呈现，打包到不同的模块好了」）
+extension ShelfApp {
+    /// 2026-12-07：我们自己的 App 在「获取」之外的出口（打开官网、右键打开官网）也记 family_click，带目标产品。
+    /// slot 区分出口：discover（获取，原有）/ detail-site / discover-site / search-site / search（搜索结果里的 iPhone App）
+    func trackFamilyClick(_ slot: String) {
+        if case .ours(let item, _) = self { Telemetry.shared.track(.familyClick(target: item.id, slot: slot, primary: false)) }
+    }
+}
+
 enum ShelfApp: Identifiable, Hashable {
     case pick(Pick)
     case ours(DiscoverItem, PickOurs)
@@ -930,7 +938,7 @@ private struct ShelfCard: View {
         .accessibilityAddTraits(.isButton)
         .contextMenu {
             Button(L10n.t("查看介绍", "View Details"), action: open)
-            if let u = app.homepage { Button(L10n.t("打开官网", "Open Website")) { NSWorkspace.shared.open(u) } }
+            if let u = app.homepage { Button(L10n.t("打开官网", "Open Website")) { app.trackFamilyClick("discover-site"); NSWorkspace.shared.open(u) } }
         }
     }
 }

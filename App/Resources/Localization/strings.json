@@ -1575,6 +1575,106 @@
   "file": "Model.swift"
  },
  {
+  "zh": "代理",
+  "en": "Proxy",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "下载和检查更新时用代理",
+  "en": "Use a proxy for checks and downloads",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "不用（跟系统设置）",
+  "en": "Off (system settings)",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "地址",
+  "en": "Address",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "哪些 App 走代理",
+  "en": "Which apps use it",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "全部 App",
+  "en": "All apps",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "只有勾选的 App",
+  "en": "Only apps you tick",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "试一下",
+  "en": "Test",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "连一下 GitHub",
+  "en": "Reach GitHub",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "走代理的 App",
+  "en": "Apps using the proxy",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "在「我的 App」或「更新」里右键一个 App，勾「下载走代理」就加进来。",
+  "en": "Right-click an app in My Apps or Updates and tick \"Download Through Proxy\" to add it.",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "还没有勾选的 App。",
+  "en": "No apps ticked yet.",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "移除",
+  "en": "Remove",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "有些 App 的更新包放在 GitHub 等海外地址，直连慢或连不上；又不想开系统代理时，在这里填你的代理（例如 Clash、Surge 本机端口）。只影响常新自己的请求，不改系统设置。",
+  "en": "Some apps host updates on servers that are slow or unreachable from your network. Enter a proxy here (for example a local Clash or Surge port) without turning on a system proxy. Only Freshen's own requests use it.",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "填好地址和端口后生效。",
+  "en": "Takes effect once the address and port are filled in.",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "所有 App 的检查和下载、以及常新自己的查询（Homebrew 目录、严选目录）都走这个代理。",
+  "en": "Every app's checks and downloads, plus Freshen's own lookups, go through this proxy.",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "只有勾选的 App 检查和下载时走代理，其余照旧跟系统网络设置走。",
+  "en": "Only ticked apps go through the proxy; everything else follows your system network settings.",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "通了，%@ 秒",
+  "en": "Connected in %@s",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "连不上：%@",
+  "en": "Failed: %@",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "下载走代理",
+  "en": "Download Through Proxy",
+  "file": "NetworkPane.swift"
+ },
+ {
   "zh": "这个 App 要管理员密码才能换",
   "en": "This app needs your admin password to replace",
   "file": "PasswordFree.swift"
@@ -1602,6 +1702,11 @@
  {
   "zh": "更新规则",
   "en": "Rules",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "网络",
+  "en": "Network",
   "file": "SettingsWindow.swift"
  },
  {

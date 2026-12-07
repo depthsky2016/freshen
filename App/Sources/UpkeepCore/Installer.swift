@@ -131,8 +131,10 @@ public final class Installer: @unchecked Sendable {
                                                   result: r, reason: reason, seconds: Date().timeIntervalSince(start)))
         }
         do {
-            let out = try await installInner(app, info, initiator: initiator, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange,
-                                             replaceRunning: replaceRunning, progress: progress)
+            let out = try await HTTP.on(app.bundleID) {
+                try await installInner(app, info, initiator: initiator, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange,
+                                       replaceRunning: replaceRunning, progress: progress)
+            }
             switch out {
             case .installed, .brewUpgraded: report(.installed, .none)
             case .waitingForQuit: report(.waiting, .none)
@@ -192,7 +194,7 @@ public final class Installer: @unchecked Sendable {
     public func probe(_ app: InstalledApp, _ info: UpdateInfo) async -> (ok: Bool, detail: String, note: String?) {
         var rec = Record(app: app, to: info.version, initiator: .cli, source: info.source)
         do {
-            let out = try await installDirect(app, info, rec: &rec, stageIfRunning: true, dryRun: true) { _ in }
+            let out = try await HTTP.on(app.bundleID) { try await installDirect(app, info, rec: &rec, stageIfRunning: true, dryRun: true) { _ in } }
             switch out {
             case .handedToInstaller: return (true, "pkg", rec.note)
             default: return (true, [rec.packageCheck, rec.teamName, rec.notarized == true ? "notarized" : nil].compactMap { $0 }.joined(separator: " · "), rec.note)
@@ -286,7 +288,8 @@ public final class Installer: @unchecked Sendable {
         let backup = backupURL(for: app)
         _ = Shell.run("/bin/cp", ["-cR", app.path, backup.path], timeout: 300)
         let r = Shell.run(brew, ["upgrade", "--cask", "--greedy", token], timeout: 900,
-                          env: ["HOMEBREW_NO_AUTO_UPDATE": "1", "HOMEBREW_NO_ENV_HINTS": "1", "NONINTERACTIVE": "1"])
+                          env: ["HOMEBREW_NO_AUTO_UPDATE": "1", "HOMEBREW_NO_ENV_HINTS": "1", "NONINTERACTIVE": "1"]
+                            .merging(Settings.shared.proxy(for: app.bundleID)?.environment ?? [:]) { a, _ in a })
         guard r?.status == 0, let now = Inventory.read(app.url) else {
             try? fm.removeItem(at: backup)
             throw InstallError.brewFailed((r?.stderr ?? "").split(separator: "\n").last.map(String.init) ?? "")

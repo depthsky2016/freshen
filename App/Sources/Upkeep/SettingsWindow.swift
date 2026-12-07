@@ -9,11 +9,12 @@ import GatheonFamily
 // 官网 / 隐私政策 / 联系 → 关于窗口。评个分：直销产品没有商店评价页，不放。
 
 enum SettingsTab: String, Hashable, CaseIterable {
-    case general, rules, ai, privacy
+    case general, rules, network, ai, privacy
     var height: CGFloat {
         switch self {
         case .general: return 710
         case .rules: return 660
+        case .network: return 520
         case .ai: return 660
         case .privacy: return 470
         }
@@ -27,6 +28,7 @@ struct SettingsRoot: View {
         TabView(selection: $model.settingsTab) {
             GeneralPane().tabItem { Label(L10n.t("通用", "General"), systemImage: "gearshape") }.tag(SettingsTab.general)
             RulesPane().tabItem { Label(L10n.t("更新规则", "Rules"), systemImage: "checklist") }.tag(SettingsTab.rules)
+            NetworkPane().tabItem { Label(L10n.t("网络", "Network"), systemImage: "network") }.tag(SettingsTab.network)
             AIAccessPane().tabItem { Label(L10n.t("AI 访问", "AI Access"), systemImage: "sparkles") }.tag(SettingsTab.ai)
             PrivacyPane().tabItem { Label(L10n.t("隐私", "Privacy"), systemImage: "hand.raised") }.tag(SettingsTab.privacy)
         }

@@ -47,6 +47,10 @@ public final class Checker: @unchecked Sendable {
     }
 
     public func check(_ app: InstalledApp, catalog: HomebrewCatalog, mas: [String: AppStoreSource.Hit]) async -> CheckResult {
+        await HTTP.on(app.bundleID) { await checkInner(app, catalog: catalog, mas: mas) }
+    }
+
+    func checkInner(_ app: InstalledApp, catalog: HomebrewCatalog, mas: [String: AppStoreSource.Hit]) async -> CheckResult {
         let h = app.hints
         if h.isSetapp { return CheckResult(app: app, status: .managedBySetapp) }
         if h.isAppStore {

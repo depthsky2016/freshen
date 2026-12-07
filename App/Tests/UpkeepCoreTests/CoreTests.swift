@@ -228,6 +228,16 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(Bucket.count(37), "20-49")
         XCTAssertEqual(Bucket.seconds(200), "3-10m")
     }
+
+    /// 2026-12-07：家族卡在「获取」之外的出口（官网、右键官网、搜索结果里的 iPhone App）用的 slot 都要原样过白名单，带上目标产品
+    func testFamilyClickSlotsForNewExitsPassWhitelist() {
+        for slot in ["detail-site", "discover-site", "search-site", "search"] {
+            let p = TelemetryEvent.familyClick(target: "shotbox", slot: slot, primary: false).properties
+            XCTAssertEqual(p["slot"] as? String, slot)
+            XCTAssertEqual(p["target"] as? String, "shotbox")
+            XCTAssertTrue(Set(p.keys).isSubset(of: TelemetryEvent.allowedKeys["family_click"]!))
+        }
+    }
 }
 
 /// 12-04 三个没装上的：Gridea 的 yml 写了 zip 但只传了 dmg；Warp 的 brew 地址 404；Synology 的真安装包藏在 dmg 里的 .pkg

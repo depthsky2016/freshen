@@ -380,6 +380,7 @@ struct AppTile: View {
             if let u = state.update { UpdateMenu(u: u) } else {
                 Button(L10n.t("在访达中显示", "Show in Finder")) { model.reveal(r.app.path) }
                 Button(L10n.t("不再更新这个 App", "Never Update This App")) { model.ignoreApp(r) }
+                ProxyMenuItem(bundleID: r.app.bundleID)
             }
             if Installer.canUninstall(r.app) {
                 Divider()
