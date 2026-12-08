@@ -141,7 +141,7 @@ struct IgnoreListView: View {
                 if let p = res?.app.path { AppIcon(path: p, size: 22) } else { Image(systemName: "app.dashed").frame(width: 22, height: 22).foregroundStyle(.secondary) }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(res?.app.name ?? r.appName).font(UP.body)
+                        Text(res?.app.title ?? r.appName).font(UP.body)
                         if r.kind != .app { Text(r.summary).font(UP.small).foregroundStyle(.secondary) }
                     }
                     Text(facts.joined(separator: " · ")).font(UP.tiny).foregroundStyle(.secondary)
@@ -272,8 +272,8 @@ struct AllAppsView: View {
     var rows: [CheckResult] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         return model.results
-            .filter { q.isEmpty || $0.app.name.lowercased().contains(q) || $0.app.bundleID.lowercased().contains(q) }
-            .sorted { (status($0.status).1, $0.app.name.lowercased()) < (status($1.status).1, $1.app.name.lowercased()) }
+            .filter { q.isEmpty || $0.app.matches(q) || $0.app.bundleID.lowercased().contains(q) }
+            .sorted { (status($0.status).1, $0.app.title.lowercased()) < (status($1.status).1, $1.app.title.lowercased()) }
     }
 
     var body: some View {

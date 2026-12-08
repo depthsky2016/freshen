@@ -965,6 +965,11 @@
   "file": "Home.swift"
  },
  {
+  "zh": "卸载",
+  "en": "Uninstall",
+  "file": "Home.swift"
+ },
+ {
   "zh": "去更新",
   "en": "See Updates",
   "file": "Intro.swift"
@@ -2440,6 +2445,121 @@
   "file": "Timeline.swift"
  },
  {
+  "zh": "3 个月以上没打开",
+  "en": "Not Opened in 3+ Months",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "最近用过的",
+  "en": "Used Recently",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "%@ 个 App 能卸载，正在算各占多大…",
+  "en": "%@ apps can be uninstalled. Measuring sizes…",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "%@ 个 App 能卸载，一共占 %@。",
+  "en": "%@ apps can be uninstalled, taking %@.",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "%@ 个 App 能卸载，一共占 %@；其中 %@ 个 3 个月以上没打开，占 %@。",
+  "en": "%@ apps can be uninstalled, taking %@. %@ of them haven’t been opened in 3+ months (%@).",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "建议先看",
+  "en": "Suggested",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "占用大小",
+  "en": "Size",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "上次打开",
+  "en": "Last Opened",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "名字",
+  "en": "Name",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "App 连同它的设置、缓存一起移走，先放进常新的备份，3 天内能在「更新」页撤销。文稿和你自己的文件不动。",
+  "en": "Apps go with their settings and caches into Freshen’s backup first; undo in Updates within 3 days. Your documents are not touched.",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "没有能卸载的 App",
+  "en": "No apps to uninstall",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "%@ 个 · %@",
+  "en": "%@ · %@",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "这组不选",
+  "en": "Deselect Group",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "这组全选",
+  "en": "Select Group",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "正在算大小…",
+  "en": "Measuring…",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "没有打开记录",
+  "en": "No record of opening",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "今天打开过",
+  "en": "Opened today",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "昨天打开过",
+  "en": "Opened yesterday",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "%@ 天前打开过",
+  "en": "Opened %@ days ago",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "%@ 个月没打开",
+  "en": "Not opened in %@ mo",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "%@ 年多没打开",
+  "en": "Not opened in over %@ yr",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "点一行勾选，可以一次卸好几个",
+  "en": "Click rows to select several",
+  "file": "UninstallPage.swift"
+ },
+ {
+  "zh": "已选 %@ 个，能腾出 %@ 以上",
+  "en": "%@ selected, frees %@+",
+  "file": "UninstallPage.swift"
+ },
+ {
   "zh": "卸载 %@？",
   "en": "Uninstall %@?",
   "file": "UninstallSheet.swift"
@@ -2472,11 +2592,6 @@
  {
   "zh": "退出并卸载",
   "en": "Quit and Uninstall",
-  "file": "UninstallSheet.swift"
- },
- {
-  "zh": "卸载",
-  "en": "Uninstall",
   "file": "UninstallSheet.swift"
  },
  {

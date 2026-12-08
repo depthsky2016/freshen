@@ -42,6 +42,9 @@ final class Model: ObservableObject {
     @Published var uninstallBatch: UninstallBatch?
     /// 多个一起卸载时的进度
     @Published var uninstalling: (done: Int, total: Int)?
+    /// 卸载页用：每个 App 占多大、上次打开（路径为键）
+    @Published var footprints: [String: AppFootprint] = [:]
+    private var measuring = false
     /// 开场动画（第一次打开放一次，帮助菜单里能再看）
     @Published var showIntro = false
     /// 查的过程中逐个出来的结果：路径 → 有没有新版本（开场动画用）
@@ -115,7 +118,7 @@ final class Model: ObservableObject {
         allUpdates.filter { u in
             guard u.verdict.kind == .safe else { return false }
             switch rowStates[u.result.id] { case .failed, .waitingForQuit: return false; default: return true }
-        }.sorted { $0.result.app.name.localizedCaseInsensitiveCompare($1.result.app.name) == .orderedAscending }
+        }.sorted { $0.result.app.title.localizedCaseInsensitiveCompare($1.result.app.title) == .orderedAscending }
     }
     func isSelected(_ u: Update) -> Bool { !deselected.contains(u.result.id) }
     var selectedUpdates: [Update] { safeUpdates.filter(isSelected) }
@@ -191,9 +194,9 @@ final class Model: ObservableObject {
     func ignore(_ u: Update, _ kind: IgnoreRule.Kind) {
         let app = u.result.app
         switch kind {
-        case .version: IgnoreStore.shared.ignoreVersion(app.bundleID, u.info.version, name: app.name)
+        case .version: IgnoreStore.shared.ignoreVersion(app.bundleID, u.info.version, name: app.title)
         case .majorHold: IgnoreStore.shared.holdMajor(app)
-        case .app: IgnoreStore.shared.ignoreApp(app.bundleID, name: app.name, version: app.version)
+        case .app: IgnoreStore.shared.ignoreApp(app.bundleID, name: app.title, version: app.version)
         }
         rowStates[u.result.id] = nil
         results = results.map { $0.id == u.result.id ? CheckResult(app: $0.app, status: .ignored(u.info)) : $0 }
@@ -218,7 +221,7 @@ final class Model: ObservableObject {
     }
 
     func ignoreApp(_ r: CheckResult) {
-        IgnoreStore.shared.ignoreApp(r.app.bundleID, name: r.app.name, version: r.app.version)
+        IgnoreStore.shared.ignoreApp(r.app.bundleID, name: r.app.title, version: r.app.version)
         if case .updateAvailable(let i) = r.status {
             results = results.map { $0.id == r.id ? CheckResult(app: $0.app, status: .ignored(i)) : $0 }
         }
@@ -242,9 +245,9 @@ final class Model: ObservableObject {
     /// 同名多份（装在不同位置）时带上所在文件夹。
     func displayName(_ app: InstalledApp) -> String {
         let same = results.filter { $0.app.name == app.name }.count
-        guard same > 1 else { return app.name }
+        guard same > 1 else { return app.title }
         let folder = app.url.deletingLastPathComponent().path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
-        return "\(app.name)（\(folder)）"
+        return "\(app.title)（\(folder)）"
     }
 
     var installedToday: Int {
@@ -459,6 +462,22 @@ final class Model: ObservableObject {
         return c
     }
 
+    /// 算各 App 占多大（有缓存，只有新装和换了版本的要重算）；正在算时再叫不重复算
+    func measureFootprints() {
+        guard !measuring, !results.isEmpty else { return }
+        measuring = true
+        let apps = results.map(\.app).filter { Installer.canUninstall($0) && !$0.hints.isApple }
+        Task.detached(priority: .utility) {
+            let all = AppFootprint.measure(apps) { part in
+                Task { @MainActor in self.footprints.merge(part) { _, new in new } }
+            }
+            await MainActor.run {
+                self.footprints = all
+                self.measuring = false
+            }
+        }
+    }
+
     func askUninstall(_ r: CheckResult) {
         ui(.open_uninstall)
         Task {
@@ -483,12 +502,12 @@ final class Model: ObservableObject {
 
     func uninstall(_ plan: UninstallPlan) async {
         uninstallPlan = nil
-        guard await quitFirst(plan.app.bundleID, name: plan.app.name) else { return }
+        guard await quitFirst(plan.app.bundleID, name: plan.app.title) else { return }
         do {
             _ = try await Task.detached { try Installer.shared.uninstall(plan) }.value
             results.removeAll { $0.app.path == plan.app.path }
             rowStates[plan.app.path] = nil
-            notice = L10n.t("已卸载 \(plan.app.name)。3 天内可以在「更新」页底部撤销。", "\(plan.app.name) was uninstalled. You can undo it in Updates for 3 days.")
+            notice = L10n.t("已卸载 \(plan.app.title)。3 天内可以在「更新」页底部撤销。", "\(plan.app.title) was uninstalled. You can undo it in Updates for 3 days.")
             noticeToUpdates = true
             reloadRecords()
             refreshBackupSize()

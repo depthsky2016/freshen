@@ -69,6 +69,29 @@ public enum Inventory {
         }
 
         return InstalledApp(path: url.path, name: name, bundleID: bundleID, version: short, build: build,
-                            minimumSystem: plist["LSMinimumSystemVersion"] as? String, hints: h)
+                            minimumSystem: plist["LSMinimumSystemVersion"] as? String, hints: h,
+                            localizedName: Self.localizedName(contents: contents, fileName: name))
+    }
+
+    /// 按界面语言取 App 自带的本地化名（lproj 里 InfoPlist.strings 的 CFBundleDisplayName / CFBundleName）。
+    /// 不用 Bundle(url:)：它按路径缓存，App 更新后读到的还是旧的。
+    static func localizedName(contents: URL, fileName: String, preferences: [String] = Locale.preferredLanguages) -> String? {
+        let res = contents.appendingPathComponent("Resources")
+        let lprojs = ((try? FileManager.default.contentsOfDirectory(atPath: res.path)) ?? [])
+            .filter { $0.hasSuffix(".lproj") }.map { String($0.dropLast(6)) }
+        guard !lprojs.isEmpty else { return nil }
+        // 一定要带 forPreferences：不带时按常新自己的开发语言（英文）挑，中文系统也会拿到英文名（12-08 实测）
+        for loc in Bundle.preferredLocalizations(from: lprojs, forPreferences: preferences) {
+            let dir = res.appendingPathComponent(loc + ".lproj")
+            let dict = (NSDictionary(contentsOf: dir.appendingPathComponent("InfoPlist.strings")) as? [String: Any])
+                ?? (NSDictionary(contentsOf: dir.appendingPathComponent("InfoPlist.loctable")) as? [String: [String: Any]])?[loc]
+            for key in ["CFBundleDisplayName", "CFBundleName"] {
+                if let v = (dict?[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !v.isEmpty {
+                    return v.caseInsensitiveCompare(fileName) == .orderedSame ? nil : v
+                }
+            }
+            return nil
+        }
+        return nil
     }
 }

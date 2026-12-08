@@ -15,6 +15,12 @@ enum Snapshot {
             model.allowAuto = false
             await model.check()
             let env = ProcessInfo.processInfo.environment
+            // 卸载页要等大小算完（最多 3 分钟）
+            if env["UPKEEP_SNAPSHOT_TAB"] == "uninstall" {
+                model.measureFootprints()
+                let want = model.results.filter { Installer.canUninstall($0.app) && !$0.app.hints.isApple }.count
+                for _ in 0..<360 where model.footprints.count < want { try? await Task.sleep(nanoseconds: 500_000_000) }
+            }
             // 出图用的样本：把 N 个已是最新的真实 App 改成「有新版本」，按 作者 12-07 截图的比例配大版本、刚发布、没装上
             if let n = Int(env["UPKEEP_SNAPSHOT_FAKE"] ?? "") { SnapshotFixture.apply(model, count: n) }
             // 出图核对用：把第一个可安装的标成没装上
@@ -57,7 +63,7 @@ enum Snapshot {
                 default:
                     let tab = env["UPKEEP_SNAPSHOT_TAB"] ?? ""
                     if tab == "history" { model.expandedRecord = model.records.first(where: \.canRollBack)?.id ?? model.records.first?.id }
-                    let page: HomePage = ["updates": .updates, "confirm": .updates, "failed": .updates, "history": .history, "discover": .discover][tab] ?? .home
+                    let page: HomePage = ["updates": .updates, "confirm": .updates, "failed": .updates, "history": .history, "discover": .discover, "uninstall": .uninstall][tab] ?? .home
                     // 出图核对用：选中一个 App，看右侧检查器
                     let sel: String?
                     switch env["UPKEEP_SNAPSHOT_SELECT"] {

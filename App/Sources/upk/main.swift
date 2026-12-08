@@ -164,7 +164,7 @@ final class Core: @unchecked Sendable {
 
     func match(_ name: String, in list: [(CheckResult, UpdateInfo, Verdict)]) -> [(CheckResult, UpdateInfo, Verdict)] {
         let n = name.lowercased()
-        return list.filter { $0.0.app.name.lowercased() == n || $0.0.app.bundleID.lowercased() == n }
+        return list.filter { $0.0.app.name.lowercased() == n || $0.0.app.title.lowercased() == n || $0.0.app.bundleID.lowercased() == n }
     }
 
     /// AI 权限检查；返回 nil 表示放行，否则是拒绝原因。

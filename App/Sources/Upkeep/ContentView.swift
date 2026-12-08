@@ -88,7 +88,7 @@ struct IgnoreItems: View {
         if theirs > mine {
             Button(L10n.t("停在 \(mine).x，只装 \(mine).x 的更新", "Stay on \(mine).x")) { model.ignore(u, .majorHold) }
         }
-        Button(L10n.t("不再更新 \(app.name)", "Never Update \(app.name)")) { model.ignore(u, .app) }
+        Button(L10n.t("不再更新 \(app.title)", "Never Update \(app.title)")) { model.ignore(u, .app) }
     }
 }
 

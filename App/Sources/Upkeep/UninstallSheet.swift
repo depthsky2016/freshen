@@ -3,7 +3,7 @@ import AppKit
 import UpkeepCore
 
 // 卸载确认框：列出要移走的每一项和总大小，说清 3 天内能撤销。
-// 入口只在「我的 App」的右键菜单和简介小窗里，首页和标签栏不加入口。
+// 入口：「卸载」标签页（12-08 起），以及「我的 App」的右键菜单、简介小窗、页头「批量卸载」。
 
 struct UninstallSheet: View {
     @EnvironmentObject var model: Model
@@ -50,7 +50,7 @@ struct UninstallSheet: View {
                     fact(L10n.t("这个 App 没有公开的残留清单，只找了以它标识命名的设置和缓存，可能还有别的残留。", "No public leftover list for this app; only settings and caches named after it were found."))
                 }
                 fact(L10n.t("文稿、桌面和你自己建的文件不动。", "Your documents and files are not touched."))
-                if running { fact(L10n.t("\(plan.app.name) 正在运行，会先退出。", "\(plan.app.name) is running and will quit first.")) }
+                if running { fact(L10n.t("\(plan.app.title) 正在运行，会先退出。", "\(plan.app.title) is running and will quit first.")) }
             }
             .padding(.top, 14)
 

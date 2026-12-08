@@ -15,7 +15,7 @@ public enum TelemetryEvent {
         case not_newer, permission, brew, running, no_download, unsupported, other
     }
     public enum UIAction: String {
-        case tab_updates, tab_history, toggle_select, select_all, select_none, install_selected, stop
+        case tab_updates, tab_history, tab_uninstall, toggle_select, select_all, select_none, install_selected, stop
         case confirm_major, keep_major, open_detail, open_release_notes, open_rules, open_ignored, open_ai, open_all_apps
         case copy_guide, copy_mcp, copy_cli, retry, open_download_page, allow_team_change, quit_and_install, open_app_store
         case search_history, dismiss_result

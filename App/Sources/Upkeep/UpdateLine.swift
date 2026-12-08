@@ -27,7 +27,7 @@ struct UpdateBuckets {
             }
         }
         ready.sort { ($0.info.releaseDate ?? .distantPast) > ($1.info.releaseDate ?? .distantPast) }
-        let byName: (Update, Update) -> Bool = { $0.result.app.name.localizedStandardCompare($1.result.app.name) == .orderedAscending }
+        let byName: (Update, Update) -> Bool = { $0.result.app.title.localizedStandardCompare($1.result.app.title) == .orderedAscending }
         major.sort(by: byName); fresh.sort(by: byName)
     }
 }
@@ -73,7 +73,7 @@ struct UpdateLine: View {
                     .help(tappable ? L10n.t("点一下更新到 \(u.info.version)", "Click to update to \(u.info.version)") : "")
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(u.result.app.name).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
+                        Text(u.result.app.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
                         if let l = model.location(u.result.app) {
                             Text(l).font(UP.tiny).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
                         }

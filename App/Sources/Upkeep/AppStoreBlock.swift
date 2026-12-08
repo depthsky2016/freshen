@@ -14,7 +14,7 @@ struct AppStoreBlock: View {
     var items: [(CheckResult, UpdateInfo)] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         return model.appStoreUpdates
-            .filter { q.isEmpty || $0.0.app.name.lowercased().contains(q) }
+            .filter { q.isEmpty || $0.0.app.matches(q) }
             .sorted { ($0.1.releaseDate ?? .distantPast) > ($1.1.releaseDate ?? .distantPast) }
     }
 
@@ -50,10 +50,10 @@ struct AppStoreRow: View {
             HStack(spacing: 12) {
                 AppIcon(path: r.app.path, size: 34)
                     .onTapGesture { open() }
-                    .help(L10n.t("在 App Store 里打开 \(r.app.name)", "Open \(r.app.name) in the App Store"))
+                    .help(L10n.t("在 App Store 里打开 \(r.app.title)", "Open \(r.app.title) in the App Store"))
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(r.app.name).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
+                        Text(r.app.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
                         if let l = model.location(r.app) { Text(l).font(UP.tiny).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle) }
                     }
                     HStack(spacing: 6) {

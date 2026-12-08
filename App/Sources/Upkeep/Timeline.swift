@@ -192,7 +192,7 @@ struct TimelineView: View {
                         AppIcon(path: r.app.path, size: 34)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 6) {
-                                Text(r.app.name).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
+                                Text(r.app.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
                                 if let l = model.location(r.app) { Text(l).font(UP.tiny).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle) }
                             }
                             Text(L10n.t("正在运行", "Running")).font(UP.small).foregroundStyle(.secondary)

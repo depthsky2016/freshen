@@ -10,6 +10,30 @@ public struct InstalledApp: Identifiable, Hashable, Codable, Sendable {
     public let build: String         // CFBundleVersion
     public let minimumSystem: String?
     public var hints: Hints
+    /// App 自带的本地化名（启动台、访达里看到的那个），比如 Ahmo.app 在中文系统里叫「阿默」、WeChat.app 叫「微信」。
+    /// 和文件名一样时为 nil；旧缓存里没有这个字段也照常解码。
+    public var localizedName: String? = nil
+
+    /// 给人看的名字：有本地化名用本地化名，没有用文件名。
+    public var title: String { localizedName ?? name }
+
+    /// 搜索：文件名、本地化名都算，中文名还认全拼和首字母（feishu、fs 都能搜到「飞书」）。
+    public func matches(_ query: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        if q.isEmpty { return true }
+        if name.lowercased().contains(q) { return true }
+        guard let local = localizedName else { return false }
+        if local.lowercased().contains(q) { return true }
+        let compact = q.replacingOccurrences(of: " ", with: "")
+        guard compact.allSatisfy({ $0.isASCII }), local.contains(where: { !$0.isASCII }) else { return false }
+        let syllables = Self.pinyin(local)
+        return syllables.joined().contains(compact) || syllables.compactMap(\.first).map(String.init).joined().hasPrefix(compact)
+    }
+
+    static func pinyin(_ s: String) -> [String] {
+        let latin = s.applyingTransform(.toLatin, reverse: false)?.applyingTransform(.stripDiacritics, reverse: false) ?? s
+        return latin.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+    }
 
     public struct Hints: Hashable, Codable, Sendable {
         public var isAppStore = false
@@ -26,9 +50,10 @@ public struct InstalledApp: Identifiable, Hashable, Codable, Sendable {
 
     public var url: URL { URL(fileURLWithPath: path) }
 
-    public init(path: String, name: String, bundleID: String, version: String, build: String, minimumSystem: String?, hints: Hints) {
+    public init(path: String, name: String, bundleID: String, version: String, build: String, minimumSystem: String?, hints: Hints, localizedName: String? = nil) {
         self.path = path; self.name = name; self.bundleID = bundleID
         self.version = version; self.build = build; self.minimumSystem = minimumSystem; self.hints = hints
+        self.localizedName = localizedName
     }
 }
 

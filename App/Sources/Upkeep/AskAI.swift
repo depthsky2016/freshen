@@ -75,7 +75,7 @@ struct AIHelpRequest {
         let chip = "Intel"
         #endif
         let upk = AIGuide.upkPath
-        let name = app.name
+        let name = app.title
         var facts = [
             "App：\(name)（\(app.bundleID)）",
             L10n.t("位置：\(app.path)", "Location: \(app.path)"),

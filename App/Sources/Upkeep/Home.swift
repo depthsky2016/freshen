@@ -9,8 +9,9 @@ import UpkeepCore
 
 // 标签三个：严选、我的 App、更新（⌘1–⌘3），打开先进严选（12-04 23:2x 作者「加了严选，用户就应该把它当做一个分发通道」，第十四轮方向 A）。
 // 记录是安全网，不占标签：最近 3 天的在「更新」页底部，全部的在右上角时钟按钮和 ⌘Y（12-04 23:1x 作者「记录就应该藏起来」）。
-enum HomePage: Hashable, CaseIterable { case discover, home, updates, history }
-let tabPages: [HomePage] = [.discover, .home, .updates]
+// 12-08 加第四个标签「卸载」（作者「关于 App 卸载的模块功能也更明显一些」）：原来卸载只在「我的 App」右键和浮窗里，想删东西的人找不到。
+enum HomePage: Hashable, CaseIterable { case discover, home, updates, uninstall, history }
+let tabPages: [HomePage] = [.discover, .home, .updates, .uninstall]
 
 struct HomeView: View {
     @EnvironmentObject var model: Model
@@ -65,10 +66,11 @@ struct HomeView: View {
                 case .home: model.ui(.open_all_apps)
                 case .discover: model.ui(.tab_picks)
                 case .updates: model.ui(.tab_updates)
+                case .uninstall: model.ui(.tab_uninstall)
                 }
             }
             .background {
-                // ⌘1–⌘3 切换三个标签，⌘Y 打开记录（和 Safari 的历史记录同一个键）
+                // ⌘1–⌘4 切换四个标签，⌘Y 打开记录（和 Safari 的历史记录同一个键）
                 ForEach(Array(tabPages.enumerated()), id: \.offset) { i, p in
                     Button("") { page = p }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command).hidden()
                 }
@@ -99,11 +101,11 @@ struct HomeView: View {
             .sheet(item: $model.uninstallPlan) { UninstallSheet(plan: $0).environmentObject(model) }
             .alert(item: $asking) { a in
                 switch a {
-                case .major(let u): return Alert(title: Text(L10n.t("更新 \(u.result.app.name) 到 \(u.info.version)？", "Update \(u.result.app.name) to \(u.info.version)?")),
+                case .major(let u): return Alert(title: Text(L10n.t("更新 \(u.result.app.title) 到 \(u.info.version)？", "Update \(u.result.app.title) to \(u.info.version)?")),
                              message: Text(u.verdict.fact + L10n.t("\n旧版本和数据保留 3 天，可以还原。", "\nThe old version and data are kept for 3 days.")),
                              primaryButton: .default(Text(L10n.t("更新", "Update"))) { model.ui(.confirm_major); Task { await model.install(u) } },
                              secondaryButton: .cancel(Text(L10n.t("取消", "Cancel"))))
-                case .team(let u): return Alert(title: Text(L10n.t("仍然更新 \(u.result.app.name)？", "Update \(u.result.app.name) anyway?")),
+                case .team(let u): return Alert(title: Text(L10n.t("仍然更新 \(u.result.app.title)？", "Update \(u.result.app.title) anyway?")),
                              message: Text(failReason(u) + L10n.t("\n开发者换了签名账号时会这样，安装包被人替换时也会这样。新版本仍要通过 Apple 公证才会安装；旧版本保留 3 天，可以还原。", "\nThis happens when a developer changes accounts, or when a package was replaced. The new version must still pass Apple notarization; the old one is kept 3 days.")),
                              primaryButton: .destructive(Text(L10n.t("仍然更新", "Update Anyway"))) { model.ui(.allow_team_change); Task { await model.install(u, allowTeamChange: true) } },
                              secondaryButton: .cancel(Text(L10n.t("取消", "Cancel"))))
@@ -122,6 +124,7 @@ struct HomeView: View {
         case .updates: TimelineView(query: query, go: { page = $0 }, ask: { asking = .major($0) }, allow: { asking = .team($0) })
         case .history: HistoryPage()
         case .discover: DiscoverView(query: query)
+        case .uninstall: UninstallPage(query: query)
         }
     }
 
@@ -149,6 +152,7 @@ struct FloatingTabs: View {
             tab(.discover, L10n.t("严选", "Picks"))
             tab(.home, L10n.t("我的 App", "My Apps"))
             tab(.updates, L10n.t("更新", "Updates"), count: pending)
+            tab(.uninstall, L10n.t("卸载", "Uninstall"))
         }
         .padding(2)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.065)))

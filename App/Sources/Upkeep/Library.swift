@@ -254,7 +254,7 @@ struct LibraryView: View {
 
     func matches(_ r: CheckResult) -> Bool {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return q.isEmpty || model.displayName(r.app).lowercased().contains(q) || r.app.name.lowercased().contains(q)
+        return q.isEmpty || r.app.matches(q) || model.displayName(r.app).lowercased().contains(q)
     }
 
     var sections: [Section] {
