@@ -203,7 +203,7 @@ struct LibraryView: View {
         case .confirm(let u):
             if u.verdict.kind == .major { ask(u) } else { Task { await model.install(u) } }
         case .failed(let u, _):
-            if model.isTeamChange(u) { allow(u) } else { Task { await model.install(u) } }
+            UpdateAction.run(u, model, ask: ask, allow: allow)
         case .appStore(_, let i):
             model.ui(.open_app_store)
             model.openAppStore(i.storeURL)
@@ -602,10 +602,15 @@ struct AppInspector: View {
             Label(L10n.t("已换上新版本", "Updated"), systemImage: "checkmark.circle.fill").font(UP.strong).foregroundStyle(UP.accent)
         case .failed(let u, let m):
             HStack(spacing: 8) {
-                if model.isTeamChange(u) {
+                switch model.failKind(u) {
+                case .decide?:
                     PillButton(title: L10n.t("仍然更新…", "Update Anyway…")) { allow(u) }
-                } else {
-                    PillButton(title: L10n.t("再试一次", "Try Again")) { Task { await model.install(u) } }
+                    Button(L10n.t("再试一次", "Try Again")) { model.ui(.retry); Task { await model.install(u) } }.buttonStyle(UPLink()).font(UP.small)
+                case .blocked?:
+                    PillButton(title: L10n.t("跳过这一版", "Skip This Version")) { model.ignore(u, .version) }
+                    Button(L10n.t("再试一次", "Try Again")) { model.ui(.retry); Task { await model.install(u) } }.buttonStyle(UPLink()).font(UP.small)
+                default:
+                    PillButton(title: L10n.t("再试一次", "Try Again")) { model.ui(.retry); Task { await model.install(u) } }
                 }
                 AskAIButton(request: AIHelpRequest(result: u.result, info: u.info, error: m))
             }

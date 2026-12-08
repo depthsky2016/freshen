@@ -109,8 +109,12 @@ extension Installer {
         } else if team.id == nil {
             throw InstallError.signatureInvalid(L10n.t("没有开发者签名", "No developer signature"))
         }
-        let gate = Shell.run("/usr/sbin/spctl", ["--assess", "--type", "execute", app.path], timeout: 120)
-        guard gate?.status == 0 else { throw InstallError.notNotarized }
+        switch await Installer.notarization(app) {
+        case .passed, .passedViaApple: break
+        case .revoked: throw InstallError.signatureInvalid(L10n.t("开发者证书已被 Apple 吊销", "The developer certificate was revoked by Apple"))
+        case .notNotarized: throw InstallError.notNotarized
+        case .unchecked: throw InstallError.notarizationUnchecked
+        }
 
         progress(Progress(stage: .installing, fraction: 0.5))
         let dest = destDir.appendingPathComponent(app.lastPathComponent)

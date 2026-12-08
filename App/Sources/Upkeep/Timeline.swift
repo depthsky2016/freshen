@@ -70,6 +70,14 @@ struct TimelineView: View {
                         .padding(.top, 10)
                     }
                     if b.major.count + b.fresh.count > 0 { decideBlock(b).padding(.top, 34) }
+                    if !b.decide.isEmpty {
+                        VStack(alignment: .leading, spacing: 0) {
+                            UpdateGroupHeader(title: L10n.t("要你决定", "Needs Your OK"), count: b.decide.count, note: UpdateCopy.decideNote)
+                            LinePanel(rows: b.decide.map(\.0), reasons: Dictionary(b.decide.map { ($0.0.result.id, $0.1) }, uniquingKeysWith: { a, _ in a }),
+                                      ask: ask, allow: allow)
+                        }
+                        .padding(.top, 34)
+                    }
                     if !b.failed.isEmpty {
                         VStack(alignment: .leading, spacing: 0) {
                             UpdateGroupHeader(title: L10n.t("没装上", "Couldn’t Update"), count: b.failed.count, note: UpdateCopy.failedNote)

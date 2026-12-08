@@ -645,5 +645,20 @@
  "Not opened in %@ mo": "%@か月開いていない",
  "Not opened in over %@ yr": "%@年以上開いていない",
  "Click rows to select several": "行をクリックして複数選択",
- "%@ selected, frees %@+": "%@個を選択、%@以上空きます"
+ "%@ selected, frees %@+": "%@個を選択、%@以上空きます",
+ "The old version is kept 3 days and can be restored.": "旧バージョンは3日間保管され、元に戻せます。",
+ "Apple has no notarization record for this version. Notarization is Apple’s malware scan; some developers skip it or add it days later. It is signed by the same developer as your current version, and the download was checked.\n": "このバージョンの公証記録がAppleにありません。公証はAppleによるマルウェアスキャンで、開発者によっては忘れたり数日後に済ませたりします。今お使いのバージョンと同じ開発者の署名で、ダウンロードしたファイルも照合済みです。\n",
+ "Freshen couldn’t reach Apple to check notarization, usually a network or proxy problem; you can Try Again later from “⋯”. It is signed by the same developer as your current version, and the download was checked.\n": "Appleに接続して公証を確認できませんでした。たいていネットワークかプロキシの問題です。あとで「⋯」から「もう一度試す」を選べます。今お使いのバージョンと同じ開発者の署名で、ダウンロードしたファイルも照合済みです。\n",
+ "\nThis happens when a developer changes accounts, or when a package was replaced. The new version must still pass Apple notarization; ": "\n開発者が署名アカウントを変えたときや、パッケージがすり替えられたときに起こります。新しいバージョンもAppleの公証を通ってからインストールされます。",
+ "Skip This Version": "このバージョンをスキップ",
+ "Needs Your OK": "確認が必要",
+ "These stopped at a safety check; the reason is under each one. Old versions are untouched. You can install anyway; the old version is kept 3 days.": "これらは安全チェックで止まりました。理由は各行の下にあります。旧バージョンはそのままです。確認すればそのままインストールでき、旧バージョンは3日間保管されます。",
+ "The developer certificate was revoked by Apple": "開発者の証明書がAppleによって失効されています",
+ "Apple has no notarization record for this version; not replaced": "このバージョンの公証記録がAppleにないため、置き換えませんでした",
+ "Couldn’t reach Apple to check notarization, probably a network problem; not replaced": "Appleに接続して公証を確認できませんでした（たいていネットワークの問題）。置き換えませんでした",
+ "The download is incomplete or altered (checksum mismatch); not replaced": "ダウンロードしたファイルが不完全か改変されています（チェックサム不一致）。置き換えませんでした",
+ "The download doesn’t match what the developer signed; not replaced. Usually a mistake in the developer’s release": "ダウンロードしたファイルが開発者の署名したものと一致しません。置き換えませんでした。たいてい開発者のリリース時のミスです",
+ "This Mac couldn’t check notarization online; Freshen found the record at Apple": "このMacではオンラインで公証を確認できず、FreshenがAppleで公証記録を確認しました",
+ "No notarization record at Apple; user chose to install anyway": "Appleに公証記録がなく、ユーザーがそのままインストールを選びました",
+ "Couldn’t check notarization with Apple; user chose to install anyway": "Appleで公証を確認できず、ユーザーがそのままインストールを選びました"
 }

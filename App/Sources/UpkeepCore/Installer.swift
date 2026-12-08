@@ -33,8 +33,10 @@ public final class Installer: @unchecked Sendable {
         case signatureInvalid(String), teamMismatch(old: String, new: String), notNewer(String), alreadyCurrent
         case checksumMismatch, edSignatureInvalid, permissionDenied(String), brewFailed(String), shell(String), appRunning
         case extractFailed(String), download(String)
-        /// 签名有效、开发者也对，但这一版没有通过 Apple 公证检查
+        /// 签名有效、开发者也对，但 Apple 那边查不到这一版的公证记录
         case notNotarized
+        /// 本机 Gatekeeper 没放行，常新也没连上 Apple 核对公证（多半是网络）
+        case notarizationUnchecked
         /// 新版改了名字、换了 Bundle ID（Hve Notes → Gridea）：不是同一个 App，不替换
         case renamed(name: String, id: String)
         /// dmg 里真正的安装包是 pkg（Synology Note Station：外面是 Automator 小助手）
@@ -47,7 +49,24 @@ public final class Installer: @unchecked Sendable {
         public var isSecurity: Bool {
             switch self {
             case .signatureInvalid, .teamMismatch, .checksumMismatch, .edSignatureInvalid, .bundleMismatch, .notNewer,
-                 .renamed, .notNotarized, .pkgInside, .needsInstaller, .handedToInstaller: return true
+                 .renamed, .notNotarized, .notarizationUnchecked, .pkgInside, .needsInstaller, .handedToInstaller: return true
+            default: return false
+            }
+        }
+        /// 用户确认后可以照样装的失败
+        public enum Override: Sendable { case teamChange, unnotarized, unchecked }
+        public var override: Override? {
+            switch self {
+            case .teamMismatch(_, let new): return new == L10n.t("没有开发者签名", "unsigned") ? nil : .teamChange
+            case .notNotarized: return .unnotarized
+            case .notarizationUnchecked: return .unchecked
+            default: return nil
+            }
+        }
+        /// 换路径也装不上、再试一次也没用的（安装包本身的问题）
+        public var isPermanent: Bool {
+            switch self {
+            case .signatureInvalid, .checksumMismatch, .edSignatureInvalid, .bundleMismatch, .notNewer, .renamed: return true
             default: return false
             }
         }
@@ -60,12 +79,13 @@ public final class Installer: @unchecked Sendable {
             case .signatureInvalid(let m): return m.isEmpty
                 ? L10n.t("安装包的签名对不上，可能没下载完整或被人改过，没替换", "The package’s signature doesn’t check out; it may be incomplete or altered. Not replaced")
                 : L10n.t("签名校验没过，没替换：\(m)", "Signature check failed: \(m)")
-            case .notNotarized: return L10n.t("这一版没有通过 Apple 公证检查，没替换。开发者补上公证后会再提醒你", "This version didn’t pass Apple’s notarization check; not replaced")
+            case .notNotarized: return L10n.t("Apple 那边查不到这一版的公证记录，没替换", "Apple has no notarization record for this version; not replaced")
+            case .notarizationUnchecked: return L10n.t("没能连上 Apple 核对这一版有没有公证，多半是网络问题，没替换", "Couldn’t reach Apple to check notarization, probably a network problem; not replaced")
             case .teamMismatch(let o, let n): return L10n.t("开发者签名变了：旧版是 \(o)，新版是 \(n)", "Developer signature changed: \(o) → \(n)")
             case .alreadyCurrent: return L10n.t("本机已是这一版", "Already this version")
             case .notNewer(let v): return L10n.t("下载到的版本（\(v)）并不比本机新，没替换", "Downloaded version (\(v)) is not newer")
-            case .checksumMismatch: return L10n.t("下载的文件校验和不符", "Checksum mismatch")
-            case .edSignatureInvalid: return L10n.t("Sparkle 签名不符", "Sparkle signature mismatch")
+            case .checksumMismatch: return L10n.t("下载到的文件不完整或被改过（校验和不符），没替换", "The download is incomplete or altered (checksum mismatch); not replaced")
+            case .edSignatureInvalid: return L10n.t("下载到的文件和开发者签过名的那份对不上，没替换。多半是开发者发版时出了错", "The download doesn’t match what the developer signed; not replaced. Usually a mistake in the developer’s release")
             case .permissionDenied(let p): return L10n.t("没有权限替换 \(p)", "No permission to replace \(p)")
             case .brewFailed(let m): return "Homebrew: \(m)"
             case .shell(let m): return m
@@ -123,7 +143,8 @@ public final class Installer: @unchecked Sendable {
     /// stageIfRunning=false 时（命令行、AI），正在运行的 App 不装，抛 appRunning。
     /// replaceRunning：常新给自己更新时用，正在运行也直接换（运行中的进程不受影响，换完由界面重新打开）
     public func install(_ app: InstalledApp, _ info: UpdateInfo, initiator: Initiator = .manual, stageIfRunning: Bool = true,
-                        allowTeamChange: Bool = false, replaceRunning: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
+                        allowTeamChange: Bool = false, allowUnnotarized: Bool = false, replaceRunning: Bool = false,
+                        progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
         let start = Date()
         func report(_ r: TelemetryEvent.InstallResult, _ reason: TelemetryEvent.Reason) {
             Telemetry.shared.track(.installResult(bundleID: app.bundleID, toVersion: info.version, source: info.source.rawValue,
@@ -133,7 +154,7 @@ public final class Installer: @unchecked Sendable {
         do {
             let out = try await HTTP.on(app.bundleID) {
                 try await installInner(app, info, initiator: initiator, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange,
-                                       replaceRunning: replaceRunning, progress: progress)
+                                       allowUnnotarized: allowUnnotarized, replaceRunning: replaceRunning, progress: progress)
             }
             switch out {
             case .installed, .brewUpgraded: report(.installed, .none)
@@ -149,7 +170,8 @@ public final class Installer: @unchecked Sendable {
     }
 
     func installInner(_ app: InstalledApp, _ info: UpdateInfo, initiator: Initiator, stageIfRunning: Bool,
-                      allowTeamChange: Bool, replaceRunning: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
+                      allowTeamChange: Bool, allowUnnotarized: Bool = false, replaceRunning: Bool = false,
+                      progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
         var rec = Record(app: app, to: info.version, initiator: initiator, source: info.source)
         rec.downloadURL = info.downloadURL?.absoluteString
         if info.source == .appStore {
@@ -160,7 +182,8 @@ public final class Installer: @unchecked Sendable {
         }
         if !stageIfRunning && !replaceRunning && Installer.isRunning(app.bundleID) { throw InstallError.appRunning }
         do {
-            let out = try await installDirect(app, info, rec: &rec, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange, replaceRunning: replaceRunning,
+            let out = try await installDirect(app, info, rec: &rec, stageIfRunning: stageIfRunning, allowTeamChange: allowTeamChange,
+                                              allowUnnotarized: allowUnnotarized, replaceRunning: replaceRunning,
                                               auto: initiator.rule != nil, progress: progress)
             records.upsert(rec)
             return out
@@ -206,7 +229,7 @@ public final class Installer: @unchecked Sendable {
     }
 
     func installDirect(_ app: InstalledApp, _ info: UpdateInfo, rec: inout Record, stageIfRunning: Bool, dryRun: Bool = false, allowTeamChange: Bool = false,
-                       replaceRunning: Bool = false, auto: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
+                       allowUnnotarized: Bool = false, replaceRunning: Bool = false, auto: Bool = false, progress: @escaping @Sendable (Progress) -> Void) async throws -> Outcome {
         guard let url = info.downloadURL else { throw InstallError.noDownload }
         let job = workDir.appendingPathComponent("\(app.bundleID)-\(UUID().uuidString.prefix(8))")
         try fm.createDirectory(at: job, withIntermediateDirectories: true)
@@ -236,7 +259,7 @@ public final class Installer: @unchecked Sendable {
             let oldTeam = Installer.teamInfo(app.url).id
             let pkgTeam = Installer.pkgTeam(pkg)
             rec.teamID = pkgTeam; rec.sameTeam = oldTeam == nil ? nil : oldTeam == pkgTeam
-            if let o = oldTeam, pkgTeam != o { throw InstallError.teamMismatch(old: o, new: pkgTeam ?? L10n.t("没有开发者签名", "unsigned")) }
+            if let o = oldTeam, pkgTeam != o, !(allowTeamChange && pkgTeam != nil) { throw InstallError.teamMismatch(old: o, new: pkgTeam ?? L10n.t("没有开发者签名", "unsigned")) }
             rec.packageCheck = L10n.t("安装包签名：\(pkgTeam ?? "无")", "Installer signature: \(pkgTeam ?? "none")")
             if dryRun { return .handedToInstaller }
             if auto { throw InstallError.needsInstaller }
@@ -249,7 +272,7 @@ public final class Installer: @unchecked Sendable {
         let staged: URL
         do { staged = try extractApp(file, kind: kind, bundleID: app.bundleID, name: app.name, into: job) }
         catch InstallError.pkgInside(let pkg) { return try await handToInstaller(pkg) }
-        let newVersion = try verify(new: staged, old: app, rec: &rec, allowTeamChange: allowTeamChange, info: info)
+        let newVersion = try await verify(new: staged, old: app, rec: &rec, allowTeamChange: allowTeamChange, allowUnnotarized: allowUnnotarized, info: info)
         rec.toVersion = newVersion
         if dryRun { return .installed(newVersion) }
 
@@ -515,7 +538,8 @@ public final class Installer: @unchecked Sendable {
     // MARK: 三查
 
     /// 新包：签名有效、通过公证评估、Team ID 与旧版一致、版本确实更新。返回新版本号，校验结果写进 rec。
-    func verify(new: URL, old: InstalledApp, rec: inout Record, allowTeamChange: Bool = false, info: UpdateInfo? = nil) throws -> String {
+    func verify(new: URL, old: InstalledApp, rec: inout Record, allowTeamChange: Bool = false, allowUnnotarized: Bool = false,
+                info: UpdateInfo? = nil) async throws -> String {
         guard let n = Inventory.read(new) else { throw InstallError.appNotFoundInArchive }
         // 从 dmg / zip 拷出来的文件可能带 Finder 信息等扩展属性，严格验签会报 detritus（Edge、ProtonVPN、TG Pro）。
         // 扩展属性不在代码签名范围内，清掉再验。
@@ -544,9 +568,22 @@ public final class Installer: @unchecked Sendable {
             rec.note = L10n.t("Bundle ID 从 \(old.bundleID) 改为 \(n.bundleID)，开发者签名相同", "Bundle ID changed from \(old.bundleID) to \(n.bundleID), same developer")
         }
         if newTeam.id != nil {
-            let gate = Shell.run("/usr/sbin/spctl", ["--assess", "--type", "execute", new.path], timeout: 120)
-            rec.notarized = gate?.status == 0
-            guard gate?.status == 0 else { rec.note = Installer.codesignDetail(gate?.stderr ?? "", root: new); throw InstallError.notNotarized }
+            switch await Installer.notarization(new) {
+            case .passed: rec.notarized = true
+            case .passedViaApple:
+                rec.notarized = true
+                rec.note = L10n.t("这台 Mac 没能在线核对公证，常新向 Apple 查到了这一版的公证记录", "This Mac couldn’t check notarization online; Freshen found the record at Apple")
+            case .revoked(let d):
+                rec.notarized = false; rec.note = d
+                throw InstallError.signatureInvalid(L10n.t("开发者证书已被 Apple 吊销", "The developer certificate was revoked by Apple"))
+            case .notNotarized(let d):
+                rec.notarized = false
+                guard allowUnnotarized else { rec.note = d; throw InstallError.notNotarized }
+                rec.note = L10n.t("Apple 查不到这一版的公证记录，用户已确认照样装", "No notarization record at Apple; user chose to install anyway")
+            case .unchecked(let d):
+                guard allowUnnotarized else { rec.note = d; throw InstallError.notarizationUnchecked }
+                rec.note = L10n.t("没能连上 Apple 核对公证，用户已确认照样装", "Couldn’t check notarization with Apple; user chose to install anyway")
+            }
         }
         let newer = Version.isOutdated(installedVersion: old.version, installedBuild: old.build, remoteVersion: n.version, remoteBuild: n.build)
         if !newer {
@@ -558,6 +595,22 @@ public final class Installer: @unchecked Sendable {
             throw InstallError.notNewer(n.version)
         }
         return n.version
+    }
+
+    public enum NotarizationResult: Equatable { case passed, passedViaApple, revoked(String), notNotarized(String), unchecked(String) }
+
+    /// 公证检查：先问本机 Gatekeeper；它没放行、又不是证书被吊销，再直接向 Apple 查票据。
+    /// 公证了但没贴票据的 App（RustDesk、muCommander），spctl 要联网查，连不上 Apple 就当成没公证（12-08 作者 另一台 Mac）。
+    public static func notarization(_ app: URL) async -> NotarizationResult {
+        let gate = Shell.run("/usr/sbin/spctl", ["--assess", "--type", "execute", app.path], timeout: 120)
+        if gate?.status == 0 { return .passed }
+        let detail = codesignDetail(gate?.stderr ?? "", root: app)
+        if detail.lowercased().contains("revoked") { return .revoked(detail) }
+        switch await Notary.lookup(app) {
+        case .notarized: return .passedViaApple
+        case .notFound: return .notNotarized(detail)
+        case .unknown(let why): return .unchecked([detail, why].filter { !$0.isEmpty }.joined(separator: " · "))
+        }
     }
 
     /// 清掉拷贝带来的 Finder 信息、隔离标记等扩展属性（严格验签会报 detritus：Edge、ProtonVPN、TG Pro），

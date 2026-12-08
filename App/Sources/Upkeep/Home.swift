@@ -21,8 +21,8 @@ struct HomeView: View {
     /// 大版本确认、换签名确认共用一个弹框：同一个视图挂两个 .alert 时只有后挂的那个会弹（12-04 作者「这几个更新点不动」）
     @State private var asking: Asking?
     enum Asking: Identifiable {
-        case major(Update), team(Update)
-        var id: String { switch self { case .major(let u): return "m" + u.result.id; case .team(let u): return "t" + u.result.id } }
+        case major(Update), override(Update)
+        var id: String { switch self { case .major(let u): return "m" + u.result.id; case .override(let u): return "o" + u.result.id } }
     }
     @Environment(\.openSettings) private var openSettings
 
@@ -113,12 +113,34 @@ struct HomeView: View {
                              message: Text(u.verdict.fact + L10n.t("\n旧版本和数据保留 3 天，可以还原。", "\nThe old version and data are kept for 3 days.")),
                              primaryButton: .default(Text(L10n.t("更新", "Update"))) { model.ui(.confirm_major); Task { await model.install(u) } },
                              secondaryButton: .cancel(Text(L10n.t("取消", "Cancel"))))
-                case .team(let u): return Alert(title: Text(L10n.t("仍然更新 \(u.result.app.title)？", "Update \(u.result.app.title) anyway?")),
-                             message: Text(failReason(u) + L10n.t("\n开发者换了签名账号时会这样，安装包被人替换时也会这样。新版本仍要通过 Apple 公证才会安装；旧版本保留 3 天，可以还原。", "\nThis happens when a developer changes accounts, or when a package was replaced. The new version must still pass Apple notarization; the old one is kept 3 days.")),
-                             primaryButton: .destructive(Text(L10n.t("仍然更新", "Update Anyway"))) { model.ui(.allow_team_change); Task { await model.install(u, allowTeamChange: true) } },
-                             secondaryButton: .cancel(Text(L10n.t("取消", "Cancel"))))
+                case .override(let u): return overrideAlert(u)
                 }
             }
+    }
+
+    /// 「仍然更新…」：按卡住的原因说清楚装了会怎样，确认才装（12-08 作者「有一些可以让用户选择自己继续装上」）
+    func overrideAlert(_ u: Update) -> Alert {
+        let name = u.result.app.title
+        let keep = L10n.t("旧版本保留 3 天，可以还原。", "The old version is kept 3 days and can be restored.")
+        let title = Text(L10n.t("仍然更新 \(name)？", "Update \(name) anyway?"))
+        let cancel = Alert.Button.cancel(Text(L10n.t("取消", "Cancel")))
+        switch model.override(u) {
+        case .unnotarized:
+            return Alert(title: title,
+                         message: Text(L10n.t("Apple 那边查不到这一版的公证记录。公证是 Apple 替你扫一遍有没有恶意软件，有的开发者会漏做或晚几天补上。这一版的开发者签名和你现在用的是同一个，下载的文件也核对过。\n", "Apple has no notarization record for this version. Notarization is Apple’s malware scan; some developers skip it or add it days later. It is signed by the same developer as your current version, and the download was checked.\n") + keep),
+                         primaryButton: .destructive(Text(L10n.t("仍然更新", "Update Anyway"))) { model.ui(.allow_unnotarized); Task { await model.install(u, allowUnnotarized: true) } },
+                         secondaryButton: cancel)
+        case .unchecked:
+            return Alert(title: title,
+                         message: Text(L10n.t("常新没能连上 Apple 核对这一版有没有公证，多半是网络或代理的问题，可以等网络好了在「⋯」里点「再试一次」。这一版的开发者签名和你现在用的是同一个，下载的文件也核对过。\n", "Freshen couldn’t reach Apple to check notarization, usually a network or proxy problem; you can Try Again later from “⋯”. It is signed by the same developer as your current version, and the download was checked.\n") + keep),
+                         primaryButton: .destructive(Text(L10n.t("仍然更新", "Update Anyway"))) { model.ui(.allow_unnotarized); Task { await model.install(u, allowUnnotarized: true) } },
+                         secondaryButton: cancel)
+        default:
+            return Alert(title: title,
+                         message: Text(failReason(u) + L10n.t("\n开发者换了签名账号时会这样，安装包被人替换时也会这样。新版本仍要通过 Apple 公证才会安装；", "\nThis happens when a developer changes accounts, or when a package was replaced. The new version must still pass Apple notarization; ") + keep),
+                         primaryButton: .destructive(Text(L10n.t("仍然更新", "Update Anyway"))) { model.ui(.allow_team_change); Task { await model.install(u, allowTeamChange: true) } },
+                         secondaryButton: cancel)
+        }
     }
 
     func failReason(_ u: Update) -> String {
@@ -129,7 +151,7 @@ struct HomeView: View {
     @ViewBuilder var detail: some View {
         switch page {
         case .home: library
-        case .updates: TimelineView(query: query, go: { page = $0 }, ask: { asking = .major($0) }, allow: { asking = .team($0) })
+        case .updates: TimelineView(query: query, go: { page = $0 }, ask: { asking = .major($0) }, allow: { asking = .override($0) })
         case .history: HistoryPage()
         case .discover: DiscoverView(query: query)
         case .uninstall: UninstallPage(query: query)
@@ -138,7 +160,7 @@ struct HomeView: View {
 
     /// 图标墙占满整个宽度；某个 App 的详情点开才出现（浮窗），不再常驻右栏（12-04 作者「这个侧边栏感觉很奇怪」）
     var library: some View {
-        LibraryView(scope: .all, selection: $selected, query: query, ask: { asking = .major($0) }, allow: { asking = .team($0) },
+        LibraryView(scope: .all, selection: $selected, query: query, ask: { asking = .major($0) }, allow: { asking = .override($0) },
                     findElsewhere: { page = .discover })
     }
 }

@@ -645,5 +645,20 @@
  "Not opened in %@ mo": "Seit %@ Monaten nicht geöffnet",
  "Not opened in over %@ yr": "Seit über %@ Jahr(en) nicht geöffnet",
  "Click rows to select several": "Zeilen anklicken, um mehrere auszuwählen",
- "%@ selected, frees %@+": "%@ ausgewählt, gibt %@+ frei"
+ "%@ selected, frees %@+": "%@ ausgewählt, gibt %@+ frei",
+ "The old version is kept 3 days and can be restored.": "Die alte Version wird 3 Tage aufbewahrt und lässt sich wiederherstellen.",
+ "Apple has no notarization record for this version. Notarization is Apple’s malware scan; some developers skip it or add it days later. It is signed by the same developer as your current version, and the download was checked.\n": "Apple hat keinen Notarisierungseintrag für diese Version. Die Notarisierung ist Apples Malware-Prüfung; manche Entwickler lassen sie aus oder holen sie Tage später nach. Sie ist vom selben Entwickler signiert wie deine aktuelle Version, und der Download wurde geprüft.\n",
+ "Freshen couldn’t reach Apple to check notarization, usually a network or proxy problem; you can Try Again later from “⋯”. It is signed by the same developer as your current version, and the download was checked.\n": "Freshen konnte Apple nicht erreichen, um die Notarisierung zu prüfen – meist ein Netzwerk- oder Proxy-Problem. Du kannst es später über „⋯“ erneut versuchen. Sie ist vom selben Entwickler signiert wie deine aktuelle Version, und der Download wurde geprüft.\n",
+ "\nThis happens when a developer changes accounts, or when a package was replaced. The new version must still pass Apple notarization; ": "\nDas passiert, wenn ein Entwickler das Konto wechselt oder ein Paket ausgetauscht wurde. Auch die neue Version muss Apples Notarisierung bestehen; ",
+ "Skip This Version": "Diese Version überspringen",
+ "Needs Your OK": "Braucht dein OK",
+ "These stopped at a safety check; the reason is under each one. Old versions are untouched. You can install anyway; the old version is kept 3 days.": "Diese wurden bei einer Sicherheitsprüfung angehalten; der Grund steht unter jeder Zeile. Die alten Versionen sind unverändert. Du kannst trotzdem installieren; die alte Version wird 3 Tage aufbewahrt.",
+ "The developer certificate was revoked by Apple": "Das Entwicklerzertifikat wurde von Apple widerrufen",
+ "Apple has no notarization record for this version; not replaced": "Apple hat keinen Notarisierungseintrag für diese Version; nicht ersetzt",
+ "Couldn’t reach Apple to check notarization, probably a network problem; not replaced": "Apple war zur Prüfung der Notarisierung nicht erreichbar, meist ein Netzwerkproblem; nicht ersetzt",
+ "The download is incomplete or altered (checksum mismatch); not replaced": "Der Download ist unvollständig oder verändert (Prüfsumme stimmt nicht); nicht ersetzt",
+ "The download doesn’t match what the developer signed; not replaced. Usually a mistake in the developer’s release": "Der Download stimmt nicht mit dem überein, was der Entwickler signiert hat; nicht ersetzt. Meist ein Fehler beim Release des Entwicklers",
+ "This Mac couldn’t check notarization online; Freshen found the record at Apple": "Dieser Mac konnte die Notarisierung nicht online prüfen; Freshen hat den Eintrag bei Apple gefunden",
+ "No notarization record at Apple; user chose to install anyway": "Kein Notarisierungseintrag bei Apple; Nutzer hat trotzdem installiert",
+ "Couldn’t check notarization with Apple; user chose to install anyway": "Notarisierung bei Apple nicht prüfbar; Nutzer hat trotzdem installiert"
 }

@@ -11,11 +11,11 @@ public enum TelemetryEvent {
     /// blocked：安全检查查出真问题（签名坏、没公证、开发者换了、改了名），有意没装，不算「没装上」
     public enum InstallResult: String { case installed, waiting, failed, blocked, app_store, installer, already_current }
     public enum Reason: String {
-        case none, extract, download, http_404, timeout, signature, notarization, team_changed, bundle_changed, checksum
+        case none, extract, download, http_404, timeout, signature, notarization, notarization_unchecked, team_changed, bundle_changed, checksum
         case not_newer, permission, brew, running, no_download, unsupported, other
     }
     public enum UIAction: String {
-        case tab_updates, tab_history, tab_uninstall, toggle_select, select_all, select_none, install_selected, stop
+        case tab_updates, tab_history, tab_uninstall, allow_unnotarized, toggle_select, select_all, select_none, install_selected, stop
         case confirm_major, keep_major, open_detail, open_release_notes, open_rules, open_ignored, open_ai, open_all_apps
         case copy_guide, copy_mcp, copy_cli, retry, open_download_page, allow_team_change, quit_and_install, open_app_store
         case search_history, dismiss_result
@@ -159,6 +159,7 @@ public enum TelemetryEvent {
             case .pkgInside, .needsInstaller, .handedToInstaller: return .unsupported
             case .signatureInvalid: return .signature
             case .notNotarized: return .notarization
+            case .notarizationUnchecked: return .notarization_unchecked
             case .teamMismatch: return .team_changed
             case .notNewer: return .not_newer
             case .checksumMismatch, .edSignatureInvalid: return .checksum

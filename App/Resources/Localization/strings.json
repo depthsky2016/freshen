@@ -940,18 +940,33 @@
   "file": "Home.swift"
  },
  {
+  "zh": "旧版本保留 3 天，可以还原。",
+  "en": "The old version is kept 3 days and can be restored.",
+  "file": "Home.swift"
+ },
+ {
   "zh": "仍然更新 %@？",
   "en": "Update %@ anyway?",
   "file": "Home.swift"
  },
  {
-  "zh": "\n开发者换了签名账号时会这样，安装包被人替换时也会这样。新版本仍要通过 Apple 公证才会安装；旧版本保留 3 天，可以还原。",
-  "en": "\nThis happens when a developer changes accounts, or when a package was replaced. The new version must still pass Apple notarization; the old one is kept 3 days.",
+  "zh": "Apple 那边查不到这一版的公证记录。公证是 Apple 替你扫一遍有没有恶意软件，有的开发者会漏做或晚几天补上。这一版的开发者签名和你现在用的是同一个，下载的文件也核对过。\n",
+  "en": "Apple has no notarization record for this version. Notarization is Apple’s malware scan; some developers skip it or add it days later. It is signed by the same developer as your current version, and the download was checked.\n",
   "file": "Home.swift"
  },
  {
   "zh": "仍然更新",
   "en": "Update Anyway",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "常新没能连上 Apple 核对这一版有没有公证，多半是网络或代理的问题，可以等网络好了在「⋯」里点「再试一次」。这一版的开发者签名和你现在用的是同一个，下载的文件也核对过。\n",
+  "en": "Freshen couldn’t reach Apple to check notarization, usually a network or proxy problem; you can Try Again later from “⋯”. It is signed by the same developer as your current version, and the download was checked.\n",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "\n开发者换了签名账号时会这样，安装包被人替换时也会这样。新版本仍要通过 Apple 公证才会安装；",
+  "en": "\nThis happens when a developer changes accounts, or when a package was replaced. The new version must still pass Apple notarization; ",
   "file": "Home.swift"
  },
  {
@@ -1370,6 +1385,11 @@
   "file": "Library.swift"
  },
  {
+  "zh": "跳过这一版",
+  "en": "Skip This Version",
+  "file": "Library.swift"
+ },
+ {
   "zh": "退出并更新",
   "en": "Quit & Update",
   "file": "Library.swift"
@@ -1522,11 +1542,6 @@
  {
   "zh": "常新已更新，正在重新打开。",
   "en": "Freshen was updated and is reopening.",
-  "file": "Model.swift"
- },
- {
-  "zh": "开发者签名变了",
-  "en": "Developer signature changed",
   "file": "Model.swift"
  },
  {
@@ -2375,6 +2390,11 @@
   "file": "Timeline.swift"
  },
  {
+  "zh": "要你决定",
+  "en": "Needs Your OK",
+  "file": "Timeline.swift"
+ },
+ {
   "zh": "没装上",
   "en": "Couldn’t Update",
   "file": "Timeline.swift"
@@ -2675,6 +2695,11 @@
   "file": "UpdateLine.swift"
  },
  {
+  "zh": "这几个卡在了安全检查上，原因写在每一行下面。旧版本都还在；你确认后可以照样装，装完旧版本留 3 天，可以还原。",
+  "en": "These stopped at a safety check; the reason is under each one. Old versions are untouched. You can install anyway; the old version is kept 3 days.",
+  "file": "UpdateLine.swift"
+ },
+ {
   "zh": "修复版和小版本。签名和公证核对过才换上，旧版本留 3 天可以还原。",
   "en": "Minor and patch updates. Signature and notarization are checked first; old versions are kept 3 days.",
   "file": "UpdateLine.swift"
@@ -2800,6 +2825,11 @@
   "file": "InstallNew.swift"
  },
  {
+  "zh": "开发者证书已被 Apple 吊销",
+  "en": "The developer certificate was revoked by Apple",
+  "file": "InstallNew.swift"
+ },
+ {
   "zh": "「应用程序」里已经有 %@",
   "en": "%@ is already in Applications",
   "file": "InstallNew.swift"
@@ -2855,8 +2885,13 @@
   "file": "Installer.swift"
  },
  {
-  "zh": "这一版没有通过 Apple 公证检查，没替换。开发者补上公证后会再提醒你",
-  "en": "This version didn’t pass Apple’s notarization check; not replaced",
+  "zh": "Apple 那边查不到这一版的公证记录，没替换",
+  "en": "Apple has no notarization record for this version; not replaced",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "没能连上 Apple 核对这一版有没有公证，多半是网络问题，没替换",
+  "en": "Couldn’t reach Apple to check notarization, probably a network problem; not replaced",
   "file": "Installer.swift"
  },
  {
@@ -2870,13 +2905,13 @@
   "file": "Installer.swift"
  },
  {
-  "zh": "下载的文件校验和不符",
-  "en": "Checksum mismatch",
+  "zh": "下载到的文件不完整或被改过（校验和不符），没替换",
+  "en": "The download is incomplete or altered (checksum mismatch); not replaced",
   "file": "Installer.swift"
  },
  {
-  "zh": "Sparkle 签名不符",
-  "en": "Sparkle signature mismatch",
+  "zh": "下载到的文件和开发者签过名的那份对不上，没替换。多半是开发者发版时出了错",
+  "en": "The download doesn’t match what the developer signed; not replaced. Usually a mistake in the developer’s release",
   "file": "Installer.swift"
  },
  {
@@ -2952,6 +2987,21 @@
  {
   "zh": "Bundle ID 从 %@ 改为 %@，开发者签名相同",
   "en": "Bundle ID changed from %@ to %@, same developer",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "这台 Mac 没能在线核对公证，常新向 Apple 查到了这一版的公证记录",
+  "en": "This Mac couldn’t check notarization online; Freshen found the record at Apple",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "Apple 查不到这一版的公证记录，用户已确认照样装",
+  "en": "No notarization record at Apple; user chose to install anyway",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "没能连上 Apple 核对公证，用户已确认照样装",
+  "en": "Couldn’t check notarization with Apple; user chose to install anyway",
   "file": "Installer.swift"
  },
  {

@@ -6,10 +6,10 @@ import UpkeepCore
 // 旧版乱在：三列卡片高度不一、同一句「大版本…」橙字每张卡重复、红橙绿三色字混排、没装上的和要确认的混在一起、
 // 每张卡两三个字样不同的按钮、同名 App 把路径塞进名字里被截断。现在说明只在组头写一次，每行一个按钮加「⋯」。
 
-/// 更新页要分的几堆：可以直接装 / 大版本 / 刚发布 / 没装上（装好的、等退出的不在这里）
+/// 更新页要分的几堆：可以直接装 / 大版本 / 刚发布 / 卡在安全检查、要你决定 / 没装上（装好的、等退出的不在这里）
 struct UpdateBuckets {
-    var ready: [Update] = [], major: [Update] = [], fresh: [Update] = [], failed: [(Update, String)] = []
-    var total: Int { ready.count + major.count + fresh.count + failed.count }
+    var ready: [Update] = [], major: [Update] = [], fresh: [Update] = [], decide: [(Update, String)] = [], failed: [(Update, String)] = []
+    var total: Int { ready.count + major.count + fresh.count + decide.count + failed.count }
     var isEmpty: Bool { total == 0 }
 
     @MainActor init(_ m: Model, query: String) {
@@ -17,7 +17,7 @@ struct UpdateBuckets {
         for u in m.allUpdates where q.isEmpty || m.displayName(u.result.app).lowercased().contains(q) {
             switch m.rowStates[u.result.id] {
             case .waitingForQuit, .done: continue
-            case .failed(let msg): failed.append((u, msg))
+            case .failed(let msg): if m.override(u) != nil { decide.append((u, msg)) } else { failed.append((u, msg)) }
             default:
                 switch u.verdict.kind {
                 case .safe: ready.append(u)
@@ -39,7 +39,10 @@ enum UpdateAction {
         switch model.tileState(u.result) {
         case .update: guard !model.installingAll else { return }; model.ui(.install_selected); Task { await model.install(u) }
         case .confirm: if u.verdict.kind == .major { ask(u) } else { Task { await model.install(u) } }
-        case .failed: if model.isTeamChange(u) { allow(u) } else { Task { await model.install(u) } }
+        case .failed:
+            if model.override(u) != nil { allow(u) }
+            else if model.failKind(u) == .blocked { model.ignore(u, .version) }
+            else { model.ui(.retry); Task { await model.install(u) } }
         default: break
         }
     }
@@ -97,7 +100,7 @@ struct UpdateLine: View {
                 trailing
             }
             if let r = reason {
-                Text(r).font(UP.small).foregroundStyle(UP.danger).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Text(r).font(UP.small).foregroundStyle(model.override(u) != nil ? UP.warning : UP.danger).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, iconSize + 12).padding(.top, 5)
             }
             if open, let t = notes.text(u) {
@@ -132,8 +135,13 @@ struct UpdateLine: View {
             case .done:
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(UP.accent)
             case .failed(_, let m):
-                PillButton(title: model.isTeamChange(u) ? L10n.t("仍然更新…", "Update Anyway…") : L10n.t("再试一次", "Try Again")) { UpdateAction.run(u, model, ask: ask, allow: allow) }
+                let kind = model.failKind(u)
+                PillButton(title: kind == .retry ? L10n.t("再试一次", "Try Again")
+                                : kind == .blocked ? L10n.t("跳过这一版", "Skip This Version") : L10n.t("仍然更新…", "Update Anyway…")) {
+                    UpdateAction.run(u, model, ask: ask, allow: allow)
+                }
                 MoreMenu {
+                    if kind != .retry { Button(L10n.t("再试一次", "Try Again")) { model.ui(.retry); Task { await model.install(u) } } }
                     Button(L10n.t("交给 AI 看看", "Ask AI")) { AIHelpRequest(result: u.result, info: u.info, error: m).send(to: AIHelper.preferred, model: model) }
                     Divider()
                     UpdateMenu(u: u)
@@ -188,6 +196,8 @@ enum UpdateCopy {
     static var majorNote: String { L10n.t("版本号第一位变了，可能要新的许可证。点更新会先问你一句。", "The first version number changed; it may need a new license. You'll be asked first.") }
     static var freshNote: String { L10n.t("发布不到 3 天。想现在装就点更新，不急的话满 3 天后会出现在上面。", "Released less than 3 days ago. Update now, or it moves up after 3 days.") }
     static var failedNote: String { L10n.t("旧版本都原样留着，原因写在每一行下面。", "The old versions are untouched; the reason is under each one.") }
+    static var decideNote: String { L10n.t("这几个卡在了安全检查上，原因写在每一行下面。旧版本都还在；你确认后可以照样装，装完旧版本留 3 天，可以还原。",
+                                           "These stopped at a safety check; the reason is under each one. Old versions are untouched. You can install anyway; the old version is kept 3 days.") }
     static var readyNote: String { L10n.t("修复版和小版本。签名和公证核对过才换上，旧版本留 3 天可以还原。", "Minor and patch updates. Signature and notarization are checked first; old versions are kept 3 days.") }
 }
 

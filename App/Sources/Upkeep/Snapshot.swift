@@ -25,7 +25,7 @@ enum Snapshot {
             if let n = Int(env["UPKEEP_SNAPSHOT_FAKE"] ?? "") { SnapshotFixture.apply(model, count: n) }
             // 出图核对用：把第一个可安装的标成没装上
             if env["UPKEEP_SNAPSHOT_FAIL"] != nil, let u = model.safeUpdates.first {
-                model.rowStates[u.result.id] = .failed(L10n.t("安装包解不开（dmg：image not recognized）", "Could not open the package"))
+                model.setFailed(u.result.id, Installer.InstallError.extractFailed("dmg：image not recognized"))
             }
             for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
                 let view: AnyView
@@ -128,11 +128,13 @@ enum SnapshotFixture {
             let info = UpdateInfo(source: .sparkle, version: v, downloadURL: URL(string: "https://example.com/a.dmg"),
                                   releaseDate: Date().addingTimeInterval(-days * 86400), notes: k % 5 == 0 ? notes[k % 3] : nil)
             rs[i] = CheckResult(app: a, status: .updateAvailable(info))
-            if k == 2 || k == 11 { failed.append(rs[i].id) }
+            if [2, 5, 11, 13, 16, 17].contains(k) { failed.append(rs[i].id) }
         }
         model.results = rs
-        let msgs = ["新版改名叫「ElectronReact」了，是另一个 App，没替换旧的。要用新版请到开发者网站下载",
-                    "这一版没有通过 Apple 公证检查，没替换。开发者补上公证后会再提醒你"]
-        for (j, id) in failed.enumerated() { model.rowStates[id] = .failed(msgs[j % 2]) }
+        // 12-08 作者 另一台 Mac 截图里的几类：公证查不到 / 没连上 Apple / 换签名 / Sparkle 签名对不上 / 改名 / 下载失败
+        typealias E = Installer.InstallError
+        let errs: [E] = [.notNotarized, .notarizationUnchecked, .teamMismatch(old: "Tiansheng Qin（3K44EUN829）", new: "Logseq Inc.（K378MFWK59）"),
+                         .edSignatureInvalid, .renamed(name: "ElectronReact", id: "x"), .download("HTTP 404")]
+        for (j, id) in failed.enumerated() { model.setFailed(id, errs[j % errs.count]) }
     }
 }

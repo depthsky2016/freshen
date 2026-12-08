@@ -20,6 +20,8 @@ final class Model: ObservableObject {
     @Published var progress: (done: Int, total: Int) = (0, 0)
     @Published var lastChecked: Date?
     @Published var rowStates: [String: RowState] = [:]
+    /// 没装上的属于哪一类（决定「仍然更新…」还是「再试一次」）
+    @Published var failKinds: [String: FailKind] = [:]
     @Published var installingAll = false
     @Published var records: [Record] = []
     @Published var selectedRecord: UUID?
@@ -68,7 +70,7 @@ final class Model: ObservableObject {
                 guard let self else { return }
                 switch result {
                 case .success(let v): self.rowStates[app.id] = .done(L10n.t("已更新到 \(v)", "Updated to \(v)"))
-                case .failure(let e): self.rowStates[app.id] = .failed("\(e)")
+                case .failure(let e): self.setFailed(app.id, e)
                 }
                 self.reloadRecords()
             }
@@ -304,9 +306,10 @@ final class Model: ObservableObject {
     // MARK: 安装
 
     @discardableResult
-    func install(_ u: Update, initiator: Initiator = .manual, allowTeamChange: Bool = false) async -> RowState {
+    func install(_ u: Update, initiator: Initiator = .manual, allowTeamChange: Bool = false, allowUnnotarized: Bool = false) async -> RowState {
         let id = u.result.id
         if case .working = rowStates[id] { return rowStates[id]! }
+        failKinds[id] = nil
         // 常新给自己更新（0.8.0 起，官网 appcast）：只在用户点了才装，装好就重新打开；自动规则不碰自己
         let isSelf = u.result.app.bundleID == Bundle.main.bundleIdentifier
         if isSelf && initiator.rule != nil { return rowStates[id] ?? .idle }
@@ -314,7 +317,7 @@ final class Model: ObservableObject {
         defer { reloadRecords() }
         do {
             let outcome = try await installer.install(u.result.app, u.info, initiator: initiator, allowTeamChange: allowTeamChange,
-                                                      replaceRunning: isSelf) { p in
+                                                      allowUnnotarized: allowUnnotarized, replaceRunning: isSelf) { p in
                 Task { @MainActor in
                     if case .working = self.rowStates[id] { self.rowStates[id] = .working(p.stage, p.fraction) }
                 }
@@ -327,9 +330,37 @@ final class Model: ObservableObject {
         } catch Installer.InstallError.alreadyCurrent {
             rowStates[id] = .done(L10n.t("本机已是这一版", "Already this version"))
         } catch {
-            rowStates[id] = .failed("\(error)")
+            setFailed(id, error)
         }
         return rowStates[id] ?? .idle
+    }
+
+    /// 没装上的分三类（12-08 作者「分类有一些可以让用户选择自己继续装上」）
+    enum FailKind: Equatable {
+        /// 卡在安全检查上、但看得清是怎么回事：开发者换了签名账号、Apple 查不到公证、没连上 Apple 核对。用户确认后可以照样装
+        case decide(Installer.InstallError.Override)
+        /// 安装包本身对不上（签名坏了、和开发者签的不是一份、改了名），再试也没用
+        case blocked
+        /// 下载、解包、权限、正在运行这类，再试一次可能就好
+        case retry
+    }
+
+    func setFailed(_ id: String, _ error: Error) {
+        rowStates[id] = .failed("\(error)")
+        if let e = error as? Installer.InstallError {
+            failKinds[id] = e.override.map { .decide($0) } ?? (e.isPermanent ? .blocked : .retry)
+        } else { failKinds[id] = .retry }
+    }
+
+    func failKind(_ u: Update) -> FailKind? {
+        guard case .failed = rowStates[u.result.id] else { return nil }
+        return failKinds[u.result.id] ?? .retry
+    }
+
+    /// 能由用户确认后照样装的那一类
+    func override(_ u: Update) -> Installer.InstallError.Override? {
+        if case .decide(let o) = failKind(u) { return o }
+        return nil
     }
 
     /// 新版已经换进「应用程序」：等这个进程退干净再打开新版，然后退出
@@ -343,11 +374,6 @@ final class Model: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { NSApp.terminate(nil) }
     }
 
-    /// 是不是「开发者签名变了」这类可以由用户确认后放行的失败
-    func isTeamChange(_ u: Update) -> Bool {
-        if case .failed(let m) = rowStates[u.result.id] { return m.hasPrefix(L10n.t("开发者签名变了", "Developer signature changed")) }
-        return false
-    }
 
     /// 装勾选的修复版和小版本（自动规则时装全部）：一次最多同时 3 个；「停止」只停还没开始的。
     func installSafe(initiator: Initiator = .manual) async {
