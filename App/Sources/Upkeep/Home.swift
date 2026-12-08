@@ -35,7 +35,15 @@ struct HomeView: View {
         detail
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .top, spacing: 0) {
+                // 标题栏和标签栏是一条实底（和页面同色，不滚时看不出来），向上铺到窗口顶，
+                // 内容滚上去时被它挡住，下沿一小段渐隐。原来两者都透明，列表会和标题、搜索框、标签叠在一起（12-08 作者 截图）。
                 FloatingTabs(page: $page).padding(.top, 10).padding(.bottom, 6)
+                    .frame(maxWidth: .infinity)
+                    .background(UP.panel.ignoresSafeArea(edges: .top))
+                    .overlay(alignment: .bottom) {
+                        LinearGradient(colors: [UP.panel, UP.panel.opacity(0)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 12).offset(y: 12).allowsHitTesting(false)
+                    }
             }
             .background(UP.panel)
             .tint(UP.accent)

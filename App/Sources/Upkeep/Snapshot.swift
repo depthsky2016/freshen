@@ -72,7 +72,9 @@ enum Snapshot {
                     case "current": sel = model.upToDate.first?.id
                     default: sel = nil
                     }
-                    view = AnyView(ContentView(page: page, selected: sel).environmentObject(model))
+                    // 出图核对滚动后顶栏有没有挡住内容：UPKEEP_SNAPSHOT_SCROLL=bottom 让页面一打开就停在最底下
+                    let content = ContentView(page: page, selected: sel).environmentObject(model)
+                    view = env["UPKEEP_SNAPSHOT_SCROLL"] == "bottom" ? AnyView(content.defaultScrollAnchor(.bottom)) : AnyView(content)
                 }
                 let host = NSHostingView(rootView: view)
                 host.appearance = NSAppearance(named: appearance)
