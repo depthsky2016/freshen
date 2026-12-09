@@ -134,7 +134,7 @@ enum SnapshotFixture {
         // 12-08 作者 另一台 Mac 截图里的几类：公证查不到 / 没连上 Apple / 换签名 / Sparkle 签名对不上 / 改名 / 下载失败
         typealias E = Installer.InstallError
         let errs: [E] = [.notNotarized, .notarizationUnchecked, .teamMismatch(old: "Tiansheng Qin（3K44EUN829）", new: "Logseq Inc.（K378MFWK59）"),
-                         .edSignatureInvalid, .renamed(name: "ElectronReact", id: "x"), .download("HTTP 404")]
+                         .edSignatureInvalid, .renamed(name: "ElectronReact", id: "x"), .network(host: "github.com", why: .timedOut)]
         for (j, id) in failed.enumerated() { model.setFailed(id, errs[j % errs.count]) }
     }
 }

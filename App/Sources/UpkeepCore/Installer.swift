@@ -33,6 +33,8 @@ public final class Installer: @unchecked Sendable {
         case signatureInvalid(String), teamMismatch(old: String, new: String), notNewer(String), alreadyCurrent
         case checksumMismatch, edSignatureInvalid, permissionDenied(String), brewFailed(String), shell(String), appRunning
         case extractFailed(String), download(String)
+        /// 下载时网络出了问题（超时、连不上、连接断了），已经自动重试过；host 是开发者的下载服务器
+        case network(host: String, why: NetworkWhy)
         /// 签名有效、开发者也对，但 Apple 那边查不到这一版的公证记录
         case notNotarized
         /// 本机 Gatekeeper 没放行，常新也没连上 Apple 核对公证（多半是网络）
@@ -67,6 +69,7 @@ public final class Installer: @unchecked Sendable {
         public var isPermanent: Bool {
             switch self {
             case .signatureInvalid, .checksumMismatch, .edSignatureInvalid, .bundleMismatch, .notNewer, .renamed: return true
+            case .teamMismatch: return override == nil       // 新版没有开发者签名：再试也一样
             default: return false
             }
         }
@@ -92,6 +95,7 @@ public final class Installer: @unchecked Sendable {
             case .appRunning: return L10n.t("正在运行，退出后再装", "App is running; quit it first")
             case .extractFailed(let k): return L10n.t("安装包解不开（\(k)）", "Could not open the package (\(k))")
             case .download(let m): return L10n.t("下载没成功：\(m)", "Download failed: \(m)")
+            case .network(let h, let why): return why.sentence(host: h)
             case .renamed(let n, _): return L10n.t("新版改名叫「\(n)」了，是另一个 App，没替换旧的。要用新版请到开发者网站下载", "The app was renamed to \(n); not replaced. Get it from the developer’s site")
             case .pkgInside: return L10n.t("这个 App 用系统安装器装", "Installs with the system Installer")
             case .handedToInstaller: return L10n.t("已核对开发者，安装器已经打开，在里面点继续装完", "Developer checked; finish in the Installer")
@@ -238,7 +242,7 @@ public final class Installer: @unchecked Sendable {
         let file: URL
         do { file = try await download(url, to: job, progress: progress) }
         catch let e as HTTP.StatusError { throw InstallError.download("HTTP \(e.code)") }
-        catch let e as URLError { throw InstallError.download(e.localizedDescription) }
+        catch let e as URLError { throw InstallError.network(host: url.host ?? url.absoluteString, why: NetworkWhy(e)) }
 
         progress(Progress(stage: .verifying, fraction: 0))
         let data = try Data(contentsOf: file, options: .mappedIfSafe)
@@ -411,22 +415,54 @@ public final class Installer: @unchecked Sendable {
 
     // MARK: 下载
 
+    /// 一个包最多下几次（第一次 + 自动重试）
+    public static let downloadAttempts = 3
+    /// 同时下载的包最多 3 个：一次点了十几个更新时，慢网络上全挤在一起会互相拖到超时（12-07 一台 Mac 同一秒 6 个超时）
+    static let downloadGate = AsyncGate(3)
+
+    /// 网络抖动、超时、连接断了、服务器 5xx / 429：等一会儿接着下（有断点就从断点续），最多 downloadAttempts 次
+    static func retriable(_ code: URLError.Code) -> Bool {
+        [.timedOut, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet,
+         .secureConnectionFailed, .resourceUnavailable, .cannotLoadFromNetwork, .internationalRoamingOff, .callIsActive,
+         .dataNotAllowed, .backgroundSessionWasDisconnected].contains(code)
+    }
+
     func download(_ url: URL, to dir: URL, progress: @escaping @Sendable (Progress) -> Void) async throws -> URL {
         progress(Progress(stage: .downloading, fraction: 0))
+        await Installer.downloadGate.acquire()
+        defer { Installer.downloadGate.release() }
         let delegate = DownloadDelegate { f in progress(Progress(stage: .downloading, fraction: f)) }
-        let (tmp, resp): (URL, URLResponse)
-        do { (tmp, resp) = try await HTTP.downloadSession.download(from: url, delegate: delegate) }
-        catch let e as URLError where [.timedOut, .networkConnectionLost, .cannotConnectToHost].contains(e.code) {
-            (tmp, resp) = try await HTTP.downloadSession.download(from: url, delegate: delegate)   // 网络抖动重试一次
+        var resume: Data? = nil
+        var attempt = 0
+        while true {
+            attempt += 1
+            do {
+                let (tmp, resp): (URL, URLResponse)
+                if let r = resume { (tmp, resp) = try await HTTP.downloadSession.download(resumeFrom: r, delegate: delegate) }
+                else { (tmp, resp) = try await HTTP.downloadSession.download(from: url, delegate: delegate) }
+                if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) {
+                    if (h.statusCode >= 500 || h.statusCode == 429) && attempt < Installer.downloadAttempts {
+                        resume = nil; try await Installer.backoff(attempt); continue
+                    }
+                    throw HTTP.StatusError(code: h.statusCode, url: url)
+                }
+                var name = resp.suggestedFilename ?? url.lastPathComponent
+                if name.isEmpty { name = "download" }
+                let dest = dir.appendingPathComponent(name)
+                try? fm.removeItem(at: dest)
+                try fm.moveItem(at: tmp, to: dest)
+                progress(Progress(stage: .downloading, fraction: 1))
+                return dest
+            } catch let e as URLError where Installer.retriable(e.code) && attempt < Installer.downloadAttempts {
+                resume = e.downloadTaskResumeData
+                try await Installer.backoff(attempt)
+            }
         }
-        if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) { throw HTTP.StatusError(code: h.statusCode, url: url) }
-        var name = resp.suggestedFilename ?? url.lastPathComponent
-        if name.isEmpty { name = "download" }
-        let dest = dir.appendingPathComponent(name)
-        try? fm.removeItem(at: dest)
-        try fm.moveItem(at: tmp, to: dest)
-        progress(Progress(stage: .downloading, fraction: 1))
-        return dest
+    }
+
+    /// 第 1 次失败等 3 秒，第 2 次等 10 秒
+    static func backoff(_ attempt: Int) async throws {
+        try await Task.sleep(nanoseconds: UInt64(attempt <= 1 ? 3 : 10) * 1_000_000_000)
     }
 
     final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
@@ -817,4 +853,54 @@ public final class Installer: @unchecked Sendable {
     }
 
     public func backupBytes() -> Int64 { Installer.size(of: backupDir) }
+}
+
+/// 下载时网络出的是哪种问题（给用户看的一句话；遥测按超时 / 其他分）
+public enum NetworkWhy: String, Sendable {
+    case timedOut, unreachable, dropped, offline, tls, other
+    public init(_ e: URLError) {
+        switch e.code {
+        case .timedOut: self = .timedOut
+        case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed: self = .unreachable
+        case .networkConnectionLost: self = .dropped
+        case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff: self = .offline
+        case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateNotYetValid,
+             .serverCertificateHasUnknownRoot, .clientCertificateRejected: self = .tls
+        default: self = .other
+        }
+    }
+    /// 给用户看的一句：发生了什么 + 一步可做的出路（「⋯」里有「设代理」「到开发者网站下载」）
+    func sentence(host h: String) -> String {
+        switch self {
+        case .timedOut: return L10n.t("从 \(h) 下载太慢、超时了，自动重试过也没成。多半是网络问题：稍后再试，或在「⋯」里设代理、到开发者网站下载。",
+                                      "Downloading from \(h) timed out, even after retrying. Usually a network problem: try again later, or use “⋯” to set a proxy or get it from the developer’s site.")
+        case .unreachable, .tls: return L10n.t("连不上 \(h)（开发者的下载服务器），自动重试过也没成。多半是网络问题：稍后再试，或在「⋯」里设代理、到开发者网站下载。",
+                                               "Couldn’t connect to \(h), the developer’s download server, even after retrying. Usually a network problem: try again later, or use “⋯” to set a proxy or get it from the developer’s site.")
+        case .dropped: return L10n.t("从 \(h) 下载到一半断了，自动续传过也没成。多半是网络问题：稍后再试，或在「⋯」里设代理、到开发者网站下载。",
+                                     "The download from \(h) kept dropping, even after resuming. Usually a network problem: try again later, or use “⋯” to set a proxy or get it from the developer’s site.")
+        case .offline: return L10n.t("这台 Mac 好像没联网，联网后点「再试一次」。", "This Mac seems to be offline. Click Try Again once you’re connected.")
+        case .other: return L10n.t("从 \(h) 下载没成功，自动重试过也没成。稍后再试，或在「⋯」里设代理、到开发者网站下载。",
+                                   "Downloading from \(h) failed, even after retrying. Try again later, or use “⋯” to set a proxy or get it from the developer’s site.")
+        }
+    }
+}
+
+/// 有上限的异步闸门：同时最多 n 个进去，其余排队
+final class AsyncGate: @unchecked Sendable {
+    private var free: Int
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private let lock = NSLock()
+    init(_ n: Int) { free = n }
+    func acquire() async {
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            lock.lock()
+            if free > 0 { free -= 1; lock.unlock(); c.resume() }
+            else { waiters.append(c); lock.unlock() }
+        }
+    }
+    func release() {
+        lock.lock()
+        if waiters.isEmpty { free += 1; lock.unlock() }
+        else { let c = waiters.removeFirst(); lock.unlock(); c.resume() }
+    }
 }

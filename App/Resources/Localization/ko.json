@@ -660,5 +660,13 @@
  "The download doesn’t match what the developer signed; not replaced. Usually a mistake in the developer’s release": "내려받은 파일이 개발자가 서명한 것과 다릅니다. 바꾸지 않았습니다. 대개 개발자의 배포 실수입니다",
  "This Mac couldn’t check notarization online; Freshen found the record at Apple": "이 Mac에서 온라인으로 공증을 확인하지 못해 Freshen이 Apple에서 공증 기록을 찾았습니다",
  "No notarization record at Apple; user chose to install anyway": "Apple에 공증 기록이 없으며, 사용자가 그대로 설치를 선택했습니다",
- "Couldn’t check notarization with Apple; user chose to install anyway": "Apple에서 공증을 확인하지 못했으며, 사용자가 그대로 설치를 선택했습니다"
+ "Couldn’t check notarization with Apple; user chose to install anyway": "Apple에서 공증을 확인하지 못했으며, 사용자가 그대로 설치를 선택했습니다",
+ "Get It from the Developer’s Site": "개발자 사이트에서 다운로드",
+ "Set Up a Proxy…": "프록시 설정…",
+ "These stopped at a safety check, so Freshen left the old versions in place; the reason is under each one. Where you can, click Update Anyway… (the old version is kept 3 days); if the package itself is bad, skip this version.": "안전 검사에서 멈춰 Freshen이 이전 버전을 그대로 두었습니다. 이유는 각 줄 아래에 있습니다. 확인할 수 있는 항목은 ‘그래도 업데이트…’로 설치할 수 있습니다(이전 버전은 3일간 보관). 패키지 자체에 문제가 있으면 이 버전을 건너뛰세요.",
+ "Downloading from %@ timed out, even after retrying. Usually a network problem: try again later, or use “⋯” to set a proxy or get it from the developer’s site.": "%@에서 다운로드가 시간 초과되었고 다시 시도해도 실패했습니다. 대개 네트워크 문제입니다. 잠시 후 다시 시도하거나 ‘⋯’에서 프록시를 설정하거나 개발자 사이트에서 다운로드하세요.",
+ "Couldn’t connect to %@, the developer’s download server, even after retrying. Usually a network problem: try again later, or use “⋯” to set a proxy or get it from the developer’s site.": "개발자의 다운로드 서버 %@에 연결할 수 없었고 다시 시도해도 실패했습니다. 대개 네트워크 문제입니다. 잠시 후 다시 시도하거나 ‘⋯’에서 프록시를 설정하거나 개발자 사이트에서 다운로드하세요.",
+ "The download from %@ kept dropping, even after resuming. Usually a network problem: try again later, or use “⋯” to set a proxy or get it from the developer’s site.": "%@에서 다운로드가 계속 끊겼고 이어받기를 해도 실패했습니다. 대개 네트워크 문제입니다. 잠시 후 다시 시도하거나 ‘⋯’에서 프록시를 설정하거나 개발자 사이트에서 다운로드하세요.",
+ "This Mac seems to be offline. Click Try Again once you’re connected.": "이 Mac이 오프라인인 것 같습니다. 연결되면 ‘다시 시도’를 클릭하세요.",
+ "Downloading from %@ failed, even after retrying. Try again later, or use “⋯” to set a proxy or get it from the developer’s site.": "%@에서 다운로드하지 못했고 다시 시도해도 실패했습니다. 잠시 후 다시 시도하거나 ‘⋯’에서 프록시를 설정하거나 개발자 사이트에서 다운로드하세요."
 }

@@ -611,6 +611,10 @@ struct AppInspector: View {
                     Button(L10n.t("再试一次", "Try Again")) { model.ui(.retry); Task { await model.install(u) } }.buttonStyle(UPLink()).font(UP.small)
                 default:
                     PillButton(title: L10n.t("再试一次", "Try Again")) { model.ui(.retry); Task { await model.install(u) } }
+                    if let page = u.info.fallbackPage {
+                        Button(L10n.t("到开发者网站下载", "Get It from the Developer’s Site")) { model.ui(.open_download_page); NSWorkspace.shared.open(page) }
+                            .buttonStyle(UPLink()).font(UP.small)
+                    }
                 }
                 AskAIButton(request: AIHelpRequest(result: u.result, info: u.info, error: m))
             }

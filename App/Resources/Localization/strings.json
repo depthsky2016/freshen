@@ -1390,6 +1390,11 @@
   "file": "Library.swift"
  },
  {
+  "zh": "到开发者网站下载",
+  "en": "Get It from the Developer’s Site",
+  "file": "Library.swift"
+ },
+ {
   "zh": "退出并更新",
   "en": "Quit & Update",
   "file": "Library.swift"
@@ -1692,6 +1697,11 @@
  {
   "zh": "下载走代理",
   "en": "Download Through Proxy",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "设代理…",
+  "en": "Set Up a Proxy…",
   "file": "NetworkPane.swift"
  },
  {
@@ -2335,11 +2345,6 @@
   "file": "Sheets.swift"
  },
  {
-  "zh": "安装包解不开（dmg：image not recognized）",
-  "en": "Could not open the package",
-  "file": "Snapshot.swift"
- },
- {
   "zh": "严选和软件库里都没有「%@」。",
   "en": "Nothing in Picks or the Library matches “%@”.",
   "file": "SoftwareLibrary.swift"
@@ -2695,8 +2700,8 @@
   "file": "UpdateLine.swift"
  },
  {
-  "zh": "这几个卡在了安全检查上，原因写在每一行下面。旧版本都还在；你确认后可以照样装，装完旧版本留 3 天，可以还原。",
-  "en": "These stopped at a safety check; the reason is under each one. Old versions are untouched. You can install anyway; the old version is kept 3 days.",
+  "zh": "这几个卡在了安全检查上，常新没换，旧版本都还在，原因写在每一行下面。能确认的点「仍然更新…」照样装，旧版本留 3 天可以还原；安装包本身有问题的只能跳过这一版。",
+  "en": "These stopped at a safety check, so Freshen left the old versions in place; the reason is under each one. Where you can, click Update Anyway… (the old version is kept 3 days); if the package itself is bad, skip this version.",
   "file": "UpdateLine.swift"
  },
  {
@@ -3017,6 +3022,31 @@
  {
   "zh": " 还原前",
   "en": " before rollback",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "从 %@ 下载太慢、超时了，自动重试过也没成。多半是网络问题：稍后再试，或在「⋯」里设代理、到开发者网站下载。",
+  "en": "Downloading from %@ timed out, even after retrying. Usually a network problem: try again later, or use “⋯” to set a proxy or get it from the developer’s site.",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "连不上 %@（开发者的下载服务器），自动重试过也没成。多半是网络问题：稍后再试，或在「⋯」里设代理、到开发者网站下载。",
+  "en": "Couldn’t connect to %@, the developer’s download server, even after retrying. Usually a network problem: try again later, or use “⋯” to set a proxy or get it from the developer’s site.",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "从 %@ 下载到一半断了，自动续传过也没成。多半是网络问题：稍后再试，或在「⋯」里设代理、到开发者网站下载。",
+  "en": "The download from %@ kept dropping, even after resuming. Usually a network problem: try again later, or use “⋯” to set a proxy or get it from the developer’s site.",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "这台 Mac 好像没联网，联网后点「再试一次」。",
+  "en": "This Mac seems to be offline. Click Try Again once you’re connected.",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "从 %@ 下载没成功，自动重试过也没成。稍后再试，或在「⋯」里设代理、到开发者网站下载。",
+  "en": "Downloading from %@ failed, even after retrying. Try again later, or use “⋯” to set a proxy or get it from the developer’s site.",
   "file": "Installer.swift"
  },
  {

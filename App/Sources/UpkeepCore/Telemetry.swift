@@ -145,7 +145,8 @@ public enum TelemetryEvent {
     public static func result(_ e: Error) -> InstallResult {
         guard let i = e as? Installer.InstallError else { return .failed }
         switch i {
-        case .signatureInvalid, .notNotarized, .teamMismatch, .renamed: return .blocked
+        // 和更新页「要你决定」一组同口径：常新有意拦下的（含 Apple 那边没核对上公证、安装包里换成了别的 App）
+        case .signatureInvalid, .notNotarized, .notarizationUnchecked, .teamMismatch, .renamed, .bundleMismatch: return .blocked
         default: return .failed
         }
     }
@@ -168,6 +169,7 @@ public enum TelemetryEvent {
             case .appRunning: return .running
             case .extractFailed: return .extract
             case .download(let m): return m.contains("404") ? .http_404 : (m.lowercased().contains("timed out") || m.contains("超时") ? .timeout : .download)
+            case .network(_, let why): return why == .timedOut ? .timeout : .download
             case .alreadyCurrent: return .none
             case .shell: return .other
             }

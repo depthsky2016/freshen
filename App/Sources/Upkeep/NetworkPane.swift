@@ -121,10 +121,26 @@ struct NetworkPane: View {
 /// App 右键菜单里的「下载走代理」：只在设了代理、且选了「只有勾选的 App」时出现。
 struct ProxyMenuItem: View {
     @EnvironmentObject var model: Model
+    @Environment(\.openSettings) private var openSettings
     let bundleID: String
+    /// 没装上时：还没设代理的，给一个直达设置「网络」页的入口（下载失败的提示里写了「在「⋯」里设代理」）
+    var offerSetup = false
     var body: some View {
         if Settings.shared.proxyConfig != nil && !Settings.shared.proxyAllApps {
             Toggle(L10n.t("下载走代理", "Download Through Proxy"), isOn: Binding(get: { model.usesProxy(bundleID) }, set: { model.setProxy(bundleID, $0) }))
+        } else if offerSetup && Settings.shared.proxyConfig == nil {
+            Button(L10n.t("设代理…", "Set Up a Proxy…")) { model.settingsTab = .network; openSettings(); model.ui(.open_settings) }
+        }
+    }
+}
+
+/// 没装上时的另一条路：到开发者网站自己下载（来源给的主页，没有就用下载地址的站点）
+struct DeveloperPageItem: View {
+    @EnvironmentObject var model: Model
+    let u: Update
+    var body: some View {
+        if let page = u.info.fallbackPage {
+            Button(L10n.t("到开发者网站下载", "Get It from the Developer’s Site")) { model.ui(.open_download_page); NSWorkspace.shared.open(page) }
         }
     }
 }

@@ -55,7 +55,7 @@ extension Installer {
         let file: URL
         do { file = try await download(url, to: job, progress: progress) }
         catch let e as HTTP.StatusError { throw InstallError.download("HTTP \(e.code)") }
-        catch let e as URLError { throw InstallError.download(e.localizedDescription) }
+        catch let e as URLError { throw InstallError.network(host: url.host ?? url.absoluteString, why: NetworkWhy(e)) }
 
         progress(Progress(stage: .verifying, fraction: 0))
         var packageCheck = L10n.t("来源未提供，只核对代码签名", "None provided; code signature checked")

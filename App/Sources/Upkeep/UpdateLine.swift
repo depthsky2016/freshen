@@ -17,7 +17,8 @@ struct UpdateBuckets {
         for u in m.allUpdates where q.isEmpty || m.displayName(u.result.app).lowercased().contains(q) {
             switch m.rowStates[u.result.id] {
             case .waitingForQuit, .done: continue
-            case .failed(let msg): if m.override(u) != nil { decide.append((u, msg)) } else { failed.append((u, msg)) }
+            // 常新有意拦下的（安全检查）进「要你决定」，和遥测的 blocked 同口径；其余是真没装上
+            case .failed(let msg): if m.stoppedBySafety(u) { decide.append((u, msg)) } else { failed.append((u, msg)) }
             default:
                 switch u.verdict.kind {
                 case .safe: ready.append(u)
@@ -100,7 +101,7 @@ struct UpdateLine: View {
                 trailing
             }
             if let r = reason {
-                Text(r).font(UP.small).foregroundStyle(model.override(u) != nil ? UP.warning : UP.danger).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Text(r).font(UP.small).foregroundStyle(model.stoppedBySafety(u) ? UP.warning : UP.danger).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, iconSize + 12).padding(.top, 5)
             }
             if open, let t = notes.text(u) {
@@ -142,6 +143,7 @@ struct UpdateLine: View {
                 }
                 MoreMenu {
                     if kind != .retry { Button(L10n.t("再试一次", "Try Again")) { model.ui(.retry); Task { await model.install(u) } } }
+                    DeveloperPageItem(u: u)
                     Button(L10n.t("交给 AI 看看", "Ask AI")) { AIHelpRequest(result: u.result, info: u.info, error: m).send(to: AIHelper.preferred, model: model) }
                     Divider()
                     UpdateMenu(u: u)
@@ -196,8 +198,8 @@ enum UpdateCopy {
     static var majorNote: String { L10n.t("版本号第一位变了，可能要新的许可证。点更新会先问你一句。", "The first version number changed; it may need a new license. You'll be asked first.") }
     static var freshNote: String { L10n.t("发布不到 3 天。想现在装就点更新，不急的话满 3 天后会出现在上面。", "Released less than 3 days ago. Update now, or it moves up after 3 days.") }
     static var failedNote: String { L10n.t("旧版本都原样留着，原因写在每一行下面。", "The old versions are untouched; the reason is under each one.") }
-    static var decideNote: String { L10n.t("这几个卡在了安全检查上，原因写在每一行下面。旧版本都还在；你确认后可以照样装，装完旧版本留 3 天，可以还原。",
-                                           "These stopped at a safety check; the reason is under each one. Old versions are untouched. You can install anyway; the old version is kept 3 days.") }
+    static var decideNote: String { L10n.t("这几个卡在了安全检查上，常新没换，旧版本都还在，原因写在每一行下面。能确认的点「仍然更新…」照样装，旧版本留 3 天可以还原；安装包本身有问题的只能跳过这一版。",
+                                           "These stopped at a safety check, so Freshen left the old versions in place; the reason is under each one. Where you can, click Update Anyway… (the old version is kept 3 days); if the package itself is bad, skip this version.") }
     static var readyNote: String { L10n.t("修复版和小版本。签名和公证核对过才换上，旧版本留 3 天可以还原。", "Minor and patch updates. Signature and notarization are checked first; old versions are kept 3 days.") }
 }
 

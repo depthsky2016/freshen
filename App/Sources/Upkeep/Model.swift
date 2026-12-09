@@ -22,6 +22,8 @@ final class Model: ObservableObject {
     @Published var rowStates: [String: RowState] = [:]
     /// 没装上的属于哪一类（决定「仍然更新…」还是「再试一次」）
     @Published var failKinds: [String: FailKind] = [:]
+    /// 常新有意拦下的（遥测记 blocked 的那几类）：更新页放进「要你决定」，不算「没装上」
+    @Published var safetyStops: Set<String> = []
     @Published var installingAll = false
     @Published var records: [Record] = []
     @Published var selectedRecord: UUID?
@@ -309,7 +311,7 @@ final class Model: ObservableObject {
     func install(_ u: Update, initiator: Initiator = .manual, allowTeamChange: Bool = false, allowUnnotarized: Bool = false) async -> RowState {
         let id = u.result.id
         if case .working = rowStates[id] { return rowStates[id]! }
-        failKinds[id] = nil
+        failKinds[id] = nil; safetyStops.remove(id)
         // 常新给自己更新（0.8.0 起，官网 appcast）：只在用户点了才装，装好就重新打开；自动规则不碰自己
         let isSelf = u.result.app.bundleID == Bundle.main.bundleIdentifier
         if isSelf && initiator.rule != nil { return rowStates[id] ?? .idle }
@@ -350,6 +352,12 @@ final class Model: ObservableObject {
         if let e = error as? Installer.InstallError {
             failKinds[id] = e.override.map { .decide($0) } ?? (e.isPermanent ? .blocked : .retry)
         } else { failKinds[id] = .retry }
+        if TelemetryEvent.result(error) == .blocked { safetyStops.insert(id) } else { safetyStops.remove(id) }
+    }
+
+    func stoppedBySafety(_ u: Update) -> Bool {
+        guard case .failed = rowStates[u.result.id] else { return false }
+        return override(u) != nil || safetyStops.contains(u.result.id)
     }
 
     func failKind(_ u: Update) -> FailKind? {
