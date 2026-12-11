@@ -27,7 +27,7 @@ public enum TelemetryEvent {
     public enum AIClient: String { case claude_code, claude_desktop, codex, cursor, other }
 
     case appOpen(first: Bool)
-    case checkDone(apps: Int, updates: Int, safe: Int, major: Int, fresh: Int, ignored: Int, appStore: Int, unknown: Int, failed: Int, seconds: Double)
+    case checkDone(apps: Int, updates: Int, safe: Int, major: Int, fresh: Int, ignored: Int, appStore: Int, unknown: Int, failed: Int, timeouts: Int, seconds: Double)
     case installResult(bundleID: String, toVersion: String, source: String, initiator: Initiator, verdict: String, result: InstallResult, reason: Reason, seconds: Double)
     case installBatch(count: Int, selected: Int, initiator: Initiator)
     case rollback(bundleID: String, badVersion: String, initiator: Initiator, ok: Bool, hoursSinceInstall: Double)
@@ -75,7 +75,7 @@ public enum TelemetryEvent {
 
     public static let allowedKeys: [String: Set<String>] = [
         "app_open": ["first"],
-        "check_done": ["apps", "updates", "safe", "major", "fresh", "ignored", "app_store", "unknown", "failed", "seconds"],
+        "check_done": ["apps", "updates", "safe", "major", "fresh", "ignored", "app_store", "unknown", "failed", "timeouts", "seconds"],
         "install_result": ["bundle_id", "to_version", "source", "initiator", "verdict", "result", "reason", "seconds"],
         "install_batch": ["count", "selected", "initiator"],
         "rollback": ["bundle_id", "bad_version", "initiator", "ok", "hours_since_install"],
@@ -97,10 +97,10 @@ public enum TelemetryEvent {
     public var properties: [String: Any] {
         switch self {
         case .appOpen(let f): return ["first": f]
-        case let .checkDone(apps, updates, safe, major, fresh, ignored, appStore, unknown, failed, seconds):
+        case let .checkDone(apps, updates, safe, major, fresh, ignored, appStore, unknown, failed, timeouts, seconds):
             return ["apps": Bucket.count(apps), "updates": Bucket.count(updates), "safe": Bucket.count(safe), "major": Bucket.count(major),
                     "fresh": Bucket.count(fresh), "ignored": Bucket.count(ignored), "app_store": Bucket.count(appStore),
-                    "unknown": Bucket.count(unknown), "failed": Bucket.count(failed), "seconds": Bucket.seconds(seconds)]
+                    "unknown": Bucket.count(unknown), "failed": Bucket.count(failed), "timeouts": Bucket.count(timeouts), "seconds": Bucket.seconds(seconds)]
         case let .installResult(b, v, src, ini, verdict, result, reason, seconds):
             return ["bundle_id": Self.safeID(b), "to_version": Self.safeVersion(v), "source": src, "initiator": ini.rawValue,
                     "verdict": verdict, "result": result.rawValue, "reason": reason.rawValue, "seconds": Bucket.seconds(seconds)]

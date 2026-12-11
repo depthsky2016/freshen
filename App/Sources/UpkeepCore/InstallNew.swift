@@ -53,21 +53,23 @@ extension Installer {
         try fm.createDirectory(at: job, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: job) }
         let file: URL
-        do { file = try await download(url, to: job, progress: progress) }
+        var packageCheck = L10n.t("来源未提供，只核对代码签名", "None provided; code signature checked")
+        do {
+            file = try await downloadChecked(url, to: job, progress: progress) { f in
+                progress(Progress(stage: .verifying, fraction: 0))
+                if let want = s.sha256 {
+                    guard Installer.sha256(of: f) == want else { throw InstallError.checksumMismatch }
+                    packageCheck = L10n.t("和 Homebrew 记录的 SHA-256 一致", "SHA-256 matches Homebrew")
+                }
+                if let key = edKey {
+                    let data = try Data(contentsOf: f, options: .mappedIfSafe)
+                    guard let sig = edSignature, Installer.verifyEd25519(data: data, signatureB64: sig, publicKeyB64: key) else { throw InstallError.edSignatureInvalid }
+                    packageCheck = L10n.t("EdDSA 一致", "EdDSA matches")
+                }
+            }
+        }
         catch let e as HTTP.StatusError { throw InstallError.download("HTTP \(e.code)") }
         catch let e as URLError { throw InstallError.network(host: url.host ?? url.absoluteString, why: NetworkWhy(e)) }
-
-        progress(Progress(stage: .verifying, fraction: 0))
-        var packageCheck = L10n.t("来源未提供，只核对代码签名", "None provided; code signature checked")
-        if let want = s.sha256 {
-            guard Installer.sha256(of: file) == want else { throw InstallError.checksumMismatch }
-            packageCheck = L10n.t("和 Homebrew 记录的 SHA-256 一致", "SHA-256 matches Homebrew")
-        }
-        if let key = edKey {
-            let data = try Data(contentsOf: file, options: .mappedIfSafe)
-            guard let sig = edSignature, Installer.verifyEd25519(data: data, signatureB64: sig, publicKeyB64: key) else { throw InstallError.edSignatureInvalid }
-            packageCheck = L10n.t("EdDSA 一致", "EdDSA matches")
-        }
         let kind = Installer.sniff(file)
         // 系统安装器装的：安装包的开发者必须是登记的那一个，再交给安装器（用户自己点继续）
         func handToInstaller(_ pkg: URL) throws -> Never {

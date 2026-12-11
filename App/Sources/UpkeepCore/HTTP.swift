@@ -91,8 +91,11 @@ public enum HTTP {
 
     public static func get(_ url: URL, timeout: TimeInterval = 20) async throws -> Data {
         var req = URLRequest(url: url)
-        req.timeoutInterval = timeout
-        let (data, resp) = try await session.data(for: req)
+        req.timeoutInterval = FeedHealth.shared.timeout(for: url, normal: timeout)
+        let data: Data, resp: URLResponse
+        do { (data, resp) = try await session.data(for: req) }
+        catch let e as URLError { FeedHealth.shared.record(url, error: e); throw e }
+        FeedHealth.shared.record(url, error: nil)
         if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) {
             throw StatusError(code: h.statusCode, url: url)
         }
@@ -121,5 +124,113 @@ public func concurrentMap<T: Sendable, R: Sendable>(_ items: [T], limit: Int, _ 
             if next < items.count { add(next); next += 1 }
         }
         return results.map { $0! }
+    }
+}
+
+/// 某些下载地址要带特定请求头才给文件：阿里云 OSS 防盗链要来源页（快贴：不带 Referer 一律 403），
+/// 有的站只认浏览器 UA 或要 Cookie。Homebrew cask 的 url_specs 里写着这些，解析目录时登记，下载时按地址取。
+/// 另外登记更新源写明的文件大小（Sparkle enclosure length），下载完核对，短了就整包重下。
+public final class DownloadHints: @unchecked Sendable {
+    public static let shared = DownloadHints()
+    private let lock = NSLock()
+    private var headers: [String: [String: String]] = [:]
+    private var lengths: [String: Int64] = [:]
+
+    static let browserUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+
+    /// cask url_specs → 请求头（referer / user_agent / cookies）
+    public static func headers(fromURLSpecs s: [String: Any]) -> [String: String] {
+        var h: [String: String] = [:]
+        if let r = s["referer"] as? String, !r.isEmpty { h["Referer"] = r }
+        if let ua = s["user_agent"] as? String, !ua.isEmpty {
+            switch ua {
+            case ":fake", ":browser", ":default": h["User-Agent"] = browserUA
+            case ":curl": h["User-Agent"] = "curl/8.7.1"
+            default: h["User-Agent"] = ua
+            }
+        }
+        if let c = s["cookies"] as? [String: Any], !c.isEmpty {
+            h["Cookie"] = c.keys.sorted().map { "\($0)=\(c[$0].map { "\($0)" } ?? "")" }.joined(separator: "; ")
+        }
+        return h
+    }
+
+    public func setHeaders(_ h: [String: String], for url: URL) {
+        guard !h.isEmpty else { return }
+        lock.lock(); headers[url.absoluteString] = h; lock.unlock()
+    }
+    public func headers(for url: URL) -> [String: String] {
+        lock.lock(); defer { lock.unlock() }
+        return headers[url.absoluteString] ?? [:]
+    }
+    public func setLength(_ n: Int64, for url: URL) {
+        guard n > 0 else { return }
+        lock.lock(); lengths[url.absoluteString] = n; lock.unlock()
+    }
+    public func length(for url: URL) -> Int64? {
+        lock.lock(); defer { lock.unlock() }
+        return lengths[url.absoluteString]
+    }
+}
+
+/// 连不上的更新源别每次都等满 20 秒（12-11 Air：每次检查 50～99 个源失败，检查拖到 1～3 分钟）。
+/// 按主机记：上次超时或连不上的，下次只等 6 秒；一旦连上就恢复正常。记在缓存目录，跨次检查保留，7 天没碰过的忘掉。
+public final class FeedHealth: @unchecked Sendable {
+    public static let shared = FeedHealth(file: FeedHealth.defaultFile)
+    public static let shortTimeout: TimeInterval = 6
+    static var defaultFile: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("dev.local.freshen").appendingPathComponent("feed-health.json")
+    }
+    private let file: URL?
+    private let lock = NSLock()
+    private var dead: [String: Date] = [:]
+    private var loaded = false
+    private var dirty = false
+    /// 这次检查里超时（含缩短后的超时）的请求数，给 check_done 埋点
+    private var timeouts = 0
+
+    public init(file: URL?) { self.file = file }
+
+    static func isDeadSign(_ e: URLError) -> Bool {
+        [.timedOut, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .secureConnectionFailed, .networkConnectionLost].contains(e.code)
+    }
+
+    private func loadIfNeeded() {
+        guard !loaded else { return }
+        loaded = true
+        guard let f = file, let d = try? Data(contentsOf: f),
+              let m = try? JSONDecoder().decode([String: Date].self, from: d) else { return }
+        let cutoff = Date().addingTimeInterval(-7 * 86400)
+        dead = m.filter { $0.value > cutoff }
+    }
+
+    public func timeout(for url: URL, normal: TimeInterval) -> TimeInterval {
+        guard let h = url.host else { return normal }
+        lock.lock(); defer { lock.unlock() }
+        loadIfNeeded()
+        return dead[h] != nil ? min(normal, FeedHealth.shortTimeout) : normal
+    }
+
+    public func record(_ url: URL, error: URLError?) {
+        guard let h = url.host else { return }
+        lock.lock(); defer { lock.unlock() }
+        loadIfNeeded()
+        if let e = error {
+            if e.code == .timedOut { timeouts += 1 }
+            if FeedHealth.isDeadSign(e) { dead[h] = Date(); dirty = true }
+        } else if dead.removeValue(forKey: h) != nil { dirty = true }
+    }
+
+    /// 检查开始时清零计数；结束时取计数并落盘
+    public func beginRun() { lock.lock(); timeouts = 0; lock.unlock() }
+    public func endRun() -> Int {
+        lock.lock(); defer { lock.unlock() }
+        if dirty, let f = file, let d = try? JSONEncoder().encode(dead) {
+            try? FileManager.default.createDirectory(at: f.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? d.write(to: f, options: .atomic)
+            dirty = false
+        }
+        return timeouts
     }
 }

@@ -89,4 +89,16 @@ final class LibraryInstallTests: XCTestCase {
         let u = try await run(lib("deskpad", bundle: nil))
         XCTAssertEqual(u.lastPathComponent, "DeskPad.app")
     }
+
+    /// 12-11：快贴的 OSS 防盗链，按真实 Homebrew 目录带上 Referer 后能下到、且和 cask sha256 一致
+    func testKuaitieDownloadWithReferer() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["UPKEEP_NET_TEST"] != nil)
+        let cat = await HomebrewCatalog.load()
+        let c = try XCTUnwrap(cat.byToken["kuaitie"]); let url = try XCTUnwrap(c.url)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("kt-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let f = try await Installer().download(url, to: dir) { _ in }
+        XCTAssertEqual(Installer.sha256(of: f), c.sha256)
+    }
 }

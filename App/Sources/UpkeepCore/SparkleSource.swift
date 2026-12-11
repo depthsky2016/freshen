@@ -13,6 +13,8 @@ public enum SparkleSource {
         public var releaseNotes: URL?
         public var notes: String?
         public var pubDate: Date?
+        /// enclosure 写的文件字节数（没写或写 0 为 nil）
+        public var length: Int64?
         public var displayVersion: String { shortVersion ?? version ?? "" }
     }
 
@@ -63,6 +65,7 @@ public enum SparkleSource {
         if let m = maxMajor, let held = best(items.filter { (Version.components($0.displayVersion).first ?? 0) <= m }), isOutdated(app, held) {
             it = held
         }
+        if let u = it.url, let l = it.length { DownloadHints.shared.setLength(l, for: u) }
         return UpdateInfo(source: .sparkle, version: it.displayVersion, build: it.version, downloadURL: it.url,
                           edSignature: it.edSignature, releaseNotesURL: it.releaseNotes, releaseDate: it.pubDate,
                           notes: it.notes)
@@ -101,6 +104,7 @@ public enum SparkleSource {
                 if let v = a["sparkle:version"], cur?.version == nil { cur?.version = v }
                 if let v = a["sparkle:shortVersionString"], cur?.shortVersion == nil { cur?.shortVersion = v }
                 if let v = a["sparkle:edSignature"] { cur?.edSignature = v }
+                if let l = a["length"].flatMap({ Int64($0.trimmingCharacters(in: .whitespaces)) }), l > 0 { cur?.length = l }
                 if let o = os { cur?.os = o }
             default: break
             }

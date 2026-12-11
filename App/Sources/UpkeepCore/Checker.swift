@@ -23,6 +23,7 @@ public final class Checker: @unchecked Sendable {
         let counter = Counter()
         let total = apps.count
         let start = Date()
+        FeedHealth.shared.beginRun()
         let results = await concurrentMap(apps, limit: 16) { app in
             let r = await self.check(app, catalog: catalog, mas: mas)
             let n = counter.increment()
@@ -41,8 +42,10 @@ public final class Checker: @unchecked Sendable {
             default: break
             }
         }
+        let timeouts = FeedHealth.shared.endRun()
         Telemetry.shared.track(.checkDone(apps: results.count, updates: safe + major + fresh, safe: safe, major: major, fresh: fresh,
-                                          ignored: ignored, appStore: store, unknown: unknown, failed: failed, seconds: Date().timeIntervalSince(start)))
+                                          ignored: ignored, appStore: store, unknown: unknown, failed: failed, timeouts: timeouts,
+                                          seconds: Date().timeIntervalSince(start)))
         return results
     }
 

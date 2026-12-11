@@ -197,7 +197,7 @@ final class TelemetryTests: XCTestCase {
     func testPropertiesWithinAllowedKeys() {
         let events: [TelemetryEvent] = [
             .appOpen(first: true),
-            .checkDone(apps: 120, updates: 12, safe: 8, major: 2, fresh: 1, ignored: 1, appStore: 3, unknown: 30, failed: 2, seconds: 42),
+            .checkDone(apps: 120, updates: 12, safe: 8, major: 2, fresh: 1, ignored: 1, appStore: 3, unknown: 30, failed: 2, timeouts: 1, seconds: 42),
             .installResult(bundleID: "com.google.Chrome", toVersion: "131.0", source: "sparkle", initiator: .manual, verdict: "safe", result: .installed, reason: .none, seconds: 20),
             .installBatch(count: 5, selected: 4, initiator: .manual),
             .rollback(bundleID: "com.google.Chrome", badVersion: "131.0", initiator: .ai, ok: true, hoursSinceInstall: 3),
@@ -351,5 +351,41 @@ final class UninstallTests: XCTestCase {
         XCTAssertTrue(fm.fileExists(atPath: app.path))
         XCTAssertEqual(try String(contentsOf: sup.appendingPathComponent("data.txt"), encoding: .utf8), "hello")
         XCTAssertTrue(fm.fileExists(atPath: pref.path))
+    }
+
+    // 12-11：快贴的阿里云 OSS 防盗链要 Referer；Homebrew url_specs 里的请求头要带上
+    func testDownloadHintsFromURLSpecs() {
+        let h = DownloadHints.headers(fromURLSpecs: ["referer": "https://kuaitie.cloud/", "user_agent": ":fake", "cookies": ["b": "2", "a": "1"]])
+        XCTAssertEqual(h["Referer"], "https://kuaitie.cloud/")
+        XCTAssertTrue(h["User-Agent"]?.contains("Safari") == true)
+        XCTAssertEqual(h["Cookie"], "a=1; b=2")
+        XCTAssertTrue(DownloadHints.headers(fromURLSpecs: [:]).isEmpty)
+        let cat = HomebrewCatalog()
+        let json = #"[{"token":"kuaitie","version":"6.0.0","url":"https://example.com/k.zip","url_specs":{"referer":"https://kuaitie.cloud/"},"artifacts":[{"app":["kuaitie.app"]}]}]"#
+        cat.ingest(Data(json.utf8))
+        XCTAssertEqual(DownloadHints.shared.headers(for: URL(string: "https://example.com/k.zip")!)["Referer"], "https://kuaitie.cloud/")
+    }
+
+    func testSparkleEnclosureLength() {
+        let xml = #"<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item><sparkle:version>9</sparkle:version><enclosure url="https://example.com/a.dmg" length="176714638" sparkle:edSignature="x"/></item></channel></rss>"#
+        XCTAssertEqual(SparkleSource.parse(Data(xml.utf8)).first?.length, 176714638)
+    }
+
+    // 12-11：连不上的源下次只等 6 秒，连上即恢复；落盘后新实例能读回
+    func testFeedHealthShortensDeadHosts() {
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("fh-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: f) }
+        let h = FeedHealth(file: f)
+        let u = URL(string: "https://dead.example.com/appcast.xml")!
+        XCTAssertEqual(h.timeout(for: u, normal: 20), 20)
+        h.beginRun()
+        h.record(u, error: URLError(.timedOut))
+        XCTAssertEqual(h.timeout(for: u, normal: 20), FeedHealth.shortTimeout)
+        XCTAssertEqual(h.endRun(), 1)
+        XCTAssertEqual(FeedHealth(file: f).timeout(for: u, normal: 20), FeedHealth.shortTimeout)
+        h.record(u, error: nil)
+        XCTAssertEqual(h.timeout(for: u, normal: 20), 20)
+        h.record(u, error: URLError(.badServerResponse))
+        XCTAssertEqual(h.timeout(for: u, normal: 20), 20)
     }
 }

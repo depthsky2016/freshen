@@ -240,21 +240,25 @@ public final class Installer: @unchecked Sendable {
         var keepJob = false
         defer { if !keepJob { try? fm.removeItem(at: job) } }
         let file: URL
-        do { file = try await download(url, to: job, progress: progress) }
+        var check: String? = nil
+        do {
+            file = try await downloadChecked(url, to: job, progress: progress) { f in
+                progress(Progress(stage: .verifying, fraction: 0))
+                let data = try Data(contentsOf: f, options: .mappedIfSafe)
+                if let sha = info.sha512 {
+                    let got = Data(SHA512.hash(data: data)).base64EncodedString()
+                    if got != sha { throw InstallError.checksumMismatch }
+                    check = L10n.t("SHA-512 一致", "SHA-512 matches")
+                }
+                if let sig = info.edSignature, let key = app.hints.sparkleEDKey {
+                    guard Installer.verifyEd25519(data: data, signatureB64: sig, publicKeyB64: key) else { throw InstallError.edSignatureInvalid }
+                    check = L10n.t("EdDSA 一致", "EdDSA matches")
+                }
+            }
+        }
         catch let e as HTTP.StatusError { throw InstallError.download("HTTP \(e.code)") }
         catch let e as URLError { throw InstallError.network(host: url.host ?? url.absoluteString, why: NetworkWhy(e)) }
-
-        progress(Progress(stage: .verifying, fraction: 0))
-        let data = try Data(contentsOf: file, options: .mappedIfSafe)
-        if let sha = info.sha512 {
-            let got = Data(SHA512.hash(data: data)).base64EncodedString()
-            if got != sha { throw InstallError.checksumMismatch }
-            rec.packageCheck = L10n.t("SHA-512 一致", "SHA-512 matches")
-        }
-        if let sig = info.edSignature, let key = app.hints.sparkleEDKey {
-            guard Installer.verifyEd25519(data: data, signatureB64: sig, publicKeyB64: key) else { throw InstallError.edSignatureInvalid }
-            rec.packageCheck = L10n.t("EdDSA 一致", "EdDSA matches")
-        }
+        if let c = check { rec.packageCheck = c }
         if rec.packageCheck == nil { rec.packageCheck = L10n.t("来源未提供，只核对代码签名", "None provided; code signature checked") }
 
         let kind = Installer.sniff(file)
@@ -439,7 +443,11 @@ public final class Installer: @unchecked Sendable {
             do {
                 let (tmp, resp): (URL, URLResponse)
                 if let r = resume { (tmp, resp) = try await HTTP.downloadSession.download(resumeFrom: r, delegate: delegate) }
-                else { (tmp, resp) = try await HTTP.downloadSession.download(from: url, delegate: delegate) }
+                else {
+                    var req = URLRequest(url: url)
+                    for (k, v) in DownloadHints.shared.headers(for: url) { req.setValue(v, forHTTPHeaderField: k) }
+                    (tmp, resp) = try await HTTP.downloadSession.download(for: req, delegate: delegate)
+                }
                 if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) {
                     if (h.statusCode >= 500 || h.statusCode == 429) && attempt < Installer.downloadAttempts {
                         resume = nil; try await Installer.backoff(attempt); continue
@@ -451,11 +459,38 @@ public final class Installer: @unchecked Sendable {
                 let dest = dir.appendingPathComponent(name)
                 try? fm.removeItem(at: dest)
                 try fm.moveItem(at: tmp, to: dest)
+                // 更新源写了大小的，核对一下：断点续传或网络中途掉包会拿到一个短文件，之后只会报「校验和不符」
+                if let want = DownloadHints.shared.length(for: url),
+                   let got = (try? fm.attributesOfItem(atPath: dest.path)[.size] as? NSNumber)?.int64Value, got != want {
+                    try? fm.removeItem(at: dest)
+                    if attempt < Installer.downloadAttempts { resume = nil; try await Installer.backoff(attempt); continue }
+                    throw InstallError.download(L10n.t("文件不完整（\(got) / \(want) 字节）", "Incomplete file (\(got) of \(want) bytes)"))
+                }
                 progress(Progress(stage: .downloading, fraction: 1))
                 return dest
             } catch let e as URLError where Installer.retriable(e.code) && attempt < Installer.downloadAttempts {
                 resume = e.downloadTaskResumeData
                 try await Installer.backoff(attempt)
+            }
+        }
+    }
+
+    /// 下载并核对；核对没过（校验和 / EdDSA 不符）时删掉整包从头再下一次（不续传）。
+    /// 12-11 Air：DuckDuckGo、妙言源头的包和签名都对，Air 上却反复「校验和不符」，是那台机器上下坏了的包；
+    /// 之前一次不符就放弃，用户每点一次都撞同一个坏结果。
+    func downloadChecked(_ url: URL, to dir: URL, progress: @escaping @Sendable (Progress) -> Void,
+                         check: (URL) throws -> Void) async throws -> URL {
+        var tries = 0
+        while true {
+            tries += 1
+            let f = try await download(url, to: dir, progress: progress)
+            do { try check(f); return f }
+            catch let e as InstallError {
+                var bad = false
+                if case .checksumMismatch = e { bad = true }
+                if case .edSignatureInvalid = e { bad = true }
+                guard bad, tries < 2 else { throw e }
+                try? fm.removeItem(at: f)
             }
         }
     }

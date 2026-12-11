@@ -70,20 +70,29 @@ final class HangWatch: @unchecked Sendable {
         guard !started, !Env.snapshot else { return }
         started = true
         let t = Thread {
+            var wasSeen = false
             while true {
                 // 前 0.1 秒内主线程本来就会接到，接到后再等 0.1 秒发下一个；卡顿时长以「丢出去到接到」计
                 let t0 = Date()
                 let sem = DispatchSemaphore(value: 0)
                 var state = (false, false)
+                var seen = false
                 DispatchQueue.main.async {
-                    state = MainActor.assumeIsolated { Model.current.map { ($0.checking, $0.installingAll || $0.anyWorking) } ?? (false, false) }
+                    MainActor.assumeIsolated {
+                        state = Model.current.map { ($0.checking, $0.installingAll || $0.anyWorking) } ?? (false, false)
+                        seen = !NSApp.isHidden && NSApp.windows.contains { $0.isVisible && $0.occlusionState.contains(.visible) }
+                    }
                     sem.signal()
                 }
                 sem.wait()
                 let dt = Date().timeIntervalSince(t0)
                 // 超过 0.1 秒的都写系统日志，给 scripts/perf_check.sh 读（只有毫秒数，不带任何内容）
-                if dt >= 0.1 { HangWatch.log.notice("stall \(Int(dt * 1000), privacy: .public) ms") }
-                if dt >= 0.5, self.sent < 20 {
+                if dt >= 0.1 { HangWatch.log.notice("stall \(Int(dt * 1000), privacy: .public) ms\(seen ? "" : " hidden", privacy: .public)") }
+                // 只上报用户看得见的卡顿：窗口隐藏或被完全挡住时系统会让 App 小睡（App Nap），主线程排队本来就慢，
+                // 12-11 本机一个 open -g 拉起、从没显示过的进程 20 分钟里报了 15 次 1～4 秒，全是这个
+                let counts = seen && wasSeen
+                wasSeen = seen
+                if counts, dt >= 0.5, self.sent < 20 {
                     self.sent += 1
                     Telemetry.shared.track(.uiHang(seconds: dt, checking: state.0, installing: state.1))
                 }

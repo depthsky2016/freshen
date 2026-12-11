@@ -127,6 +127,9 @@ public final class HomebrewCatalog: @unchecked Sendable {
             cask.homepage = (c["homepage"] as? String).flatMap(URL.init(string:))
             cask.leftovers = HomebrewCatalog.leftovers(in: (c["artifacts"] as? [[String: Any]]) ?? [])
             if let s = (c["sha256"] as? String)?.lowercased(), s.count == 64, s.allSatisfy(\.isHexDigit) { cask.sha256 = s }
+            if let u = cask.url, let spec = c["url_specs"] as? [String: Any] {
+                DownloadHints.shared.setHeaders(DownloadHints.headers(fromURLSpecs: spec), for: u)
+            }
             for n in names { map[n.lowercased(), default: []].append(cask) }
             tokens[token] = cask
         }
