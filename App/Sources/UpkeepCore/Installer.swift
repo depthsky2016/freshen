@@ -137,6 +137,12 @@ public final class Installer: @unchecked Sendable {
 
     public var pendingIDs: Set<String> { lock.lock(); defer { lock.unlock() }; return Set(pending.keys) }
 
+    /// 正在运行、而且没有普通窗口（菜单栏 / 后台 App）
+    public static func isBackgroundOnly(_ bundleID: String) -> Bool {
+        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        return !apps.isEmpty && apps.allSatisfy { $0.activationPolicy != .regular }
+    }
+
     public static func isRunning(_ bundleID: String) -> Bool {
         !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
     }
@@ -403,6 +409,7 @@ public final class Installer: @unchecked Sendable {
             do {
                 try finishReplace(app, staged: staged, rec: &rec)
                 records.upsert(rec)
+                Installer.reportAfterQuit(rec, .installed, .none)
                 try? fm.removeItem(at: staged.deletingLastPathComponent().deletingLastPathComponent())
                 onPendingFinished?(app, .success(version))
                 DispatchQueue.main.async { [self] in
@@ -412,9 +419,18 @@ public final class Installer: @unchecked Sendable {
                 }
             } catch {
                 rec.outcome = .failed; rec.error = "\(error)"; records.upsert(rec)
+                Installer.reportAfterQuit(rec, TelemetryEvent.result(error), TelemetryEvent.reason(error))
                 onPendingFinished?(app, .failure(error))
             }
         }
+    }
+
+    /// 等退出的新版真正换上（或换失败）时也报一条 install_result，verdict 记 after_quit。
+    /// 12-11 遥测：35 次 waiting 之后只看得到 1 次 installed，分不清是没换上还是换上了没报。
+    static func reportAfterQuit(_ rec: Record, _ r: TelemetryEvent.InstallResult, _ reason: TelemetryEvent.Reason) {
+        Telemetry.shared.track(.installResult(bundleID: rec.bundleID, toVersion: rec.toVersion, source: rec.source ?? "",
+                                              initiator: TelemetryEvent.initiator(rec.initiator), verdict: "after_quit",
+                                              result: r, reason: reason, seconds: Date().timeIntervalSince(rec.date)))
     }
 
     // MARK: 下载

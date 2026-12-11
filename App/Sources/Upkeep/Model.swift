@@ -72,6 +72,12 @@ final class Model: ObservableObject {
 
     init() {
         defer { Model.current = self }
+        // 上次是自己更新后重新打开的：告诉用户一声
+        if let from = UserDefaults.standard.string(forKey: Model.justUpdatedKey) {
+            UserDefaults.standard.removeObject(forKey: Model.justUpdatedKey)
+            let now = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            if !now.isEmpty, now != from { notice = L10n.t("常新已自动更新到 \(now)。", "Freshen updated itself to \(now).") }
+        }
         installer.privilegedRunner = { ops in PasswordFree.run(ops) }
         if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil { installer.restorePending() }
         installer.onPendingFinished = { [weak self] app, result in
@@ -309,8 +315,29 @@ final class Model: ObservableObject {
         lastChecked = Date()
         checking = false
         refreshBackupSize()
+        // 常新自己先更新（装好会重新打开，新版接着跑下面的自动规则）
+        if await updateSelfIfDue() { return }
         if allowAuto && settings.autoInstallSafe { await installSafe(initiator: .auto(Settings.autoRuleText)) }
         await installDueNewReleases()
+    }
+
+    /// 常新有新版就自己装上并重新打开（0.8.15 起）。之前只在用户点了自己那一行才装，
+    /// 12-11 遥测：有人 12-10 还开着 0.8.3、有人 12-09 还开着 0.8.5，之后修的问题全没到他们手上。
+    /// 只在手上没别的事时做：没在装、没在批量装；只换 /Applications 里的正式包；同一版 24 小时内没装上过才试。
+    static let selfRule = L10n.t("常新自己的更新", "Freshen's own update")
+    static let justUpdatedKey = "selfUpdatedFrom"
+    func updateSelfIfDue() async -> Bool {
+        guard allowAuto, !Env.snapshot, Bundle.main.bundlePath.hasPrefix("/Applications/"),
+              !installingAll, !anyWorking,
+              let u = allUpdates.first(where: { $0.result.app.bundleID == Bundle.main.bundleIdentifier }),
+              !failedRecently(u) else { return false }
+        let from = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        UserDefaults.standard.set(from, forKey: Model.justUpdatedKey)
+        if case .done = await install(u, initiator: .auto(Model.selfRule)) {
+            return true
+        }
+        UserDefaults.standard.removeObject(forKey: Model.justUpdatedKey)
+        return false
     }
 
     func failedRecently(_ u: Update) -> Bool {
@@ -339,7 +366,7 @@ final class Model: ObservableObject {
         failKinds[id] = nil; safetyStops.remove(id)
         // 常新给自己更新（0.8.0 起，官网 appcast）：只在用户点了才装，装好就重新打开；自动规则不碰自己
         let isSelf = u.result.app.bundleID == Bundle.main.bundleIdentifier
-        if isSelf && initiator.rule != nil { return rowStates[id] ?? .idle }
+        if isSelf && initiator.rule != nil && initiator.rule != Model.selfRule { return rowStates[id] ?? .idle }
         rowStates[id] = .working(.downloading, 0)
         defer { reloadRecords() }
         do {
@@ -350,7 +377,14 @@ final class Model: ObservableObject {
                 }
             }
             switch outcome {
-            case .waitingForQuit: rowStates[id] = .waitingForQuit
+            case .waitingForQuit:
+                rowStates[id] = .waitingForQuit
+                // 用户点了更新的菜单栏 / 后台 App（Stats、Maccy、Rectangle 这类）：它们一直开着、没人会去退，
+                // 「等它退出再换」等于永远不换（12-11 遥测：35 次等退出只看到 1 次装上）。
+                // 没有普通窗口、没有要保存的文档，直接退出、换上、重新打开，和它们自带的更新一样。
+                if initiator.rule == nil, Installer.isBackgroundOnly(u.result.app.bundleID) {
+                    _ = await installer.quitAndUpdate(u.result.app.bundleID)
+                }
             default: rowStates[id] = .done(outcome.description)
             }
             if isSelf, case .installed = outcome { relaunchSelf() }
@@ -399,9 +433,12 @@ final class Model: ObservableObject {
     /// 新版已经换进「应用程序」：等这个进程退干净再打开新版，然后退出
     func relaunchSelf() {
         notice = L10n.t("常新已更新，正在重新打开。", "Freshen was updated and is reopening.")
+        // 原来在后台（登录时打开、窗口隐藏）的，新版也在后台打开，不弹到前面
+        let seen = NSApp.isActive || (!NSApp.isHidden && NSApp.windows.contains { $0.isVisible && $0.occlusionState.contains(.visible) })
+        let flags = seen ? "" : "-g -j "
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "n=0; while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null && [ $n -lt 100 ]; do sleep 0.2; n=$((n+1)); done; /usr/bin/open \"$0\"",
+        p.arguments = ["-c", "n=0; while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null && [ $n -lt 100 ]; do sleep 0.2; n=$((n+1)); done; /usr/bin/open \(flags)\"$0\"",
                        Bundle.main.bundlePath]
         try? p.run()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { NSApp.terminate(nil) }
