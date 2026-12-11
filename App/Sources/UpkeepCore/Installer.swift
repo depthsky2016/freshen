@@ -468,8 +468,17 @@ public final class Installer: @unchecked Sendable {
     final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
         let onProgress: (Double) -> Void
         init(_ f: @escaping (Double) -> Void) { onProgress = f }
+        // 每收到一小块数据系统就回调一次，一个几百 MB 的包是几千次，原来次次都让整个窗口重画（12-11 卡顿）。
+        // 只在涨了 1% 以上、或者离上次过了 0.2 秒时才往外报。
+        private var lastFraction = -1.0
+        private var lastTime = Date.distantPast
         func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-            if totalBytesExpectedToWrite > 0 { onProgress(Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)) }
+            guard totalBytesExpectedToWrite > 0 else { return }
+            let f = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+            let now = Date()
+            guard f >= 1 || f - lastFraction >= 0.01 || now.timeIntervalSince(lastTime) >= 0.2 else { return }
+            lastFraction = f; lastTime = now
+            onProgress(f)
         }
         func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}
     }

@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let d = UserDefaults.standard
         let first = d.string(forKey: "installId") == nil
         Telemetry.installReleaseSink(lib: "upkeep-macos")
+        HangWatch.shared.start()
         NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleReopen(_:reply:)),
             forEventClass: AEEventClass(kCoreEventClass), andEventID: AEEventID(kAEReopenApplication))
         if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil {

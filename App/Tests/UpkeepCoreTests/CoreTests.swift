@@ -210,6 +210,7 @@ final class TelemetryTests: XCTestCase {
             .familyClick(target: "voiceinput", slot: "bottom", primary: false),
             .ui(.send_feedback),
             .libraryOpen(group: "dev"), .libraryInstall(target: "docker-desktop", ok: false, reason: .checksum),
+            .uiHang(seconds: 1.4, checking: true, installing: false),
         ]
         for e in events {
             let allowed = TelemetryEvent.allowedKeys[e.name]
@@ -227,6 +228,16 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(TelemetryEvent.familyClick(target: "/Users/x", slot: "bottom", primary: true).properties["target"] as? String, "other")
         XCTAssertEqual(Bucket.count(37), "20-49")
         XCTAssertEqual(Bucket.seconds(200), "3-10m")
+    }
+
+    /// 2026-12-11：卡顿只发分桶时长和两个开关，键集合正好是白名单
+    func testUIHangBucketsAndKeys() {
+        let p = TelemetryEvent.uiHang(seconds: 0.7, checking: false, installing: true).properties
+        XCTAssertEqual(Set(p.keys), TelemetryEvent.allowedKeys["ui_hang"]!)
+        XCTAssertEqual(p["ms"] as? String, "500-999")
+        XCTAssertEqual(Bucket.hang(1.5), "1000-1999")
+        XCTAssertEqual(Bucket.hang(3), "2000-4999")
+        XCTAssertEqual(Bucket.hang(12), "5000+")
     }
 
     /// 2026-12-07：家族卡在「获取」之外的出口（官网、右键官网、搜索结果里的 iPhone App）用的 slot 都要原样过白名单，带上目标产品

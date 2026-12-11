@@ -17,7 +17,7 @@ struct CategoryContents {
         let lib = PickLibrary.shared
         let ids = Set(picks.map(\.id))
         self.picks = picks
-        library = (lib.library?.apps(in: groupID) ?? []).filter { !ids.contains($0.id) && !$0.pick }.map(ShelfApp.lib)
+        library = (lib.libByGroup[groupID] ?? []).filter { !ids.contains($0.id) && !$0.pick }.map(ShelfApp.lib)
     }
 }
 

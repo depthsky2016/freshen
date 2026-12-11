@@ -205,7 +205,7 @@ struct MacInstallChecker: FamilyInstallChecker {
     /// `defaults write dev.local.freshen FamilyPreviewIgnoreInstalled -bool YES` 后当作都没装；删掉这个键恢复。不做界面入口。
     static let previewKey = "FamilyPreviewIgnoreInstalled"
     func isInstalled(_ product: FamilyProduct) -> Bool {
-        if UserDefaults.standard.bool(forKey: Self.previewKey) || ProcessInfo.processInfo.environment["UPKEEP_FAMILY_PREVIEW"] != nil { return false }
+        if UserDefaults.standard.bool(forKey: Self.previewKey) || Env.familyPreview { return false }
         return product.bundleIds.contains { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
     }
 }

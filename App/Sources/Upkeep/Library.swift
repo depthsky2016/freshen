@@ -286,10 +286,7 @@ struct LibraryView: View {
     var scanning: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L10n.t("正在检查这台 Mac 上的 App…", "Checking the apps on this Mac…")).font(UP.body)
-            if model.progress.total > 0 {
-                ProgressView(value: Double(model.progress.done), total: Double(model.progress.total)).frame(maxWidth: 320)
-                Text("\(model.progress.done) / \(model.progress.total)").font(UP.small).monospacedDigit().foregroundStyle(.secondary)
-            }
+            ScanProgress()
         }
         .padding(.leading, 6)
     }
@@ -675,5 +672,17 @@ enum AppCategory {
         let name = names[key].map { L10n.t($0.0, $0.1) } ?? ""
         cache[path] = name
         return name.isEmpty ? nil : name
+    }
+}
+
+
+/// 「正在检查」下面那条进度：单独订阅 CheckTick，进度跳的时候只重画这一小块
+struct ScanProgress: View {
+    @ObservedObject private var tick = CheckTick.shared
+    var body: some View {
+        if tick.progress.total > 0 {
+            ProgressView(value: Double(tick.progress.done), total: Double(tick.progress.total)).frame(maxWidth: 320)
+            Text("\(tick.progress.done) / \(tick.progress.total)").font(UP.small).monospacedDigit().foregroundStyle(.secondary)
+        }
     }
 }

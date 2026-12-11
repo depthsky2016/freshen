@@ -418,6 +418,7 @@ struct IntroText: View {
 
 struct IntroView: View {
     @EnvironmentObject var model: Model
+    @ObservedObject private var tick = CheckTick.shared
     let finish: (HomePage) -> Void
     @State private var icons: [IntroIcon] = []
     @State private var logo: CGImage?
@@ -429,12 +430,12 @@ struct IntroView: View {
     @State private var gather: [IntroIcon] = []
 
     /// 查的过程中已经知道有新版本的，加上最后结果里的
-    var livePaths: Set<String> { updatePaths.union(model.live.filter(\.value).map(\.key)) }
+    var livePaths: Set<String> { updatePaths.union(tick.live.filter(\.value).map(\.key)) }
 
     var updateList: [String] {
         let base = model.allUpdates.map(\.result.app.path) + model.appStoreUpdates.map(\.0.app.path)
         let seen = Set(base)
-        return base + model.live.filter { $0.value && !seen.contains($0.key) }.map(\.key).sorted()
+        return base + tick.live.filter { $0.value && !seen.contains($0.key) }.map(\.key).sorted()
     }
 
     var updatePaths: Set<String> {
@@ -447,8 +448,8 @@ struct IntroView: View {
             let t = ctx.date.timeIntervalSince(start)
             ZStack {
                 IntroCanvas(t: t, icons: icons, logo: logo, timeline: tl, updates: livePaths, seenAt: seenAt, gather: gather)
-                IntroText(t: t, timeline: tl, found: icons.count, progress: model.progress,
-                          updates: livePaths.count, total: max(model.results.count, model.progress.total, icons.count),
+                IntroText(t: t, timeline: tl, found: icons.count, progress: tick.progress,
+                          updates: livePaths.count, total: max(model.results.count, tick.progress.total, icons.count),
                           primary: { close(livePaths.isEmpty ? .discover : .updates, done: true) },
                           secondary: { close(.discover, done: true) })
             }
@@ -470,16 +471,16 @@ struct IntroView: View {
             replay = !model.results.isEmpty && !model.checking
             if replay { doneAt = IntroTimeline.minReveal; gather = IntroData.gatherIcons(icons: icons, updates: updateList) }
         }
-        .onChange(of: model.live.count) { _, _ in
+        .onChange(of: tick.live.count) { _, _ in
             let now = max(Date().timeIntervalSince(start), IntroTimeline.scanStart)
-            for (p, _) in model.live where seenAt[p] == nil { seenAt[p] = now }
+            for (p, _) in tick.live where seenAt[p] == nil { seenAt[p] = now }
         }
         .task {
             // 揭晓的时机：查完；或者查了 95% 以上又过了 3 秒（最后几个常常卡在慢的服务器上，不让人干等）；最多等 30 秒
             var nearly: Date?
             for _ in 0..<240 {
                 if doneAt != nil || Task.isCancelled { return }
-                let p = model.progress
+                let p = tick.progress
                 let elapsed = Date().timeIntervalSince(start)
                 let finished = !model.checking && !model.results.isEmpty
                 if p.total > 0 && Double(p.done) >= Double(p.total) * 0.95 { nearly = nearly ?? Date() }

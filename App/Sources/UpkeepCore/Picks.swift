@@ -38,7 +38,7 @@ public struct Pick: Codable, Identifiable, Sendable, Hashable {
     public var displayUses: [String] { L10n.content(uses, usesEn) ?? [] }
     public var displayNotes: [String] { L10n.content(notes, notesEn) ?? [] }
     public func isRecent(now: Date = Date(), days: Int = 45) -> Bool {
-        guard let a = added, let d = PickCatalog.day.date(from: a) else { return false }
+        guard let a = added, let d = PickCatalog.parseDay(a) else { return false }
         return now.timeIntervalSince(d) < Double(days) * 86400
     }
     public var priceLabel: String {
@@ -106,7 +106,19 @@ public struct PickCatalog: Codable, Sendable {
     static let day: DateFormatter = {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "Asia/Shanghai"); f.dateFormat = "yyyy-MM-dd"; return f
     }()
-    public var updatedDate: Date? { updated.flatMap { Self.day.date(from: $0) } }
+    public var updatedDate: Date? { updated.flatMap { Self.parseDay($0) } }
+
+    /// 「yyyy-MM-dd」转日期，转过的记住。严选页每次重画都要判 200 个 App 是不是最近加入的，
+    /// DateFormatter 每次现转占了检查结果落地那一秒主线程的 8%（12-11 卡顿体检）
+    private static let dayLock = NSLock()
+    nonisolated(unsafe) private static var dayMemo: [String: Date] = [:]
+    public static func parseDay(_ s: String) -> Date? {
+        dayLock.lock(); defer { dayLock.unlock() }
+        if let d = dayMemo[s] { return d }
+        guard let d = day.date(from: s) else { return nil }
+        dayMemo[s] = d
+        return d
+    }
 
     /// 线上目录要过签名：目录里的 Team ID 决定装谁签的包，不能让改过的目录生效。公钥写死在 App 里，私钥只在发布机上
     public static let publicKey = "Xr5iVDH+Ka0G4/V5XQRfA/ZUGjeyYC7j6mEbYOr9BJY="

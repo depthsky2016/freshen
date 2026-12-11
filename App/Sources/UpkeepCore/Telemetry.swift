@@ -47,6 +47,8 @@ public enum TelemetryEvent {
     /// 软件库：打开某个分类的完整列表或搜索（group 是分类 key，搜索记 search），装了哪一个（公开的 cask 名）
     case libraryOpen(group: String)
     case libraryInstall(target: String, ok: Bool, reason: Reason)
+    /// 界面卡住（主线程超过 0.5 秒没响应）：卡了多久（分桶）、当时在检查 / 在装没有（2026-12-11 起）
+    case uiHang(seconds: Double, checking: Bool, installing: Bool)
 
     public var name: String {
         switch self {
@@ -67,6 +69,7 @@ public enum TelemetryEvent {
         case .pickInstall: return "pick_install"
         case .libraryOpen: return "library_open"
         case .libraryInstall: return "library_install"
+        case .uiHang: return "ui_hang"
         }
     }
 
@@ -88,6 +91,7 @@ public enum TelemetryEvent {
         "pick_install": ["target", "ok", "reason"],
         "library_open": ["group"],
         "library_install": ["target", "ok", "reason"],
+        "ui_hang": ["ms", "checking", "installing"],
     ]
 
     public var properties: [String: Any] {
@@ -115,6 +119,7 @@ public enum TelemetryEvent {
         case let .pickInstall(t, ok, r): return ["target": Self.safeKey(t), "ok": ok, "reason": r.rawValue]
         case let .libraryOpen(g): return ["group": Self.safeKey(g)]
         case let .libraryInstall(t, ok, r): return ["target": Self.safeKey(t), "ok": ok, "reason": r.rawValue]
+        case let .uiHang(sec, c, i): return ["ms": Bucket.hang(sec), "checking": c, "installing": i]
         }
     }
 
@@ -202,6 +207,16 @@ public enum Bucket {
         default: return "600+"
         }
     }
+    /// 卡顿时长
+    public static func hang(_ s: Double) -> String {
+        switch s {
+        case ..<1: return "500-999"
+        case ..<2: return "1000-1999"
+        case ..<5: return "2000-4999"
+        default: return "5000+"
+        }
+    }
+
     public static func seconds(_ s: Double) -> String {
         switch s {
         case ..<5: return "<5s"

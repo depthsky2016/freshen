@@ -1,0 +1,97 @@
+import AppKit
+import os
+import UpkeepCore
+
+/// 「这个 App 本机装没装」的缓存（2026-12-11 常新卡顿）。
+/// 严选页每次重画都要问 200 多个 App 装没装，原来每次都同步调 LaunchServices（urlForApplication）和查文件，
+/// 检查、下载时界面每秒重画几十次，主线程大半时间耗在这上面。现在同一个问题只问一次，
+/// 本机装卸有可能变了的时候（检查完、装完、卸完、切回常新）整个清掉重问。
+final class InstalledLookup: @unchecked Sendable {
+    static let shared = InstalledLookup()
+    private let lock = NSLock()
+    private var byID: [String: URL?] = [:]
+    private var byPath: [String: Bool] = [:]
+
+    func url(bundleID id: String) -> URL? {
+        lock.lock()
+        if let hit = byID[id] { lock.unlock(); return hit }
+        lock.unlock()
+        let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+        lock.lock(); byID[id] = .some(u); lock.unlock()
+        return u
+    }
+
+    func exists(_ path: String) -> Bool {
+        lock.lock()
+        if let hit = byPath[path] { lock.unlock(); return hit }
+        lock.unlock()
+        let e = FileManager.default.fileExists(atPath: path)
+        lock.lock(); byPath[path] = e; lock.unlock()
+        return e
+    }
+
+    func reset() {
+        lock.lock(); byID.removeAll(keepingCapacity: true); byPath.removeAll(keepingCapacity: true); lock.unlock()
+    }
+}
+
+/// 读过的图片留在内存里：严选卡片的图标原来每次重画都从磁盘读一遍 PNG。只记读到的，没读到的下次再试（图标可能刚下载好）。
+enum MemImage {
+    private static let cache = NSCache<NSString, NSImage>()
+    static func load(_ url: URL) -> NSImage? {
+        let k = url.path as NSString
+        if let hit = cache.object(forKey: k) { return hit }
+        guard let img = NSImage(contentsOf: url) else { return nil }
+        cache.setObject(img, forKey: k)
+        return img
+    }
+}
+
+/// 出图用的环境开关，启动时读一次。ProcessInfo.environment 每读一次都把全部环境变量重建成字典，
+/// 原来在「装没装」里每个 App 每次重画都读，是 12-11 卡顿里最大的一块。
+enum Env {
+    private static let all = ProcessInfo.processInfo.environment
+    static let snapshot = all["UPKEEP_SNAPSHOT"] != nil
+    static let snapshotFresh = all["UPKEEP_SNAPSHOT_FRESH"] != nil
+    static let familyPreview = all["UPKEEP_FAMILY_PREVIEW"] != nil
+}
+
+/// 卡顿看门狗（2026-12-11 作者「常新太卡了」，之前数据里看不到卡不卡）：
+/// 后台线程每 0.1 秒往主线程丢一个空活，主线程超过 0.5 秒才接到就记一次 ui_hang（时长分桶、当时在检查 / 在装没有）。
+/// 一次打开最多记 20 次，只发布构建发（DEBUG 不装 sink）。
+final class HangWatch: @unchecked Sendable {
+    static let shared = HangWatch()
+    static let log = Logger(subsystem: "dev.local.freshen", category: "hang")
+    private var started = false
+    private var sent = 0
+
+    /// 启动就开（applicationDidFinishLaunching），第一次铺窗口也算进去
+    @MainActor func start() {
+        guard !started, !Env.snapshot else { return }
+        started = true
+        let t = Thread {
+            while true {
+                // 前 0.1 秒内主线程本来就会接到，接到后再等 0.1 秒发下一个；卡顿时长以「丢出去到接到」计
+                let t0 = Date()
+                let sem = DispatchSemaphore(value: 0)
+                var state = (false, false)
+                DispatchQueue.main.async {
+                    state = MainActor.assumeIsolated { Model.current.map { ($0.checking, $0.installingAll || $0.anyWorking) } ?? (false, false) }
+                    sem.signal()
+                }
+                sem.wait()
+                let dt = Date().timeIntervalSince(t0)
+                // 超过 0.1 秒的都写系统日志，给 scripts/perf_check.sh 读（只有毫秒数，不带任何内容）
+                if dt >= 0.1 { HangWatch.log.notice("stall \(Int(dt * 1000), privacy: .public) ms") }
+                if dt >= 0.5, self.sent < 20 {
+                    self.sent += 1
+                    Telemetry.shared.track(.uiHang(seconds: dt, checking: state.0, installing: state.1))
+                }
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+        }
+        t.name = "freshen.hangwatch"
+        t.qualityOfService = QualityOfService.utility
+        t.start()
+    }
+}

@@ -29,12 +29,12 @@ struct DiscoverItem: Identifiable {
     let product: FamilyProduct
     var name: String { product.localizedName(L10n.isChinese ? "zh" : "en") }
     var tagline: String { product.localizedTagline(L10n.isChinese ? "zh" : "en") }
-    var icon: NSImage? { NSImage(contentsOf: FamilyCard.resourceDir.appendingPathComponent("family-icons/\(id).png")) }
+    var icon: NSImage? { MemImage.load(FamilyCard.resourceDir.appendingPathComponent("family-icons/\(id).png")) }
     /// iPhone 图标统一成一个样子：有的是满版方块，有的是带留白和阴影的 Mac 式图标。先裁到不透明的部分，显示时再切成 iPhone 的圆角
     var phoneIcon: NSImage? { icon.map(IconTrim.trim) }
     var installedURL: URL? {
-        if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_FRESH"] != nil { return nil }   // 出图：假装都没装
-        return product.bundleIds.lazy.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }.first
+        if Env.snapshotFresh { return nil }   // 出图：假装都没装
+        return product.bundleIds.lazy.compactMap { InstalledLookup.shared.url(bundleID: $0) }.first
     }
     var link: URL? {
         FamilyLink.url(host: FamilyCard.host, hostPlatform: .mac, target: product, uiLanguage: L10n.isChinese ? "zh-Hans" : "en")
@@ -65,11 +65,26 @@ final class PickLibrary: ObservableObject {
     static let remote = URL(string: "https://freshen.gatheon.com/picks/")!
     @Published private(set) var catalog: PickCatalog?
     /// 软件库（1500 款）：随包一份，线上有签名的新版就用新版
-    @Published private(set) var library: LibraryCatalog? { didSet { libByID = Dictionary((library?.apps ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }); similarCache = [:] } }
+    @Published private(set) var library: LibraryCatalog? { didSet {
+        libByID = Dictionary((library?.apps ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }); similarCache = [:]
+        // 按分类分好、按安装量排好，严选页每次重画直接取（原来每次都把 1500 款过滤排序一遍，12 个分类各一次）
+        libByGroup = Dictionary(grouping: library?.apps ?? [], by: \.group).mapValues { $0.sorted { $0.installs > $1.installs } }
+    } }
+    private(set) var libByGroup: [String: [LibraryApp]] = [:]
     private(set) var libByID: [String: LibraryApp] = [:]
     private var similarCache: [String: [ShelfApp]] = [:]
     /// 线上补来的图标到了，让界面重画
     @Published private(set) var iconTick = 0
+    /// 图标一张张到货时合并成每 0.5 秒刷一次（第一次打开要下几百张，原来每到一张整页重画一次）
+    private var iconBumpPending = false
+    private func bumpIcons() {
+        guard !iconBumpPending else { return }
+        iconBumpPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.iconBumpPending = false
+            self?.iconTick += 1
+        }
+    }
 
     private let fm = FileManager.default
     private var fetchingIcons: Set<String> = []
@@ -82,7 +97,7 @@ final class PickLibrary: ObservableObject {
         return URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Resources/Picks")
     }
-    static var offline: Bool { ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] != nil }
+    static var offline: Bool { Env.snapshot }
 
     init() {
         let bundled = PickCatalog.load(Self.bundledDir.appendingPathComponent("picks.json"))
@@ -91,6 +106,7 @@ final class PickLibrary: ObservableObject {
         let cachedLib = Self.offline ? nil : Self.signedFile(cacheDir, "library.json").flatMap { LibraryCatalog.verified($0.0, signature: $0.1) }
         library = (cachedLib?.version ?? 0) > (bundledLib?.version ?? 0) ? cachedLib : bundledLib
         libByID = Dictionary((library?.apps ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        libByGroup = Dictionary(grouping: library?.apps ?? [], by: \.group).mapValues { $0.sorted { $0.installs > $1.installs } }
     }
 
     /// 严选、我们的 App 也拿去和软件库比：用它们的一句话简介
@@ -157,7 +173,7 @@ final class PickLibrary: ObservableObject {
                 try? fm.createDirectory(at: cacheDir, withIntermediateDirectories: true)
                 try? d.write(to: cacheDir.appendingPathComponent("v1.json"), options: .atomic)
                 try? sig.write(to: cacheDir.appendingPathComponent("v1.json.sig"), options: .atomic)
-                if c.version > (catalog?.version ?? 0) { catalog = c }
+                if c.version > (catalog?.version ?? 0) { catalog = c; HangWatch.log.notice("mark catalog_refreshed") }
             } catch {}
             do {
                 let (d, r1) = try await URLSession.shared.data(from: Self.remote.appendingPathComponent("library.json"))
@@ -168,7 +184,7 @@ final class PickLibrary: ObservableObject {
                 try? fm.createDirectory(at: cacheDir, withIntermediateDirectories: true)
                 try? d.write(to: cacheDir.appendingPathComponent("library.json"), options: .atomic)
                 try? sig.write(to: cacheDir.appendingPathComponent("library.json.sig"), options: .atomic)
-                if c.version > (library?.version ?? 0) { library = c }
+                if c.version > (library?.version ?? 0) { library = c; HangWatch.log.notice("mark library_refreshed") }
             } catch {}
         }
     }
@@ -192,7 +208,7 @@ final class PickLibrary: ObservableObject {
                (r as? HTTPURLResponse)?.statusCode == 200, NSImage(data: d) != nil {
                 try? fm.createDirectory(at: cached.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try? d.write(to: cached, options: .atomic)
-                iconTick += 1
+                bumpIcons()
             }
         }
         return nil
@@ -205,18 +221,18 @@ final class PickLibrary: ObservableObject {
     }
 
     static func installed(_ a: LibraryApp) -> URL? {
-        if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_FRESH"] != nil { return nil }
-        if let id = a.bundleID, let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) { return u }
+        if Env.snapshotFresh { return nil }
+        if let id = a.bundleID, let u = InstalledLookup.shared.url(bundleID: id) { return u }
         let guess = URL(fileURLWithPath: "/Applications/\(a.nameEn).app")
-        return FileManager.default.fileExists(atPath: guess.path) ? guess : nil
+        return InstalledLookup.shared.exists(guess.path) ? guess : nil
     }
 
     /// 图标：本机缓存 → 随包 → 线上补一张
     func icon(_ p: Pick) -> NSImage? {
         _ = iconTick
         let cached = cacheDir.appendingPathComponent("icons/\(p.id).png")
-        if let img = NSImage(contentsOf: cached) { return img }
-        if let img = NSImage(contentsOf: Self.bundledDir.appendingPathComponent("icons/\(p.id).png")) { return img }
+        if let img = MemImage.load(cached) { return img }
+        if let img = MemImage.load(Self.bundledDir.appendingPathComponent("icons/\(p.id).png")) { return img }
         fetchIcon(p.id, to: cached)
         return nil
     }
@@ -229,14 +245,14 @@ final class PickLibrary: ObservableObject {
                (r as? HTTPURLResponse)?.statusCode == 200, NSImage(data: d) != nil {
                 try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try? d.write(to: url, options: .atomic)
-                iconTick += 1
+                bumpIcons()
             }
         }
     }
 
     static func installed(_ p: Pick) -> URL? {
-        if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_FRESH"] != nil { return nil }
-        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: p.bundleID)
+        if Env.snapshotFresh { return nil }
+        return InstalledLookup.shared.url(bundleID: p.bundleID)
     }
 }
 
@@ -410,7 +426,7 @@ final class AppJobs: ObservableObject {
 // 下面每组是一排横向翻页的卡片，第 4 张露出一截，组标题右边能翻页，也能一次装好这组里还没装的。
 // 我们自己做的 Mac App 分进各组，不单列；iPhone App 在设置里。每一项点开是介绍页（AppDetailView）。「我的 App」和「更新」两页不插推荐。
 struct DiscoverView: View {
-    @EnvironmentObject var model: Model
+    private var model: Model { Model.current! }   // 只发动作，不订阅（见 Model.current）
     @ObservedObject private var lib = PickLibrary.shared
     @State private var items = DiscoverCatalog.load()
     @State private var reported = false
@@ -482,11 +498,14 @@ struct DiscoverView: View {
                     .sorted { (lib.libByID[$0.id]?.installs ?? 0) > (lib.libByID[$1.id]?.installs ?? 0) }
                     .prefix(12).map(ShelfApp.pick)
                 if !recent.isEmpty { Shelf(title: L10n.t("最近加入", "Recently Added"), apps: recent, open: open) { groupAsk = $0 } }
-                ForEach(c.groups) { g in
-                    let list = entries(in: g, c)
-                    if !list.isEmpty {
-                        Shelf(title: g.displayTitle, apps: list, total: list.count + libraryMore(g, c), more: { openCategory(g) },
-                              open: open) { groupAsk = $0 }
+                // 分组往下滚到了才建
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(c.groups) { g in
+                        let list = entries(in: g, c)
+                        if !list.isEmpty {
+                            Shelf(title: g.displayTitle, apps: list, total: list.count + libraryMore(g, c), more: { openCategory(g) },
+                                  open: open) { groupAsk = $0 }
+                        }
                     }
                 }
             }
@@ -522,7 +541,7 @@ struct DiscoverView: View {
     /// 这个分类在软件库里、不在严选里的有几款
     func libraryMore(_ g: PickGroup, _ c: PickCatalog) -> Int {
         let picks = Set(c.picks.map(\.id))
-        return (lib.library?.apps ?? []).filter { $0.group == g.id && !picks.contains($0.id) }.count
+        return (lib.libByGroup[g.id] ?? []).filter { !picks.contains($0.id) }.count
     }
 
     /// 标题下一行：「43 个核对过的 App · 12月5日更新」
@@ -560,7 +579,7 @@ struct GetButton: View {
     let app: ShelfApp
     var prominent = false
     var onDark = false
-    @EnvironmentObject var model: Model
+    private var model: Model { Model.current! }   // 只发动作，不订阅（见 Model.current）
     @ObservedObject private var jobs = AppJobs.shared
     var body: some View {
         switch jobs.of(app) {
@@ -674,7 +693,7 @@ enum IconTint {
 private struct HeroCarousel: View {
     let items: [(Pick, PickFeature)]
     let open: (ShelfApp) -> Void
-    @EnvironmentObject var model: Model
+    private var model: Model { Model.current! }   // 只发动作，不订阅（见 Model.current）
     @State private var current: String?
     @State private var hovering = false
 
@@ -766,16 +785,20 @@ private struct HeroBanner: View {
         let pal = IconTint.palette(pick.id, lib.icon(pick))
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         ZStack(alignment: .topLeading) {
+            // 大图标中心离右边 190、比正中低 8。原来用 GeometryReader 量宽度再摆，每次重画都逼整页重新排版（12-11 卡顿体检里占 13%）；
+            // 改成叠在底色上的固定尺寸层，不参与排版
             LinearGradient(colors: [pal.dark, pal.mid, pal.light], startPoint: .bottomLeading, endPoint: .topTrailing)
-            GeometryReader { geo in
-                let c = CGPoint(x: geo.size.width - min(190, geo.size.width * 0.22), y: geo.size.height / 2 + 8)
-                RadialGradient(colors: [pal.light.opacity(0.75), .clear], center: .center, startRadius: 0, endRadius: 210)
-                    .frame(width: 420, height: 420).position(c)
-                ShelfIcon(app: app, size: 196)
-                    .rotationEffect(.degrees(-6))
-                    .shadow(color: .black.opacity(0.32), radius: 22, x: 0, y: 14)
-                    .position(c)
-            }
+                .overlay(alignment: .trailing) {
+                    ZStack {
+                        RadialGradient(colors: [pal.light.opacity(0.75), .clear], center: .center, startRadius: 0, endRadius: 210)
+                        ShelfIcon(app: app, size: 196)
+                            .rotationEffect(.degrees(-6))
+                            .shadow(color: .black.opacity(0.32), radius: 22, x: 0, y: 14)
+                    }
+                    .frame(width: 420, height: 420)
+                    .offset(x: 20, y: 8)
+                    .allowsHitTesting(false)
+                }
             LinearGradient(stops: [.init(color: .black.opacity(0.42), location: 0), .init(color: .black.opacity(0), location: 0.6)],
                            startPoint: .leading, endPoint: .trailing)
             VStack(alignment: .leading, spacing: 0) {
@@ -866,7 +889,8 @@ private struct Shelf: View {
             }
             .padding(.top, 32).padding(.bottom, 12)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Self.gap) {
+                // 只建看得见的卡片（12-11 卡顿：主窗口第一次出来时要把 12 组几百张卡片全建好，最长卡过 3.9 秒）
+                LazyHStack(spacing: Self.gap) {
                     ForEach(apps) { a in
                         ShelfCard(app: a) { open(a) }
                             .containerRelativeFrame(.horizontal) { w, _ in

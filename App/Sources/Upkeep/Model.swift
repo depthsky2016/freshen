@@ -17,7 +17,9 @@ typealias Update = (result: CheckResult, info: UpdateInfo, verdict: Verdict)
 final class Model: ObservableObject {
     @Published var results: [CheckResult] = []
     @Published var checking = false
-    @Published var progress: (done: Int, total: Int) = (0, 0)
+    /// 检查进度和「边查边亮」拆到单独的 CheckTick（12-11 卡顿）：原来挂在 Model 上，每跳一次整个窗口都要重新比对，
+    /// 现在只有显示进度的地方（开场动画、扫描中那一行）订阅它。这里留读写入口，旧代码不用改。
+    var progress: (done: Int, total: Int) { get { CheckTick.shared.progress } set { CheckTick.shared.progress = newValue } }
     @Published var lastChecked: Date?
     @Published var rowStates: [String: RowState] = [:]
     /// 没装上的属于哪一类（决定「仍然更新…」还是「再试一次」）
@@ -52,7 +54,7 @@ final class Model: ObservableObject {
     /// 开场动画（第一次打开放一次，帮助菜单里能再看）
     @Published var showIntro = false
     /// 查的过程中逐个出来的结果：路径 → 有没有新版本（开场动画用）
-    @Published var live: [String: Bool] = [:]
+    var live: [String: Bool] { get { CheckTick.shared.live } set { CheckTick.shared.live = newValue } }
     private var brew: HomebrewCatalog?
 
     struct RunSummary { var installed = 0; var waiting = 0; var failed = 0; var already = 0 }
@@ -64,7 +66,12 @@ final class Model: ObservableObject {
     /// 离屏出图时关掉自动安装
     var allowAuto = true
 
+    /// 只发动作、不读状态的视图（严选页、获取按钮、横幅）用它拿 Model，不订阅：
+    /// 原来它们用 @EnvironmentObject，检查结果落地、进度跳一下，严选页几百个卡片和按钮全跟着重算（12-11 卡顿）
+    private(set) static weak var current: Model?
+
     init() {
+        defer { Model.current = self }
         installer.privilegedRunner = { ops in PasswordFree.run(ops) }
         if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil { installer.restorePending() }
         installer.onPendingFinished = { [weak self] app, result in
@@ -92,10 +99,17 @@ final class Model: ObservableObject {
         }
         // 从 App Store 回来时看一眼：装好了的从「App Store 的更新」里拿掉
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.refreshAppStore() }
+            Task { @MainActor in
+                // 切回常新时，用户可能在别处装了或删了 App：装没装的缓存清掉重问
+                InstalledLookup.shared.reset()
+                AppJobs.shared.objectWillChange.send()
+                self?.refreshAppStore()
+            }
         }
         reloadRecords()
-        installer.pruneBackups()
+        // 清过期备份要逐个量目录大小，放后台做，不压着启动（12-11 卡顿体检里启动时主线程有 3% 耗在这）
+        let inst = installer
+        Task.detached(priority: .utility) { inst.pruneBackups() }
         // 开着的时候每 6 小时查一次
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.check() }
@@ -267,13 +281,24 @@ final class Model: ObservableObject {
         lastRun = nil
         progress = (0, 0)
         live = [:]
+        // 进度攒一攒再交给界面：原来每查完一个 App 就改一次 progress 和 live，几百个 App 就是几百次整窗重画（12-11 卡顿）。
+        // 现在最多每 0.15 秒交一次，最后一个一定交。
+        let buffer = ProgressBuffer()
         let r = await checker.run { p in
+            guard buffer.add(p.done, p.total, p.last.map { ($0.app.path, Model.hasUpdate($0.status)) }) else { return }
             Task { @MainActor in
-                self.progress = (p.done, p.total)
-                if let x = p.last { self.live[x.app.path] = Model.hasUpdate(x.status) }
+                let (done, total, lives) = buffer.drain()
+                self.progress = (done, total)
+                if !lives.isEmpty { self.live.merge(lives) { _, b in b } }
             }
         }
+        let (doneN, totalN, rest) = buffer.drain()
+        if totalN > 0 { progress = (doneN, totalN) }
+        if !rest.isEmpty { live.merge(rest) { _, b in b } }
+        InstalledLookup.shared.reset()
+        HangWatch.log.notice("mark check_end \(r.count, privacy: .public)")
         results = r
+        HangWatch.log.notice("mark results_set")
         let pending = installer.pendingIDs
         rowStates = rowStates.filter { k, v in
             if case .waitingForQuit = v, let x = r.first(where: { $0.id == k }) { return pending.contains(x.app.bundleID) }
@@ -454,7 +479,11 @@ final class Model: ObservableObject {
 
     // MARK: 记录与还原
 
+    /// 有 App 正在下载或安装
+    var anyWorking: Bool { rowStates.values.contains { if case .working = $0 { return true }; return false } }
+
     func reloadRecords() {
+        InstalledLookup.shared.reset()   // 装完、卸完、还原后都会走到这里
         records = RecordStore.shared.all()
         if selectedRecord == nil || !records.contains(where: { $0.id == selectedRecord }) { selectedRecord = records.first?.id }
     }
@@ -611,4 +640,36 @@ final class Model: ObservableObject {
         }
     }
 
+}
+
+
+/// 检查进度的小缓冲：后台线程不停地加，到点了才让主线程取一次
+final class ProgressBuffer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = 0, total = 0
+    private var lives: [String: Bool] = [:]
+    private var lastFlush = Date.distantPast
+    /// 返回 true 表示该交给界面了
+    func add(_ d: Int, _ t: Int, _ live: (String, Bool)?) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        done = max(done, d); total = t
+        if let (k, v) = live { lives[k] = v }
+        let now = Date()
+        guard d >= t || now.timeIntervalSince(lastFlush) >= 0.15 else { return false }
+        lastFlush = now
+        return true
+    }
+    func drain() -> (Int, Int, [String: Bool]) {
+        lock.lock(); defer { lock.unlock() }
+        let out = (done, total, lives); lives = [:]
+        return out
+    }
+}
+
+
+/// 检查进度：只给开场动画和「正在检查」那一行用
+final class CheckTick: ObservableObject {
+    static let shared = CheckTick()
+    @Published var progress: (done: Int, total: Int) = (0, 0)
+    @Published var live: [String: Bool] = [:]
 }
