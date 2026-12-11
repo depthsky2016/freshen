@@ -126,4 +126,12 @@ enum Fmt {
     static func day(_ d: Date) -> String {
         let f = DateFormatter(); f.dateFormat = L10n.t("M 月 d 日", "MMM d"); return f.string(from: d)
     }
+    /// 「刚才」「3 小时前」「昨天」这类（中文后面直接接「查过」）
+    static func relative(_ d: Date) -> String {
+        let s = Date().timeIntervalSince(d)
+        if s < 120 { return L10n.t("刚才", "just now") }
+        if s < 3600 { return L10n.t("\(Int(s / 60)) 分钟前", "\(Int(s / 60)) min ago") }
+        if s < 86400 { return L10n.t("\(Int(s / 3600)) 小时前", "\(Int(s / 3600)) h ago") }
+        return L10n.t("\(Int(s / 86400)) 天前", "\(Int(s / 86400)) d ago")
+    }
 }

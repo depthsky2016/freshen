@@ -35,6 +35,9 @@ enum Snapshot {
                     model.settingsTab = SettingsTab(rawValue: String(t.dropFirst(9))) ?? .general
                     view = AnyView(SettingsRoot().environmentObject(model))
                 case "about": view = AnyView(AboutView())
+                case "login":       // 开机照看提问条，叠在严选页底部
+                    view = AnyView(HomeView(page: .discover).environmentObject(model)
+                        .overlay(alignment: .bottom) { LoginPrompt(force: true).environmentObject(model) })
                 case "uninstall":   // 卸载确认框：拿一个有 Homebrew 残留清单的 App
                     let c = await model.catalog()
                     let want = env["UPKEEP_SNAPSHOT_APP"] ?? "Raycast"

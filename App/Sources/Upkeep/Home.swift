@@ -67,7 +67,9 @@ struct HomeView: View {
                         .help(L10n.t("设置（⌘,）", "Settings (⌘,)"))
                 }
             }
-            .task { if model.results.isEmpty { await model.check() } }
+            .task { if model.results.isEmpty { await model.check(trigger: "open") } }
+            .onAppear { if let p = model.goToPage { page = p; model.goToPage = nil } }
+            .onChange(of: model.goToPage) { _, p in if let p { page = p; model.goToPage = nil } }
             .onChange(of: page) { _, p in
                 switch p {
                 case .history: model.ui(.tab_history)
@@ -83,6 +85,10 @@ struct HomeView: View {
                     Button("") { page = p }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command).hidden()
                 }
                 Button("") { page = .history }.keyboardShortcut("y", modifiers: .command).hidden()
+            }
+            .overlay(alignment: .bottom) {
+                // 第一次查完问一次要不要开机照看（有提示条时让提示条先说）
+                if model.notice == nil { LoginPrompt() }
             }
             .overlay(alignment: .bottom) {
                 if let n = model.notice {

@@ -11,7 +11,8 @@ public final class Checker: @unchecked Sendable {
 
     public struct Progress: Sendable { public let done: Int; public let total: Int; public var last: CheckResult? = nil }
 
-    public func run(progress: (@Sendable (Progress) -> Void)? = nil) async -> [CheckResult] {
+    /// trigger：open（打开窗口时）/ timer（开着时定时查，多半窗口没开）/ manual（点了重新检查）/ cli
+    public func run(trigger: String = "cli", progress: (@Sendable (Progress) -> Void)? = nil) async -> [CheckResult] {
         let catalog = await HomebrewCatalog.load()
         let brewTokens = Brew.installedCasks()
         let apps = Inventory.scan(roots: roots, brewCasks: catalog.installedCaskApps(tokens: brewTokens))
@@ -45,7 +46,7 @@ public final class Checker: @unchecked Sendable {
         let timeouts = FeedHealth.shared.endRun()
         Telemetry.shared.track(.checkDone(apps: results.count, updates: safe + major + fresh, safe: safe, major: major, fresh: fresh,
                                           ignored: ignored, appStore: store, unknown: unknown, failed: failed, timeouts: timeouts,
-                                          seconds: Date().timeIntervalSince(start)))
+                                          seconds: Date().timeIntervalSince(start), trigger: trigger))
         return results
     }
 

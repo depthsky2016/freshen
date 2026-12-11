@@ -53,6 +53,8 @@ final class Model: ObservableObject {
     private var measuring = false
     /// 开场动画（第一次打开放一次，帮助菜单里能再看）
     @Published var showIntro = false
+    /// 菜单栏、通知要求主窗口跳到某一页
+    @Published var goToPage: HomePage?
     /// 查的过程中逐个出来的结果：路径 → 有没有新版本（开场动画用）
     var live: [String: Bool] { get { CheckTick.shared.live } set { CheckTick.shared.live = newValue } }
     private var brew: HomebrewCatalog?
@@ -118,7 +120,7 @@ final class Model: ObservableObject {
         Task.detached(priority: .utility) { inst.pruneBackups() }
         // 开着的时候每 6 小时查一次
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
-            Task { @MainActor in await self?.check() }
+            Task { @MainActor in await self?.check(trigger: "timer") }
         }
     }
 
@@ -281,7 +283,7 @@ final class Model: ObservableObject {
 
     // MARK: 检查
 
-    func check() async {
+    func check(trigger: String = "manual") async {
         guard !checking else { return }
         checking = true
         lastRun = nil
@@ -290,7 +292,7 @@ final class Model: ObservableObject {
         // 进度攒一攒再交给界面：原来每查完一个 App 就改一次 progress 和 live，几百个 App 就是几百次整窗重画（12-11 卡顿）。
         // 现在最多每 0.15 秒交一次，最后一个一定交。
         let buffer = ProgressBuffer()
-        let r = await checker.run { p in
+        let r = await checker.run(trigger: trigger) { p in
             guard buffer.add(p.done, p.total, p.last.map { ($0.app.path, Model.hasUpdate($0.status)) }) else { return }
             Task { @MainActor in
                 let (done, total, lives) = buffer.drain()
@@ -315,6 +317,7 @@ final class Model: ObservableObject {
         lastChecked = Date()
         checking = false
         refreshBackupSize()
+        if trigger == "timer" { Notify.updatesFound(count: allUpdates.count + appStoreUpdates.count) }
         // 常新自己先更新（装好会重新打开，新版接着跑下面的自动规则）
         if await updateSelfIfDue() { return }
         if allowAuto && settings.autoInstallSafe { await installSafe(initiator: .auto(Settings.autoRuleText)) }

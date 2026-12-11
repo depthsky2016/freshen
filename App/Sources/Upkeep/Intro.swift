@@ -516,7 +516,7 @@ enum IntroFrames {
             let model = Model()
             model.allowAuto = false
             let started = Date()
-            await model.check()
+            await model.check(trigger: "selftest")
             let checkSeconds = Date().timeIntervalSince(started)
             let icons = IntroData.loadIcons()
             let logo = IntroData.appIcon

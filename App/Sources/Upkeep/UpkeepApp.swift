@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UserNotifications
 import UpkeepCore
 
 struct UpkeepApp: App {
@@ -29,6 +30,14 @@ struct UpkeepApp: App {
         Settings {
             SettingsRoot().environmentObject(model)
         }
+
+        // 关窗后留在菜单栏继续照看（0.8.16）
+        MenuBarExtra {
+            MenuBarMenu(delegate: delegate).environmentObject(model)
+        } label: {
+            MenuBarLabel().environmentObject(model)
+        }
+        .menuBarExtraStyle(.menu)
     }
 }
 
@@ -41,7 +50,8 @@ struct MainHost: View {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     weak var model: Model?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -55,6 +65,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil {
             DispatchQueue.global(qos: .utility).async { Telemetry.shared.track(.appOpen(first: first)) }
         }
+        UNUserNotificationCenter.current().delegate = self
+        // 窗口都关了就从 Dock 里退下去，只留菜单栏；再打开窗口时回来
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+            let closing = note.object as? NSWindow
+            DispatchQueue.main.async {
+                let others = NSApp.windows.contains { $0 !== closing && $0.isVisible && $0.canBecomeMain }
+                if !others { NSApp.setActivationPolicy(.accessory) }
+            }
+        }
+        // 登录时被拉起的：不弹窗口，在菜单栏里查一遍
+        if LaunchKind.asLoginItem {
+            DispatchQueue.main.async {
+                for w in NSApp.windows where w.canBecomeMain { w.close() }
+                NSApp.setActivationPolicy(.accessory)
+                Task { @MainActor in await Model.current?.check(trigger: "login") }
+            }
+        }
+    }
+
+    /// 点了通知：打开窗口到「更新」页
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
+        Task { @MainActor [self] in
+            model?.ui(.open_from_notification)
+            showMain(page: .updates)
+        }
+        done()
     }
 
     /// 主窗口关掉或最小化后，再点 Dock 图标要把它叫回来（12-05 作者「点击 tab 栏图标弹不出来」）。
@@ -67,7 +103,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !visible { showMain() } else { NSApp.activate(ignoringOtherApps: true) }
     }
 
-    func showMain() {
+    func showMain(page: HomePage? = nil) {
+        NSApp.setActivationPolicy(.regular)
+        if let page { (model ?? Model.current)?.goToPage = page }
         let main = NSApp.windows.first { w in
             guard let id = w.identifier?.rawValue else { return false }
             return id == "main" || id.hasPrefix("main-")
@@ -81,10 +119,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// 还有 App 在等退出时，关窗不退出，否则退出时就没人替换了。
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        Installer.shared.pendingIDs.isEmpty
-    }
+    /// 关窗不退出：留在菜单栏继续照看（0.8.16 起；之前只有还有 App 在等退出时才不退）
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let n = Installer.shared.pendingIDs.count
