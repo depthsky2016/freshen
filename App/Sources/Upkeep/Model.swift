@@ -50,6 +50,24 @@ final class Model: ObservableObject {
     @Published var uninstalling: (done: Int, total: Int)?
     /// 卸载页用：每个 App 占多大、上次打开（路径为键）
     @Published var footprints: [String: AppFootprint] = [:]
+    // 权限（第十九轮）
+    enum PermissionAccess { case unknown, needsAccess, ready, unavailable }
+    @Published var permissionAccess: PermissionAccess = .unknown
+    @Published var permissions = PermissionOverview()
+    /// App 路径 → 上次打开时间（只取时间，不算大小，几百个 App 一两秒）
+    @Published var lastOpened: [String: Date] = [:]
+    /// 现在正在运行的 App（路径）
+    @Published var runningApps: Set<String> = []
+    /// 这次打开窗口期间刚收回的（App 路径 → 哪几项），行里原地写「已收回」
+    @Published var revoked: [String: Set<Capability>] = [:]
+    /// 等用户点头的一次收回（确认框挂在主窗口上，权限页和 App 简介共用）
+    @Published var revokeAsk: RevokeAsk?
+    /// 点了「去允许」、正在等用户在系统设置里打开开关（期间系统设置旁边有个小窗，见 GrantHelper）
+    @Published var granting = Env.snapshotGranting
+    /// 收回过的记录（最新在前），「更新」页底部和全部记录里用
+    @Published var revokes: [RevokeEntry] = []
+    private var reportedAccess: PermissionAccess?
+    private var loadingPermissions = false
     private var measuring = false
     /// 开场动画（第一次打开放一次，帮助菜单里能再看）
     @Published var showIntro = false
@@ -434,8 +452,8 @@ final class Model: ObservableObject {
     }
 
     /// 新版已经换进「应用程序」：等这个进程退干净再打开新版，然后退出
-    func relaunchSelf() {
-        notice = L10n.t("常新已更新，正在重新打开。", "Freshen was updated and is reopening.")
+    func relaunchSelf(notify: Bool = true) {
+        if notify { notice = L10n.t("常新已更新，正在重新打开。", "Freshen was updated and is reopening.") }
         // 原来在后台（登录时打开、窗口隐藏）的，新版也在后台打开，不弹到前面
         let seen = NSApp.isActive || (!NSApp.isHidden && NSApp.windows.contains { $0.isVisible && $0.occlusionState.contains(.visible) })
         let flags = seen ? "" : "-g -j "
@@ -532,6 +550,7 @@ final class Model: ObservableObject {
     func reloadRecords() {
         InstalledLookup.shared.reset()   // 装完、卸完、还原后都会走到这里
         records = RecordStore.shared.all()
+        revokes = PermissionLog.shared.all()
         if selectedRecord == nil || !records.contains(where: { $0.id == selectedRecord }) { selectedRecord = records.first?.id }
     }
 
@@ -585,6 +604,108 @@ final class Model: ObservableObject {
                 self.footprints = all
                 self.measuring = false
             }
+        }
+    }
+
+    // MARK: 权限
+
+    /// 读一遍权限：系统权限库（没有完全磁盘访问时读不到）、每个 App 声明会用什么、上次打开时间、现在在不在运行
+    func loadPermissions() {
+        Task { await refreshPermissions() }
+    }
+
+    func refreshPermissions() async {
+        guard !loadingPermissions, !results.isEmpty else { return }
+        loadingPermissions = true
+        let installed = results.map { (bundleID: $0.app.bundleID, path: $0.app.path) }
+        let listed = libraryApps.map(\.app.path)
+        let runningNow = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.path }.compactMap(PermissionStore.topApp))
+        let (o, used, needs): (PermissionOverview, [String: Date], Bool) = await Task.detached(priority: .userInitiated) {
+            _ = SystemNames.current   // 在后台先把系统设置的叫法读进内存，界面用到时不卡
+            let snap = Env.snapshotNoAccess ? PermissionSnapshot(needsAccess: true) : PermissionStore.snapshot()
+            var declared: [String: Set<Capability>] = [:]
+            for p in listed {
+                let d = PermissionStore.declared(appPath: p)
+                if !d.isEmpty { declared[p] = d }
+            }
+            let o = PermissionStore.overview(snapshot: snap, installed: installed, declared: declared,
+                                             locate: { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)?.path })
+            var opened: [String: Date] = [:]
+            for p in o.apps.keys { if let t = AppFootprint.lastUsed(URL(fileURLWithPath: p)) { opened[p] = t } }
+            return (o, opened, snap.needsAccess)
+        }.value
+        permissions = o
+        lastOpened = used
+        runningApps = runningNow
+        permissionAccess = Capability.systemLevel.isSubset(of: o.readable) ? .ready : needs ? .needsAccess : .unavailable
+        loadingPermissions = false
+        // 授权过的，下次不用进权限页，App 简介里也能直接写它有哪些权限
+        UserDefaults.standard.set(permissionAccess == .ready, forKey: Model.permissionsReadyKey)
+        // 每种状态一次运行只报一回：没授权、授权后读到的现状各一条
+        if reportedAccess != permissionAccess {
+            reportedAccess = permissionAccess
+            let access = permissionAccess == .ready ? "ready" : permissionAccess == .needsAccess ? "needs-access" : "unavailable"
+            Telemetry.shared.track(.permissionsSeen(access: access, holding: holdingCount, idle: idleHolding, gone: o.gone.count))
+        }
+    }
+
+    static let permissionsReadyKey = "permissionsReady"
+
+    /// 去系统设置授权：记下时刻（系统让常新退出重开后，10 分钟内直接回到权限页），打开系统设置，旁边跟一个小窗
+    func startGrant() {
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: PermissionsPage.grantKey)
+        granting = true
+        GrantHelper.shared.start(model: self)
+    }
+
+    func idleDays(_ path: String) -> Int? {
+        guard let d = lastOpened[path] else { return nil }
+        return max(0, Calendar.current.dateComponents([.day], from: d, to: Date()).day ?? 0)
+    }
+    /// 超过 1 个月没打开。正在运行的不算：开机就在后台的 App 没有「上次打开」的记录
+    func isIdle(_ path: String) -> Bool { !runningApps.contains(path) && (idleDays(path) ?? 0) >= PermissionStore.idleDays }
+    /// 有那四项之一的 App 数，和其中超过 1 个月没打开的
+    var holdingCount: Int { permissions.apps.values.filter { !$0.held.isEmpty }.count }
+    var idleHolding: Int { permissions.apps.filter { !$0.value.held.isEmpty && isIdle($0.key) }.count }
+
+    /// 收回几个 App 的权限，然后回读权限库：真没了的才记成已收回，还在的告诉用户去系统设置里关。
+    /// 查不到状态的（麦克风、摄像头）没法回读，重置命令发出去就算。
+    func revoke(_ items: [(path: String, name: String, caps: Set<Capability>)]) async {
+        let before = permissions
+        await Task.detached(priority: .userInitiated) {
+            for i in items {
+                guard let a = before.apps[i.path] else { continue }
+                PermissionStore.revoke(i.caps, clients: a.bundleClients)
+            }
+        }.value
+        await refreshPermissions()
+        var refused = 0, taken = 0, entries: [RevokeEntry] = []
+        var asks = false   // 收回的里面有没有系统会重新弹框问的（读所有文件系统从不问）
+        for i in items {
+            let still = (permissions.apps[i.path]?.held ?? []).intersection(i.caps)
+            let gone = i.caps.subtracting(still)
+            refused += still.count
+            taken += gone.count
+            revoked[i.path, default: []].formUnion(gone)
+            if gone != [.allFiles], !gone.isEmpty { asks = true }
+            if !gone.isEmpty {
+                entries.append(RevokeEntry(appName: i.name, bundleID: results.first { $0.app.path == i.path }?.app.bundleID ?? "", path: i.path,
+                                           caps: Capability.ordered.filter(gone.contains)))
+            }
+        }
+        PermissionLog.shared.add(entries)
+        revokes = PermissionLog.shared.all()
+        Telemetry.shared.track(.permissionRevoke(apps: entries.count, caps: taken, refused: refused, idleLeft: idleHolding))
+        if refused > 0 {
+            notice = L10n.t("有 \(refused) 项系统没让收回，可以到系统设置里关掉。", "macOS refused \(refused) of them. You can turn those off in System Settings.")
+        } else if entries.count == 1, let one = entries.first {
+            notice = asks
+                ? L10n.t("已收回 \(one.appName) 的权限。它下次要用时，系统会重新问你。", "Permissions taken back from \(one.appName). macOS asks again the next time it needs them.")
+                : L10n.t("已收回 \(one.appName) 的权限。要重新给它，到系统设置里打开。", "Permissions taken back from \(one.appName). To give them back, turn them on in System Settings.")
+        } else if entries.count > 1 {
+            notice = asks
+                ? L10n.t("已收回 \(entries.count) 个 App 的权限。它们下次要用时，系统会重新问你。", "Permissions taken back from \(entries.count) apps. macOS asks again the next time they need them.")
+                : L10n.t("已收回 \(entries.count) 个 App 的权限。要重新给，到系统设置里打开。", "Permissions taken back from \(entries.count) apps. To give them back, turn them on in System Settings.")
         }
     }
 

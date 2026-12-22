@@ -23,6 +23,7 @@ Freshen is an app updater for the Mac. It scans the apps in your Applications fo
 - Verifies the download checksum and the developer signature before installing; an update signed by a different developer asks you first.
 - Every install keeps a record plus the old version and a data backup, so it can be rolled back.
 - Uninstall: an app and its settings and caches move into a backup, and can be undone within 3 days.
+- Permissions: lists which apps can see the screen, control the Mac, read all files or record keystrokes, with apps not opened in over a month first, and lets you take those permissions back. Uninstalling an app takes back its system permissions too. You turn Freshen on once under Full Disk Access in System Settings first.
 - "Picks": 200 apps whose developers we checked by hand, plus a Library of 1,500 popular Mac apps from Homebrew. Browse 12 categories or search both, see similar apps next to each one, and install from inside Freshen. Library apps are installed only if they carry a developer signature, pass Apple notarization, and match the checksum Homebrew publishes. "Open source" is shown only when the project's license on GitHub was checked.
 
 ## Download
@@ -70,6 +71,7 @@ upk guide                                 instructions for AI tools
 - A build from this source **sends no usage statistics.** The statistics host and key are read only from Info.plist, which `./build.sh` leaves empty by default. The "Anonymous usage statistics" switch in Settings is therefore hidden and replaced by a note saying no statistics address is configured.
 - The only network traffic is the update checks above, and fetching the Picks and Library catalogs from `freshen.gatheon.com/picks/` when you open Picks (at most once a day, with no information about your Mac; both catalogs are signed and the public key is in the source), plus the icons of Library apps you scroll past, from the same address.
 - Install records, old versions and data backups stay on your Mac.
+- The Permissions tab reads the permission list macOS keeps. It is read on your Mac and never uploaded, and Freshen does not read your mail, photos, messages or browsing history.
 
 ## Differences from the official build
 

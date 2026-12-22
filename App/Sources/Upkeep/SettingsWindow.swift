@@ -108,9 +108,12 @@ struct PrivacyPane: View {
     var body: some View {
         Pane {
             FormGroup(title: L10n.t("在这台 Mac 上", "On this Mac")) {
-                Text(L10n.t("常新读取应用程序文件夹里每个 App 的名称、版本和开发者签名，在本机比较新旧。检查更新时，它直接向各 App 自己的更新地址、Homebrew 公开目录、GitHub 和 App Store 查询，每次请求只带要查的那个 App 的标识，不带你的 App 列表。打开「严选」时，每天最多一次从常新官网取一份推荐目录，请求里不带本机信息。安装记录、旧版本和数据备份只存在这台 Mac 上。", "Freshen reads each app's name, version and developer signature and compares them on this Mac. To check for updates it asks each app's own update address, the public Homebrew catalog, GitHub and the App Store directly; each request carries only the identifier of the app being checked, never your list of apps. Opening Picks fetches the catalog from Freshen’s website at most once a day, without any information about your Mac. History, old versions and data backups stay on this Mac."))
-                    .font(UP.small).fixedSize(horizontal: false, vertical: true)
-                    .padding(14)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L10n.t("常新读取应用程序文件夹里每个 App 的名称、版本和开发者签名，在本机比较新旧。检查更新时，它直接向各 App 自己的更新地址、Homebrew 公开目录、GitHub 和 App Store 查询，每次请求只带要查的那个 App 的标识，不带你的 App 列表。打开「严选」时，每天最多一次从常新官网取一份推荐目录，请求里不带本机信息。安装记录、旧版本和数据备份只存在这台 Mac 上。", "Freshen reads each app's name, version and developer signature and compares them on this Mac. To check for updates it asks each app's own update address, the public Homebrew catalog, GitHub and the App Store directly; each request carries only the identifier of the app being checked, never your list of apps. Opening Picks fetches the catalog from Freshen’s website at most once a day, without any information about your Mac. History, old versions and data backups stay on this Mac."))
+                    Text(L10n.t("「权限」页列出哪些 App 能看屏幕、控制电脑、读所有文件、记录键盘。这份清单由系统保管，你在系统设置的「\(Capability.allFiles.systemName)」里把常新打开之后才读得到；只在这台 Mac 上读，不上传。", "The Permissions page lists which apps can see the screen, control this Mac, read all files or record keystrokes. macOS keeps that list, and Freshen can read it only after you turn Freshen on under \(Capability.allFiles.systemName) in System Settings. It is read on this Mac only and never uploaded."))
+                }
+                .font(UP.small).fixedSize(horizontal: false, vertical: true)
+                .padding(14)
             }
             FormGroup(note: !Telemetry.configured
                       ? L10n.t("这个版本没有配置统计地址，不会发送任何统计，也不会上报任何数据。", "This build has no statistics address configured. It sends no statistics and reports no data.")

@@ -500,6 +500,8 @@ struct AppInspector: View {
     var body: some View {
         if let id = selection, let r = model.results.first(where: { $0.id == id }) {
             detail(model.tileState(r)).padding(22).frame(width: 300, alignment: .leading)
+                // 以前在权限页授权过的：不用先去那一页，这里直接读
+                .task { if model.permissionAccess == .unknown, UserDefaults.standard.bool(forKey: Model.permissionsReadyKey) { model.loadPermissions() } }
         }
     }
 
@@ -524,12 +526,24 @@ struct AppInspector: View {
                 if let u = s.update {
                     Menu(L10n.t("暂不更新", "Not Now")) { IgnoreItems(u: u) }.menuStyle(.borderlessButton).fixedSize().foregroundStyle(UP.accent).tint(UP.accent)
                 }
+                if let p = held(r) {
+                    Button(L10n.t("收回权限…", "Take Back Permissions…")) {
+                        dismiss()
+                        model.revokeAsk = RevokeAsk(items: [(r.app.path, model.displayName(r.app), p.held)])
+                    }
+                }
                 if Installer.canUninstall(r.app) {
                     Button(L10n.t("卸载…", "Uninstall…")) { dismiss(); model.askUninstall(r) }
                 }
             }
             .buttonStyle(UPLink()).font(UP.small)
         }
+    }
+
+    /// 这个 App 开着的那几项权限（看屏幕、控制电脑、读所有文件、记录键盘）；用户没给常新授权时读不到，就不写
+    func held(_ r: CheckResult) -> AppPermissions? {
+        guard model.permissionAccess == .ready, let p = model.permissions.apps[r.app.path], !p.held.isEmpty else { return nil }
+        return p
     }
 
     func rows(_ s: TileState) -> [(String, String)] {
@@ -545,6 +559,7 @@ struct AppInspector: View {
         if let rec = model.lastUpdate(r.app.bundleID) {
             out.append((L10n.t("上次更新", "Last update"), "\(Fmt.day(rec.date)) · \(rec.fromVersion) → \(rec.toVersion)"))
         }
+        if let p = held(r) { out.append((L10n.t("权限", "Permissions"), p.heldOrdered.map(\.title).joined(separator: " · "))) }
         return out
     }
 

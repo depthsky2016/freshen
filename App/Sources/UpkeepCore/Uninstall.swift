@@ -106,7 +106,9 @@ extension Installer {
         let team = Installer.teamInfo(app.url)
         rec.teamID = team.id; rec.teamName = team.name
 
-        // 先挪 App 本体：挪不动就整个作罢
+        // 权限登记趁 App 还在原处时收回：挪走以后系统不认它的标识，登记就留在系统设置里清不掉了
+        let permissionsReset = resetPermissions(PermissionStore.bundleIDs(inApp: app.path).union([app.bundleID]))
+        // 再挪 App 本体：挪不动就整个作罢
         let appDest = box.appendingPathComponent(app.url.lastPathComponent)
         do { try fm.moveItem(at: app.url, to: appDest) }
         catch {
@@ -137,6 +139,7 @@ extension Installer {
         rec.note = skipped == 0
             ? L10n.t("移走 App 和 \(moved - 1) 项残留，共 \(ByteCountFormatter.string(fromByteCount: plan.total, countStyle: .file))", "Moved the app and \(moved - 1) leftovers")
             : L10n.t("移走 App 和 \(moved - 1) 项残留，\(skipped) 项没挪动（可能没有权限）", "Moved the app and \(moved - 1) leftovers; \(skipped) could not be moved")
+        if permissionsReset { rec.note = (rec.note ?? "") + L10n.t("；系统权限已一并收回", "; its permissions were taken back") }
         records.upsert(rec)
         Telemetry.shared.track(.uninstall(leftovers: moved - 1, fromCatalog: plan.fromCatalog, initiator: TelemetryEvent.initiator(initiator)))
         pruneBackups()

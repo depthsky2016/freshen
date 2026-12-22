@@ -21,6 +21,11 @@ enum Snapshot {
                 let want = model.results.filter { Installer.canUninstall($0.app) && !$0.app.hints.isApple }.count
                 for _ in 0..<360 where model.footprints.count < want { try? await Task.sleep(nanoseconds: 500_000_000) }
             }
+            // 权限页要等权限读完（最多 1 分钟）
+            if env["UPKEEP_SNAPSHOT_TAB"] == "permissions" || Env.snapshotPermInspector {
+                model.loadPermissions()
+                for _ in 0..<120 where model.permissionAccess == .unknown { try? await Task.sleep(nanoseconds: 500_000_000) }
+            }
             // 出图用的样本：把 N 个已是最新的真实 App 改成「有新版本」，按 作者 12-07 截图的比例配大版本、刚发布、没装上
             if let n = Int(env["UPKEEP_SNAPSHOT_FAKE"] ?? "") { SnapshotFixture.apply(model, count: n) }
             // 出图核对用：把第一个可安装的标成没装上
@@ -35,6 +40,11 @@ enum Snapshot {
                     model.settingsTab = SettingsTab(rawValue: String(t.dropFirst(9))) ?? .general
                     view = AnyView(SettingsRoot().environmentObject(model))
                 case "about": view = AnyView(AboutView())
+                case "grant-panel":   // 授权时跟在系统设置旁边的小窗
+                    let st = GrantPanelState()
+                    st.side = .right
+                    print("grant panel size \(NSHostingView(rootView: GrantPanelView(state: st)).fittingSize)")
+                    view = AnyView(GrantPanelView(state: st).padding(18).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(nsColor: .underPageBackgroundColor)))
                 case "login":       // 开机照看提问条，叠在严选页底部
                     view = AnyView(HomeView(page: .discover).environmentObject(model)
                         .overlay(alignment: .bottom) { LoginPrompt(force: true).environmentObject(model) })
@@ -61,12 +71,13 @@ enum Snapshot {
                     view = AnyView(AppDetailView(app: app, groupTitle: g).environmentObject(model))
                 case "inspector":   // 简介浮窗的内容
                     let failedID = env["UPKEEP_SNAPSHOT_FAIL"] != nil ? model.rowStates.first(where: { if case .failed = $0.value { return true }; return false })?.key : nil
-                    let id = failedID ?? model.toConfirm.first?.result.id ?? model.safeUpdates.first?.result.id ?? model.upToDate.first?.id
+                    let held = Env.snapshotPermInspector ? model.results.filter { (model.permissions.apps[$0.app.path]?.held.count ?? 0) > 1 }.map(\.id).sorted().first : nil
+                    let id = held ?? failedID ?? model.toConfirm.first?.result.id ?? model.safeUpdates.first?.result.id ?? model.upToDate.first?.id
                     view = AnyView(AppInspector(selection: id, ask: { _ in }, allow: { _ in }, inPopover: true).environmentObject(model).background(UP.panel))
                 default:
                     let tab = env["UPKEEP_SNAPSHOT_TAB"] ?? ""
                     if tab == "history" { model.expandedRecord = model.records.first(where: \.canRollBack)?.id ?? model.records.first?.id }
-                    let page: HomePage = ["updates": .updates, "confirm": .updates, "failed": .updates, "history": .history, "discover": .discover, "uninstall": .uninstall][tab] ?? .home
+                    let page: HomePage = ["updates": .updates, "confirm": .updates, "failed": .updates, "history": .history, "discover": .discover, "uninstall": .uninstall, "permissions": .permissions][tab] ?? .home
                     // 出图核对用：选中一个 App，看右侧检查器
                     let sel: String?
                     switch env["UPKEEP_SNAPSHOT_SELECT"] {
@@ -83,7 +94,7 @@ enum Snapshot {
                 host.appearance = NSAppearance(named: appearance)
                 let h = Double(ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_H"] ?? "") ?? 820
                 let sheet = env["UPKEEP_SNAPSHOT_SHEET"] ?? ""
-                let size = sheet == "about" ? NSSize(width: 320, height: 380) : sheet == "uninstall" ? NSSize(width: 480, height: 470) : sheet == "uninstall-many" ? NSSize(width: 480, height: 560) : sheet == "inspector" ? NSSize(width: 300, height: 520) : sheet == "detail" ? NSSize(width: 640, height: 680)
+                let size = sheet == "grant-panel" ? NSSize(width: 356, height: CGFloat(Double(env["UPKEEP_SNAPSHOT_H"] ?? "") ?? 330)) : sheet == "about" ? NSSize(width: 320, height: 380) : sheet == "uninstall" ? NSSize(width: 480, height: 470) : sheet == "uninstall-many" ? NSSize(width: 480, height: 560) : sheet == "inspector" ? NSSize(width: 300, height: 520) : sheet == "detail" ? NSSize(width: 640, height: 680)
                     : sheet.hasPrefix("settings-") ? NSSize(width: 600, height: model.settingsTab.height)
                     : !sheet.isEmpty ? NSSize(width: 600, height: 640) : NSSize(width: CGFloat(Double(env["UPKEEP_SNAPSHOT_W"] ?? "") ?? 1280), height: h)
                 let win = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)

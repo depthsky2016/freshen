@@ -49,6 +49,7 @@ struct UninstallSheet: View {
                 if !plan.fromCatalog {
                     fact(L10n.t("这个 App 没有公开的残留清单，只找了以它标识命名的设置和缓存，可能还有别的残留。", "No public leftover list for this app; only settings and caches named after it were found."))
                 }
+                fact(L10n.t("它的系统权限（看屏幕、控制电脑、用麦克风这些）一并收回。撤销卸载后，它要用时系统会重新问。", "Its permissions (seeing the screen, controlling this Mac, the microphone and the like) are taken back too. If you undo, macOS asks again when the app needs them."))
                 fact(L10n.t("文稿、桌面和你自己建的文件不动。", "Your documents and files are not touched."))
                 if running { fact(L10n.t("\(plan.app.title) 正在运行，会先退出。", "\(plan.app.title) is running and will quit first.")) }
             }
@@ -134,6 +135,7 @@ struct BatchUninstallSheet: View {
                 if noCatalog > 0 {
                     fact(L10n.t("其中 \(noCatalog) 个没有公开的残留清单，只找了以它标识命名的设置和缓存。", "\(noCatalog) of them have no public leftover list; only settings and caches named after them were found."))
                 }
+                fact(L10n.t("它们的系统权限（看屏幕、控制电脑、用麦克风这些）一并收回。撤销卸载后，App 要用时系统会重新问。", "Their permissions (seeing the screen, controlling this Mac, the microphone and the like) are taken back too. If you undo, macOS asks again when an app needs them."))
                 fact(L10n.t("文稿、桌面和你自己建的文件不动。", "Your documents and files are not touched."))
                 if !running.isEmpty {
                     fact(L10n.t("\(running.joined(separator: "、")) 正在运行，会先退出；退不掉的跳过。", "\(running.joined(separator: ", ")) will quit first; any that won’t quit are skipped."))

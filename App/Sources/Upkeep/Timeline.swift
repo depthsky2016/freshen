@@ -88,7 +88,7 @@ struct TimelineView: View {
                     }
                     AppStoreBlock(query: query).padding(.top, 34)
                 }
-                if !recent.isEmpty { recentBlock.padding(.top, 34) }
+                if !recent.isEmpty || !recentRevokes.isEmpty { recentBlock.padding(.top, 34) }
             }
             .padding(.horizontal, 36).padding(.top, 26).padding(.bottom, 36)
             .frame(maxWidth: 1100).frame(maxWidth: .infinity)
@@ -224,6 +224,18 @@ struct TimelineView: View {
             .prefix(12).map { $0 }
     }
 
+    /// 最近 3 天收回过的权限：和装过、卸过的排在一起。收回没有还原，给一条去系统设置重新打开的路
+    var recentRevokes: [RevokeEntry] {
+        let since = Date().addingTimeInterval(-3 * 86400)
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return model.revokes.filter { $0.date >= since && (q.isEmpty || $0.appName.lowercased().contains(q)) }.prefix(8).map { $0 }
+    }
+
+    /// 装过、卸过的和收回过的按时间排成一列，新的在前
+    var recentItems: [LogItem] {
+        (recent.map(LogItem.record) + recentRevokes.map(LogItem.revoke)).sorted { $0.date > $1.date }
+    }
+
     var recentBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             UpdateGroupHeader(title: L10n.t("最近 3 天", "Last 3 Days"),
@@ -231,10 +243,22 @@ struct TimelineView: View {
                 Button(L10n.t("全部记录", "All History")) { go(.history) }.buttonStyle(UPLink()).font(UP.small)
             }
             LazyVGrid(columns: TwoColumnPanel<Update, EmptyView>.cols, alignment: .leading, spacing: 0) {
-                ForEach(recent) { r in RecentRow(r: r) { confirm = $0 } }
+                ForEach(recentItems) { item in
+                    switch item {
+                    case .record(let r): RecentRow(r: r) { confirm = $0 }
+                    case .revoke(let e): RevokeRow(e: e)
+                    }
+                }
             }
         }
     }
+}
+
+/// 记录里的一行：一次安装 / 卸载 / 还原，或者一次收回权限。两种存在两个文件里（原因见 RevokeEntry），显示时按时间混排
+enum LogItem: Identifiable {
+    case record(Record), revoke(RevokeEntry)
+    var id: UUID { switch self { case .record(let r): return r.id; case .revoke(let e): return e.id } }
+    var date: Date { switch self { case .record(let r): return r.date; case .revoke(let e): return e.date } }
 }
 
 /// 「更新」页底部最近 3 天的一行：图标、名字、版本、哪天谁做的，右边「还原」或「撤销」
@@ -266,4 +290,48 @@ struct RecentRow: View {
             Divider().overlay(UP.hairline).padding(.leading, 54)
         }
     }
+}
+
+/// 最近 3 天里的一次收回：图标、名字、收回了哪几项、哪天，右边去系统设置（要重新打开只能在那里开）
+struct RevokeRow: View {
+    @EnvironmentObject var model: Model
+    let e: RevokeEntry
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                AppIcon(path: e.path, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(e.appName).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                    Text(revokeSummary(e)).font(UP.small).foregroundStyle(.secondary).lineLimit(1)
+                    Text(revokeWhen(e)).font(UP.tiny).foregroundStyle(.tertiary).lineLimit(1)
+                }
+                Spacer(minLength: 12)
+                RevokeSettingsLink(e: e)
+            }
+            .padding(.vertical, 10)
+            Divider().overlay(UP.hairline).padding(.leading, 54)
+        }
+    }
+}
+
+struct RevokeSettingsLink: View {
+    @EnvironmentObject var model: Model
+    let e: RevokeEntry
+    var body: some View {
+        if let c = e.caps.first {
+            Button(L10n.t("去系统设置", "System Settings")) { model.ui(.permission_open_settings); NSWorkspace.shared.open(c.settingsURL) }
+                .buttonStyle(UPLink()).font(UP.small)
+                .help(L10n.t("要重新打开这项权限，在系统设置里把它的开关打开", "To turn this permission back on, switch it on in System Settings"))
+        }
+    }
+}
+
+func revokeSummary(_ e: RevokeEntry) -> String {
+    L10n.t("收回了权限：\(e.caps.map(\.title).joined(separator: "、"))", "Took back: \(e.caps.map(\.title).joined(separator: ", "))")
+}
+
+func revokeWhen(_ e: RevokeEntry) -> String {
+    let cal = Calendar.current
+    let day = cal.isDateInToday(e.date) ? L10n.t("今天", "Today") : cal.isDateInYesterday(e.date) ? L10n.t("昨天", "Yesterday") : Fmt.day(e.date)
+    return "\(day) \(Fmt.time(e.date)) · \(L10n.t("你", "You"))"
 }

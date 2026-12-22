@@ -10,8 +10,9 @@ import UpkeepCore
 // 标签三个：严选、我的 App、更新（⌘1–⌘3），打开先进严选（12-04 23:2x 作者「加了严选，用户就应该把它当做一个分发通道」，第十四轮方向 A）。
 // 记录是安全网，不占标签：最近 3 天的在「更新」页底部，全部的在右上角时钟按钮和 ⌘Y（12-04 23:1x 作者「记录就应该藏起来」）。
 // 12-08 加第四个标签「卸载」（作者「关于 App 卸载的模块功能也更明显一些」）：原来卸载只在「我的 App」右键和浮窗里，想删东西的人找不到。
-enum HomePage: Hashable, CaseIterable { case discover, home, updates, uninstall, history }
-let tabPages: [HomePage] = [.discover, .home, .updates, .uninstall]
+enum HomePage: Hashable, CaseIterable { case discover, home, updates, permissions, uninstall, history }
+// 更新、权限、卸载是「我的 App」的三个切面，各回答一个问题（第十九轮）
+let tabPages: [HomePage] = [.discover, .home, .updates, .permissions, .uninstall]
 
 struct HomeView: View {
     @EnvironmentObject var model: Model
@@ -68,7 +69,11 @@ struct HomeView: View {
                 }
             }
             .task { if model.results.isEmpty { await model.check(trigger: "open") } }
-            .onAppear { if let p = model.goToPage { page = p; model.goToPage = nil } }
+            .onAppear {
+                if let p = model.goToPage { page = p; model.goToPage = nil }
+                // 刚在权限页点过「去允许」、被系统退出重开的：直接回到权限页
+                else if PermissionsPage.resumeGrant() { page = .permissions }
+            }
             .onChange(of: model.goToPage) { _, p in if let p { page = p; model.goToPage = nil } }
             .onChange(of: page) { _, p in
                 switch p {
@@ -77,10 +82,11 @@ struct HomeView: View {
                 case .discover: model.ui(.tab_picks)
                 case .updates: model.ui(.tab_updates)
                 case .uninstall: model.ui(.tab_uninstall)
+                case .permissions: model.ui(.tab_permissions)
                 }
             }
             .background {
-                // ⌘1–⌘4 切换四个标签，⌘Y 打开记录（和 Safari 的历史记录同一个键）
+                // ⌘1–⌘5 切换五个标签，⌘Y 打开记录（和 Safari 的历史记录同一个键）
                 ForEach(Array(tabPages.enumerated()), id: \.offset) { i, p in
                     Button("") { page = p }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command).hidden()
                 }
@@ -113,6 +119,7 @@ struct HomeView: View {
             .toolbar(model.showIntro ? .hidden : .automatic, for: .windowToolbar)
             .onAppear { if IntroData.shouldShow { model.showIntro = true } }
             .sheet(item: $model.uninstallPlan) { UninstallSheet(plan: $0).environmentObject(model) }
+            .modifier(RevokeConfirm())
             .alert(item: $asking) { a in
                 switch a {
                 case .major(let u): return Alert(title: Text(L10n.t("更新 \(u.result.app.title) 到 \(u.info.version)？", "Update \(u.result.app.title) to \(u.info.version)?")),
@@ -161,6 +168,7 @@ struct HomeView: View {
         case .history: HistoryPage()
         case .discover: DiscoverView(query: query)
         case .uninstall: UninstallPage(query: query)
+        case .permissions: PermissionsPage(query: query)
         }
     }
 
@@ -188,6 +196,7 @@ struct FloatingTabs: View {
             tab(.discover, L10n.t("严选", "Picks"))
             tab(.home, L10n.t("我的 App", "My Apps"))
             tab(.updates, L10n.t("更新", "Updates"), count: pending)
+            tab(.permissions, L10n.t("权限", "Permissions"))
             tab(.uninstall, L10n.t("卸载", "Uninstall"))
         }
         .padding(2)

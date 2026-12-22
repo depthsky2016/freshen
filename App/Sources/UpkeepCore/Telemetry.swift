@@ -22,6 +22,7 @@ public enum TelemetryEvent {
         case tab_picks, open_uninstall, cancel_uninstall, open_pick, open_pick_detail, open_library_get, open_similar
         case open_settings, open_about, send_feedback, copy_diagnostic, open_website, open_privacy_policy
         case enter_select, uninstall_many, ask_ai, get_group, hero_page
+        case tab_permissions, permission_filter, permission_grant_access, permission_open_settings, permission_overview, permission_table, permission_relaunch, permission_grant_drag, permission_grant_reopen
         case menubar_open_main, menubar_update_all, menubar_check, menubar_quit, open_from_notification, login_prompt_yes, login_prompt_no
         case password_free_on, password_free_off, intro_skip, intro_done, intro_replay, app_store_all, app_store_one
     }
@@ -50,6 +51,10 @@ public enum TelemetryEvent {
     case libraryInstall(target: String, ok: Bool, reason: Reason)
     /// 界面卡住（主线程超过 0.5 秒没响应）：卡了多久（分桶）、当时在检查 / 在装没有（2026-12-11 起）
     case uiHang(seconds: Double, checking: Bool, installing: Bool)
+    /// 权限页读到的现状：有那四项之一的 App 数、其中超过 1 个月没打开的、删了还列在系统设置里的。只报分桶后的数量，不报是哪些 App。
+    case permissionsSeen(access: String, holding: Int, idle: Int, gone: Int)
+    /// 一次收回：几个 App、收回了几项、系统没让收回的几项、收回后还剩几个很久没打开的
+    case permissionRevoke(apps: Int, caps: Int, refused: Int, idleLeft: Int)
 
     public var name: String {
         switch self {
@@ -71,6 +76,8 @@ public enum TelemetryEvent {
         case .libraryOpen: return "library_open"
         case .libraryInstall: return "library_install"
         case .uiHang: return "ui_hang"
+        case .permissionsSeen: return "permissions_seen"
+        case .permissionRevoke: return "permission_revoke"
         }
     }
 
@@ -93,6 +100,8 @@ public enum TelemetryEvent {
         "library_open": ["group"],
         "library_install": ["target", "ok", "reason"],
         "ui_hang": ["ms", "checking", "installing"],
+        "permissions_seen": ["access", "holding", "idle", "gone"],
+        "permission_revoke": ["apps", "caps", "refused", "idle_left"],
     ]
 
     public var properties: [String: Any] {
@@ -121,6 +130,8 @@ public enum TelemetryEvent {
         case let .libraryOpen(g): return ["group": Self.safeKey(g)]
         case let .libraryInstall(t, ok, r): return ["target": Self.safeKey(t), "ok": ok, "reason": r.rawValue]
         case let .uiHang(sec, c, i): return ["ms": Bucket.hang(sec), "checking": c, "installing": i]
+        case let .permissionsSeen(a, h, i, g): return ["access": Self.safeKey(a), "holding": Bucket.count(h), "idle": Bucket.count(i), "gone": Bucket.count(g)]
+        case let .permissionRevoke(a, c, r, l): return ["apps": Bucket.count(a), "caps": Bucket.count(c), "refused": Bucket.count(r), "idle_left": Bucket.count(l)]
         }
     }
 

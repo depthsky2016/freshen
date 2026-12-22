@@ -211,6 +211,7 @@ final class TelemetryTests: XCTestCase {
             .ui(.send_feedback),
             .libraryOpen(group: "dev"), .libraryInstall(target: "docker-desktop", ok: false, reason: .checksum),
             .uiHang(seconds: 1.4, checking: true, installing: false),
+            .permissionsSeen(access: "ready", holding: 85, idle: 7, gone: 11), .permissionRevoke(apps: 3, caps: 5, refused: 0, idleLeft: 4),
         ]
         for e in events {
             let allowed = TelemetryEvent.allowedKeys[e.name]
@@ -323,7 +324,7 @@ final class UninstallTests: XCTestCase {
         XCTAssertEqual(Set(c.picks.map(\.id)).count, c.picks.count, "id 重复")
     }
 
-    /// 真机端到端：在「应用程序」放一个假 App 和它的设置，卸载、再撤销。只在 UPKEEP_E2E=1 时跑（会写一条记录，跑完删掉）。
+    /// 真机端到端：在「应用程序」放一个假 App 和它的设置，卸载、再撤销。只在 UPKEEP_E2E=1 时跑（会往真实记录里写两条，跑完删掉）。
     func testUninstallRoundTrip() throws {
         guard ProcessInfo.processInfo.environment["UPKEEP_E2E"] == "1" else { throw XCTSkip("UPKEEP_E2E=1 才跑") }
         let fm = FileManager.default
@@ -339,12 +340,21 @@ final class UninstallTests: XCTestCase {
         try fm.createDirectory(at: sup, withIntermediateDirectories: true)
         try Data("hello".utf8).write(to: sup.appendingPathComponent("data.txt"))
         defer { try? fm.removeItem(at: app); try? fm.removeItem(at: pref); try? fm.removeItem(at: sup) }
+        // 卸载和撤销各写一条记录进真实的记录文件，跑完把这个假 App 的记录删掉，不留在用户的「最近 3 天」里
+        defer { RecordStore.shared.withLock { RecordStore.shared.write(RecordStore.shared.read().filter { $0.bundleID != id }) } }
 
         let installed = try XCTUnwrap(Inventory.read(app))
         let plan = Installer.shared.planUninstall(installed, cask: nil)
         XCTAssertEqual(plan.items.count, 3)
         XCTAssertFalse(plan.fromCatalog)
+        // 权限要在 App 挪走之前收回（挪走以后系统不认它的标识）
+        let was = Installer.shared.resetPermissions
+        defer { Installer.shared.resetPermissions = was }
+        nonisolated(unsafe) var asked: (ids: Set<String>, appStillThere: Bool)?
+        Installer.shared.resetPermissions = { ids in asked = (ids, FileManager.default.fileExists(atPath: app.path)); return true }
         let rec = try Installer.shared.uninstall(plan)
+        XCTAssertEqual(asked?.ids, [id]); XCTAssertEqual(asked?.appStillThere, true)
+        XCTAssertTrue(rec.note?.contains(L10n.t("系统权限已一并收回", "permissions were taken back")) == true)
         XCTAssertFalse(fm.fileExists(atPath: app.path)); XCTAssertFalse(fm.fileExists(atPath: sup.path))
         XCTAssertTrue(rec.canRollBack)
         _ = try Installer.shared.restoreUninstall(rec.id)

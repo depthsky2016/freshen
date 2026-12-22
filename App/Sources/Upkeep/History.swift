@@ -40,10 +40,19 @@ struct HistoryPage: View {
         }
     }
 
-    var days: [(Date, [Record])] {
+    /// 收回过的权限：只在「全部」里列（它没有还原、没有失败、也不是 AI 做的）
+    var taken: [RevokeEntry] {
+        guard filter == .all else { return [] }
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return model.revokes.filter { q.isEmpty || $0.appName.lowercased().contains(q) || $0.bundleID.lowercased().contains(q) }
+    }
+
+    /// 每天一组，组里安装记录和收回记录按时间混排，新的在前
+    var days: [(Date, [LogItem])] {
         let cal = Calendar.current
-        let g = Dictionary(grouping: rows.prefix(500)) { cal.startOfDay(for: $0.date) }
-        return g.keys.sorted(by: >).map { ($0, g[$0]!.sorted { $0.date > $1.date }) }
+        let all = rows.prefix(500).map(LogItem.record) + taken.prefix(500).map(LogItem.revoke)
+        let g = Dictionary(grouping: all) { cal.startOfDay(for: $0.date) }
+        return g.keys.sorted(by: >).map { ($0, (g[$0] ?? []).sorted { $0.date > $1.date }) }
     }
 
     var restorable: Int { model.records.filter(\.canRollBack).count }
@@ -52,18 +61,32 @@ struct HistoryPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 header
-                if model.records.isEmpty {
+                if model.records.isEmpty && model.revokes.isEmpty {
                     empty(L10n.t("还没有记录。之后每次更新和还原都记在这里：谁做的、从哪下载、核对结果；更新后 3 天内可以还原。", "Nothing yet. Every update and rollback is recorded here: who did it, where it came from, what was checked. Updates can be restored for 3 days."))
-                } else if rows.isEmpty {
+                } else if rows.isEmpty && taken.isEmpty {
                     empty(L10n.t("没有符合的记录。", "No matching records."))
                 }
                 ForEach(days, id: \.0) { day, list in
                     VStack(alignment: .leading, spacing: 8) {
                         SectionHeader(title: dayTitle(day), count: list.count)
                         Panel {
-                            ForEach(Array(list.enumerated()), id: \.element.id) { i, r in
+                            ForEach(Array(list.enumerated()), id: \.element.id) { i, item in
                                 if i > 0 { RowDivider(inset: 50) }
-                                HistoryRow(r: r, expanded: model.expandedRecord == r.id, askRestore: { confirm = r })
+                                switch item {
+                                case .record(let r):
+                                    HistoryRow(r: r, expanded: model.expandedRecord == r.id, askRestore: { confirm = r })
+                                case .revoke(let e):
+                                    HStack(spacing: 12) {
+                                        AppIcon(path: e.path, size: 26)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(e.appName).font(UP.body).lineLimit(1)
+                                            Text(revokeSummary(e) + " · " + revokeWhen(e)).font(UP.tiny).foregroundStyle(.secondary).lineLimit(1)
+                                        }
+                                        Spacer(minLength: 12)
+                                        RevokeSettingsLink(e: e)
+                                    }
+                                    .padding(.horizontal, 12).frame(height: 50)
+                                }
                             }
                         }
                     }

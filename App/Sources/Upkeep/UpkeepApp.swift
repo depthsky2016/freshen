@@ -53,8 +53,11 @@ struct MainHost: View {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     weak var model: Model?
+    /// 授权小窗收尾时要把主窗口带到前面，从它那里找得到这里
+    private(set) static weak var shared: AppDelegate?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppDelegate.shared = self
         // 先看安装 ID 在不在，才知道是不是第一次打开；装 sink 会生成它
         let d = UserDefaults.standard
         let first = d.string(forKey: "installId") == nil
@@ -127,6 +130,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// 那个框也早就不成立：等退出的新版落在 pending.json，下次打开接着换，退出不丢东西。
     /// 下载和校验直接丢；只有正在把某个 App 换成新版的那一小段等它做完，最多 20 秒。
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // 27.3 起给常新授权的最后一步是系统设置让它退出，系统不再替它重新打开：只在这一种情况下自己重开一次。
+        // 用户自己退出（菜单、⌘Q、Dock）不走这里。
+        if GrantHelper.grantRecentlyStarted, GrantHelper.shared.quitCameFromSystemSettings() {
+            Telemetry.shared.track(.ui(.permission_grant_reopen))
+            GrantHelper.shared.reopenAfterExit()
+        }
         let installer = Installer.shared
         guard installer.isSwapping else { return .terminateNow }
         DispatchQueue.global(qos: .userInitiated).async {

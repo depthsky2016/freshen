@@ -54,6 +54,19 @@ enum Env {
     static let snapshot = all["UPKEEP_SNAPSHOT"] != nil
     static let snapshotFresh = all["UPKEEP_SNAPSHOT_FRESH"] != nil
     static let familyPreview = all["UPKEEP_FAMILY_PREVIEW"] != nil
+    /// 出图核对「还没授权常新」的权限页
+    static let snapshotNoAccess = all["UPKEEP_SNAPSHOT_NOACCESS"] != nil
+    /// 出图核对权限页的筛选和勾选：筛哪一项、勾前几行
+    static let snapshotPermFilter = all["UPKEEP_SNAPSHOT_PERM_FILTER"]
+    static let snapshotPermPick = Int(all["UPKEEP_SNAPSHOT_PERM_PICK"] ?? "")
+    /// 出图核对总览里取消勾选后的样子（取消最后几个）、点了「去允许」之后等开关的样子
+    static let snapshotPermSkip = Int(all["UPKEEP_SNAPSHOT_PERM_SKIP"] ?? "")
+    static let snapshotGranting = all["UPKEEP_SNAPSHOT_GRANTING"] != nil
+    /// 出图核对两种系统上的授权引导：review（27.3 起）、toggle（更早）；不设就跟本机系统
+    static let snapshotGrantFlow = all["UPKEEP_SNAPSHOT_GRANT_FLOW"]
+    /// 出图核对权限页的整张表（不设就是总览）、简介小窗里的权限一行（挑一个有权限的 App）
+    static let snapshotPermTable = all["UPKEEP_SNAPSHOT_PERM_TABLE"] != nil
+    static let snapshotPermInspector = all["UPKEEP_SNAPSHOT_PERM_INSPECTOR"] != nil
 }
 
 /// 卡顿看门狗（2026-12-11 作者「常新太卡了」，之前数据里看不到卡不卡）：

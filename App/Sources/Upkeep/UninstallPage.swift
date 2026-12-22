@@ -161,8 +161,21 @@ struct UninstallPage: View {
         case 0: return L10n.t("今天打开过", "Opened today")
         case 1: return L10n.t("昨天打开过", "Opened yesterday")
         case 2..<30: return L10n.t("\(d) 天前打开过", "Opened \(d) days ago")
-        case 30..<365: return L10n.t("\(d / 30) 个月没打开", "Not opened in \(d / 30) mo")
+        // 1 个月、1 年各自单独一句：德语、西语、法语的单复数不一样，套同一个模板会写出「1 Monaten」
+        case 30..<60: return L10n.t("1 个月没打开", "Not opened in 1 mo")
+        case 60..<365: return L10n.t("\(d / 30) 个月没打开", "Not opened in \(d / 30) mo")
+        case 365..<730: return L10n.t("1 年多没打开", "Not opened in over 1 yr")
         default: return L10n.t("\(d / 365) 年多没打开", "Not opened in over \(d / 365) yr")
+        }
+    }
+
+    /// 窄栏里整句放不下时的短写，只留时长（只给 30 天以上没打开的用）
+    static func idleShortText(_ d: Int) -> String {
+        switch d {
+        case ..<60: return L10n.t("1 个月", "1 mo")
+        case 60..<365: return L10n.t("\(d / 30) 个月", "\(d / 30) mo")
+        case 365..<730: return L10n.t("1 年多", "over 1 yr")
+        default: return L10n.t("\(d / 365) 年多", "over \(d / 365) yr")
         }
     }
 
