@@ -521,6 +521,13 @@ final class Model: ObservableObject {
 
     /// 有 App 正在下载或安装
     var anyWorking: Bool { rowStates.values.contains { if case .working = $0 { return true }; return false } }
+    /// 菜单栏第二行：手上正在装的是谁、到哪一步（0.8.18）
+    var workingLine: String? {
+        BatchLine.text(results.compactMap { r in
+            if case .working(let s, let f) = rowStates[r.id] { return .init(name: r.app.title, stage: s, fraction: f) }
+            return nil
+        })
+    }
 
     func reloadRecords() {
         InstalledLookup.shared.reset()   // 装完、卸完、还原后都会走到这里

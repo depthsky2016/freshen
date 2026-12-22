@@ -235,6 +235,26 @@
   "file": "Components.swift"
  },
  {
+  "zh": "刚才",
+  "en": "just now",
+  "file": "Components.swift"
+ },
+ {
+  "zh": "%@ 分钟前",
+  "en": "%@ min ago",
+  "file": "Components.swift"
+ },
+ {
+  "zh": "%@ 小时前",
+  "en": "%@ h ago",
+  "file": "Components.swift"
+ },
+ {
+  "zh": "%@ 天前",
+  "en": "%@ d ago",
+  "file": "Components.swift"
+ },
+ {
   "zh": "下载中",
   "en": "Downloading",
   "file": "ContentView.swift"
@@ -1525,6 +1545,76 @@
   "file": "Library.swift"
  },
  {
+  "zh": "全部更新（%@ 个）",
+  "en": "Update All (%@)",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "打开常新",
+  "en": "Open Freshen",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "正在检查…",
+  "en": "Checking…",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "现在检查",
+  "en": "Check Now",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "退出常新",
+  "en": "Quit Freshen",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "正在更新 %@ / %@",
+  "en": "Updating %@ of %@",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "还没检查过",
+  "en": "Not checked yet",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "都是最新的 · %@查过",
+  "en": "All up to date · checked %@",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "点开看看，放心的可以一键装上。",
+  "en": "Open to review; safe ones install in one click.",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "让常新开机时在菜单栏里照看着？",
+  "en": "Let Freshen look after your apps from the menu bar?",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "关掉窗口后它也会定时检查，有新版本时告诉你，不用每次想起来再打开。",
+  "en": "It keeps checking after you close the window and tells you when updates arrive.",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "不用",
+  "en": "No Thanks",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "好",
+  "en": "Turn On",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "常新已自动更新到 %@。",
+  "en": "Freshen updated itself to %@.",
+  "file": "Model.swift"
+ },
+ {
   "zh": "已更新到 %@",
   "en": "Updated to %@",
   "file": "Model.swift"
@@ -1537,6 +1627,11 @@
  {
   "zh": "App Store 刚更新好 %@ 个 App。",
   "en": "The App Store just updated %@ apps.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "常新自己的更新",
+  "en": "Freshen's own update",
   "file": "Model.swift"
  },
  {
@@ -2730,21 +2825,6 @@
   "file": "UpkeepApp.swift"
  },
  {
-  "zh": "还有 %@ 个 App 在等你退出后更新",
-  "en": "%@ apps are waiting to update when you quit them",
-  "file": "UpkeepApp.swift"
- },
- {
-  "zh": "现在退出常新，这些更新这次就不装了，下次检查会重新列出来。",
-  "en": "If you quit Freshen now, these updates won't be installed this time.",
-  "file": "UpkeepApp.swift"
- },
- {
-  "zh": "仍然退出",
-  "en": "Quit Anyway",
-  "file": "UpkeepApp.swift"
- },
- {
   "zh": "https://freshen.gatheon.com/",
   "en": "https://freshen.gatheon.com/en/",
   "file": "UpkeepApp.swift"
@@ -2763,6 +2843,16 @@
   "zh": "\n\n—\n诊断 ID：%@\nmacOS %@",
   "en": "\n\n—\nDiagnostic ID: %@\nmacOS %@",
   "file": "UpkeepApp.swift"
+ },
+ {
+  "zh": "%@ 等 %@ 个",
+  "en": "%@ and %@ more",
+  "file": "BatchLine.swift"
+ },
+ {
+  "zh": "下载中 %@%",
+  "en": "Downloading %@%",
+  "file": "BatchLine.swift"
  },
  {
   "zh": "跳过 %@，有更新的版本时再提示",
@@ -2972,6 +3062,11 @@
  {
   "zh": "Homebrew 校验",
   "en": "Checked by Homebrew",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "文件不完整（%@ / %@ 字节）",
+  "en": "Incomplete file (%@ of %@ bytes)",
   "file": "Installer.swift"
  },
  {

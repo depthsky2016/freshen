@@ -75,8 +75,7 @@ enum PasswordFree {
                                        "It was installed by an administrator. Turn on Password-Free Updates: allow it once in System Settings, and Freshen won't ask for your password again when it updates, restores or uninstalls apps like this. You can turn it off in Settings.")
             a.addButton(withTitle: L10n.t("打开免密更新", "Turn On"))
             a.addButton(withTitle: L10n.t("这次输入密码", "Enter Password This Time"))
-            NSApp.activate(ignoringOtherApps: true)
-            if a.runModal() == .alertFirstButtonReturn {
+            if a.runModalInFront() == .alertFirstButtonReturn {
                 yes = true
                 _ = turnOn()
                 NotificationCenter.default.post(name: PasswordFree.didAsk, object: nil)
@@ -114,5 +113,17 @@ enum PasswordFree {
     nonisolated static func viaPassword(_ ops: [PrivOp]) -> Bool {
         guard let me = Bundle.main.executableURL else { return false }
         return PasswordRun.viaChild(ops, executable: me)
+    }
+}
+
+extension NSAlert {
+    /// 常新只在菜单栏时，系统不一定肯把它切到前台，弹框会藏在别的窗口后面，用户只看到菜单全灰（0.8.18）。
+    /// 弹之前把框提到最上层，保证看得见。
+    func runModalInFront() -> NSApplication.ModalResponse {
+        NSApp.activate(ignoringOtherApps: true)
+        window.level = .floating
+        window.center()
+        window.orderFrontRegardless()
+        return runModal()
     }
 }

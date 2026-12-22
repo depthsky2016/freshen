@@ -788,8 +788,37 @@ public final class Installer: @unchecked Sendable {
         return backup
     }
 
+    // MARK: 换 App 的那一小段不能被打断
+    // 0.8.18：退出常新不再弹确认框（12-22 作者 截图：常新只在菜单栏时那个框藏在别的窗口后面，菜单全灰，退不掉）。
+    // 下载、校验随时可以丢；只有「旧版挪走、新版放上」这两步之间被打断会让那个 App 缺一半，退出时等它做完。
+
+    private let swapCond = NSCondition()
+    private var swapCount = 0
+
+    /// 有没有哪个 App 正在被换成新版
+    public var isSwapping: Bool { swapCond.lock(); defer { swapCond.unlock() }; return swapCount > 0 }
+
+    func swapping<T>(_ body: () throws -> T) rethrows -> T {
+        swapCond.lock(); swapCount += 1; swapCond.unlock()
+        defer { swapCond.lock(); swapCount -= 1; swapCond.broadcast(); swapCond.unlock() }
+        return try body()
+    }
+
+    /// 等正在换的做完，最多等 timeout 秒；返回 true 表示已经没有在换的。
+    @discardableResult
+    public func waitForSwaps(timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        swapCond.lock(); defer { swapCond.unlock() }
+        while swapCount > 0 { if !swapCond.wait(until: deadline) { return swapCount == 0 } }
+        return true
+    }
+
     /// 把 a 挪到 aDest，再把 b 放到 bDest；没权限时请管理员授权一次做完。
     func move(_ a: URL, to aDest: URL, thenPut b: URL, at bDest: URL) throws {
+        try swapping { try moveUnguarded(a, to: aDest, thenPut: b, at: bDest) }
+    }
+
+    private func moveUnguarded(_ a: URL, to aDest: URL, thenPut b: URL, at bDest: URL) throws {
         do {
             try fm.moveItem(at: a, to: aDest)
             do { try fm.moveItem(at: b, to: bDest) }

@@ -15,6 +15,8 @@ struct MenuBarMenu: View {
 
     var body: some View {
         Text(status)
+        // 正在装的是谁、到哪一步：一个包下得慢时，光看「26 / 27」分不清是卡住了还是还在下（0.8.18）
+        if let w = model.workingLine { Text(w) }
         if model.safeUpdates.count > 0 && !model.installingAll {
             Button(L10n.t("全部更新（\(model.selectedUpdates.count) 个）", "Update All (\(model.selectedUpdates.count))")) {
                 model.ui(.menubar_update_all)
@@ -32,6 +34,7 @@ struct MenuBarMenu: View {
         }
         .disabled(model.checking)
         Divider()
+        // 退出随时能点、点了就退：不弹确认框（等退出的新版已落盘，下次打开接着换）。见 AppDelegate.applicationShouldTerminate
         Button(L10n.t("退出常新", "Quit Freshen")) { model.ui(.menubar_quit); NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }

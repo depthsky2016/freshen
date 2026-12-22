@@ -122,15 +122,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// 关窗不退出：留在菜单栏继续照看（0.8.16 起；之前只有还有 App 在等退出时才不退）
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
+    /// 退出就是退出（0.8.18）。原来有 App 在等退出时会弹一个确认框，常新只在菜单栏时这个框不会到前面，
+    /// 藏在别的窗口后面，菜单跟着全灰，用户退不掉（12-22 作者 截图；12-04「quit 不响应」是同一个框）。
+    /// 那个框也早就不成立：等退出的新版落在 pending.json，下次打开接着换，退出不丢东西。
+    /// 下载和校验直接丢；只有正在把某个 App 换成新版的那一小段等它做完，最多 20 秒。
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let n = Installer.shared.pendingIDs.count
-        guard n > 0 else { return .terminateNow }
-        let a = NSAlert()
-        a.messageText = L10n.t("还有 \(n) 个 App 在等你退出后更新", "\(n) apps are waiting to update when you quit them")
-        a.informativeText = L10n.t("现在退出常新，这些更新这次就不装了，下次检查会重新列出来。", "If you quit Freshen now, these updates won't be installed this time.")
-        a.addButton(withTitle: L10n.t("仍然退出", "Quit Anyway"))
-        a.addButton(withTitle: L10n.t("取消", "Cancel"))
-        return a.runModal() == .alertFirstButtonReturn ? .terminateNow : .terminateCancel
+        let installer = Installer.shared
+        guard installer.isSwapping else { return .terminateNow }
+        DispatchQueue.global(qos: .userInitiated).async {
+            installer.waitForSwaps(timeout: 20)
+            DispatchQueue.main.async { NSApp.reply(toApplicationShouldTerminate: true) }
+        }
+        return .terminateLater
     }
 }
 
