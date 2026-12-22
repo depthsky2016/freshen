@@ -389,11 +389,14 @@ public final class Installer: @unchecked Sendable {
         let ids = Array(pending.keys)
         lock.unlock()
         savePending()
-        for d in (try? fm.contentsOfDirectory(at: workDir, includingPropertiesForKeys: nil)) ?? [] where !keep.contains(d.path) {
-            // 一小时内的可能是别的进程（upk）正在下的，不动
-            let m = (try? d.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
-            guard Date().timeIntervalSince(m) > 3600 else { continue }
-            try? fm.removeItem(at: d)
+        // 没人认领的旧下载里常是解开的整个 App（几千个文件），删起来放后台，不压着启动
+        DispatchQueue.global(qos: .utility).async { [self] in
+            for d in (try? fm.contentsOfDirectory(at: workDir, includingPropertiesForKeys: nil)) ?? [] where !keep.contains(d.path) {
+                // 一小时内的可能是别的进程（upk）正在下的，不动
+                let m = (try? d.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+                guard Date().timeIntervalSince(m) > 3600 else { continue }
+                try? fm.removeItem(at: d)
+            }
         }
         for id in ids where !Installer.isRunning(id) { finishPending(bundleID: id) }
     }

@@ -37,8 +37,14 @@ enum PasswordFree {
 
     // MARK: 执行
 
+    /// 一次只处理一个提权请求（同时装三个时不叠三个密码框；以前靠主线程排队）
+    private static let serial = NSLock()
+
     /// 在后台线程调用。先走小助手；没开就在第一次时问一句要不要开，再不行退回输密码。
     nonisolated static func run(_ ops: [PrivOp]) -> Bool {
+        let locked = !Thread.isMainThread
+        if locked { serial.lock() }
+        defer { if locked { serial.unlock() } }
         if isOn, viaHelper(ops) == true { return true }
         if bundled && !UserDefaults.standard.bool(forKey: offeredKey) {
             UserDefaults.standard.set(true, forKey: offeredKey)
@@ -76,7 +82,14 @@ enum PasswordFree {
                 NotificationCenter.default.post(name: PasswordFree.didAsk, object: nil)
             }
         } }
-        if Thread.isMainThread { work() } else { DispatchQueue.main.sync(execute: work) }
+        // 不能用 main.sync：弹框停在主队列的一个块里时，主队列排着的界面更新全被堵住。
+        // 交给 RunLoop 执行，弹框开着时主队列照常处理。
+        if Thread.isMainThread { work() } else {
+            let done = DispatchSemaphore(value: 0)
+            RunLoop.main.perform(inModes: [.common]) { work(); done.signal() }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+            done.wait()
+        }
         return yes
     }
     static let didAsk = Notification.Name("PasswordFreeDidAsk")
@@ -99,16 +112,7 @@ enum PasswordFree {
     }
 
     nonisolated static func viaPassword(_ ops: [PrivOp]) -> Bool {
-        let cmd = ops.map { $0.shell(user: NSUserName()) }.joined(separator: " && ")
-        let escaped = cmd.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        let src = "do shell script \"\(escaped)\" with administrator privileges"
-        var ok = false
-        let work = {
-            var err: NSDictionary?
-            NSAppleScript(source: src)?.executeAndReturnError(&err)
-            ok = (err == nil)
-        }
-        if Thread.isMainThread { work() } else { DispatchQueue.main.sync(execute: work) }
-        return ok
+        guard let me = Bundle.main.executableURL else { return false }
+        return PasswordRun.viaChild(ops, executable: me)
     }
 }
