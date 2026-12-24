@@ -883,5 +883,11 @@
  "Download from the developer’s site": "개발자 사이트에서 다운로드",
  "%@ apps; %@ safe, %@ major, %@ new, %@ in App Store, %@ on developer sites": "앱 %@개. 안전 %@개, 메이저 %@개, 신규 %@개, App Store %@개, 개발자 사이트 %@개",
  "Sends these apps’ names, identifiers, versions and developer names to us so we can find their sites and latest versions. This list updates itself once we do.": "이 앱들의 이름, 식별자, 버전, 개발자 이름을 보내 공식 사이트와 최신 버전을 찾습니다. 찾으면 이 목록이 자동으로 업데이트됩니다.",
- "That didn’t go through. Try again once you’re online.": "전송하지 못했습니다. 온라인 상태에서 다시 시도하세요."
+ "That didn’t go through. Try again once you’re online.": "전송하지 못했습니다. 온라인 상태에서 다시 시도하세요.",
+ "5 GB, less when the disk is nearly full; oldest removed first": "5 GB(디스크가 거의 차면 더 적게). 초과 시 오래된 것부터 삭제",
+ "Using %@ now": "현재 %@ 사용 중",
+ "Clear Now…": "지금 지우기…",
+ "Clear all old versions and data backups?": "이전 버전과 데이터 백업을 모두 지울까요?",
+ "Clear and Free %@": "지우고 %@ 확보",
+ "After clearing, updates from the last 3 days can no longer be restored. If you leave them, they’re removed on their own when they expire.": "지우면 최근 3일간 설치한 업데이트를 되돌릴 수 없습니다. 그대로 두어도 기한이 지나면 자동으로 삭제됩니다."
 }

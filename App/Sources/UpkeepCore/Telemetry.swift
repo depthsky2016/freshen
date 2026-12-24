@@ -19,7 +19,7 @@ public enum TelemetryEvent {
         case confirm_major, keep_major, open_detail, open_release_notes, open_rules, open_ignored, open_ai, open_all_apps
         case copy_guide, copy_mcp, copy_cli, retry, open_download_page, allow_team_change, quit_and_install, open_app_store
         case search_history, dismiss_result
-        case open_site, search_site, open_group, ask_source
+        case open_site, search_site, open_group, ask_source, clear_backups
         case tab_picks, open_uninstall, cancel_uninstall, open_pick, open_pick_detail, open_library_get, open_similar
         case open_settings, open_about, send_feedback, copy_diagnostic, open_website, open_privacy_policy
         case enter_select, uninstall_many, ask_ai, get_group, hero_page

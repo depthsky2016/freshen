@@ -883,5 +883,11 @@
  "Download from the developer’s site": "開発元のサイトからダウンロード",
  "%@ apps; %@ safe, %@ major, %@ new, %@ in App Store, %@ on developer sites": "アプリ%@個。安全%@個、メジャー%@個、新規%@個、App Store %@個、開発元サイト%@個",
  "Sends these apps’ names, identifiers, versions and developer names to us so we can find their sites and latest versions. This list updates itself once we do.": "これらの App の名前、識別子、バージョン、開発元名を送信し、公式サイトと最新バージョンを調べます。見つかるとこのリストは自動で更新されます。",
- "That didn’t go through. Try again once you’re online.": "送信できませんでした。オンラインになってからもう一度お試しください。"
+ "That didn’t go through. Try again once you’re online.": "送信できませんでした。オンラインになってからもう一度お試しください。",
+ "5 GB, less when the disk is nearly full; oldest removed first": "5 GB（ディスクの空きが少ないときはそれ以下）。超えると古いものから削除",
+ "Using %@ now": "現在 %@ を使用中",
+ "Clear Now…": "今すぐ消去…",
+ "Clear all old versions and data backups?": "古いバージョンとデータのバックアップをすべて消去しますか？",
+ "Clear and Free %@": "消去して %@ を空ける",
+ "After clearing, updates from the last 3 days can no longer be restored. If you leave them, they’re removed on their own when they expire.": "消去すると、過去 3 日間のアップデートは元に戻せなくなります。そのままにしても期限が来れば自動で削除されます。"
 }

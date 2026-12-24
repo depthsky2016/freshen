@@ -2925,13 +2925,33 @@
   "file": "Sheets.swift"
  },
  {
-  "zh": "5 GB，超过时先删最旧的",
-  "en": "5 GB, oldest removed first",
+  "zh": "5 GB，磁盘快满时更少；超过时先删最旧的",
+  "en": "5 GB, less when the disk is nearly full; oldest removed first",
   "file": "Sheets.swift"
  },
  {
-  "zh": "现在占用",
-  "en": "Used now",
+  "zh": "现在占用 %@",
+  "en": "Using %@ now",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "现在清掉…",
+  "en": "Clear Now…",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "清掉全部旧版本和数据备份？",
+  "en": "Clear all old versions and data backups?",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "清掉，腾出 %@",
+  "en": "Clear and Free %@",
+  "file": "Sheets.swift"
+ },
+ {
+  "zh": "清掉之后，最近 3 天装的更新就不能还原了。不清的话，它们到期会自己删掉。",
+  "en": "After clearing, updates from the last 3 days can no longer be restored. If you leave them, they’re removed on their own when they expire.",
   "file": "Sheets.swift"
  },
  {

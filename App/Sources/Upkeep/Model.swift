@@ -749,6 +749,15 @@ final class Model: ObservableObject {
         if selectedRecord == nil || !records.contains(where: { $0.id == selectedRecord }) { selectedRecord = records.first?.id }
     }
 
+    func clearBackups() {
+        ui(.clear_backups)
+        Task.detached {
+            Installer.shared.clearBackups()
+            let n = Installer.shared.backupBytes()
+            await MainActor.run { self.backupBytes = n; self.reloadRecords() }
+        }
+    }
+
     func refreshBackupSize() {
         Task.detached {
             let n = Installer.shared.backupBytes()

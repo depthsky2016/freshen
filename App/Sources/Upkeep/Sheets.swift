@@ -54,6 +54,7 @@ extension Model {
 struct RulesPane: View {
     @EnvironmentObject var model: Model
     @State private var showIgnored = false
+    @State private var askClear = false
 
     var body: some View {
         Pane {
@@ -79,8 +80,15 @@ struct RulesPane: View {
             FormGroup(title: L10n.t("还原", "Restore"),
                       note: L10n.t("应用数据备份包括偏好设置和 Application Support 里的文件夹；超过 2 GB 的文件夹和沙盒容器不备份。", "Data backup covers preferences and Application Support folders; folders over 2 GB and sandbox containers are skipped.")) {
                 KV(k: L10n.t("旧版本和应用数据", "Old version and data"), v: L10n.t("保留 3 天", "Kept 3 days"), first: true)
-                KV(k: L10n.t("总量上限", "Limit"), v: L10n.t("5 GB，超过时先删最旧的", "5 GB, oldest removed first"))
-                KV(k: L10n.t("现在占用", "Used now"), v: Fmt.bytes(model.backupBytes))
+                KV(k: L10n.t("总量上限", "Limit"), v: L10n.t("5 GB，磁盘快满时更少；超过时先删最旧的", "5 GB, less when the disk is nearly full; oldest removed first"))
+                SettingRow(label: L10n.t("现在占用 \(Fmt.bytes(model.backupBytes))", "Using \(Fmt.bytes(model.backupBytes)) now")) {
+                    Button(L10n.t("现在清掉…", "Clear Now…")) { askClear = true }.disabled(model.backupBytes < 1_000_000)
+                }
+                .confirmationDialog(L10n.t("清掉全部旧版本和数据备份？", "Clear all old versions and data backups?"), isPresented: $askClear) {
+                    Button(L10n.t("清掉，腾出 \(Fmt.bytes(model.backupBytes))", "Clear and Free \(Fmt.bytes(model.backupBytes))"), role: .destructive) { model.clearBackups() }
+                } message: {
+                    Text(L10n.t("清掉之后，最近 3 天装的更新就不能还原了。不清的话，它们到期会自己删掉。", "After clearing, updates from the last 3 days can no longer be restored. If you leave them, they’re removed on their own when they expire."))
+                }
             }
             FormGroup(title: L10n.t("忽略", "Ignored"),
                       note: L10n.t("被忽略的更新不会列出，也不会被自动安装或被 AI 安装。", "Ignored updates are not listed, installed automatically, or installed by AI.")) {

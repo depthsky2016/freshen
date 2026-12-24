@@ -320,3 +320,12 @@ final class OpenCatalogTests: XCTestCase {
         XCTAssertEqual(o.homepage?.host, "www.linkease.com")
     }
 }
+
+final class BackupLimitTests: XCTestCase {
+    func testLimitFollowsFreeSpace() {
+        XCTAssertEqual(Installer.backupLimit(free: nil), 5_000_000_000)
+        XCTAssertEqual(Installer.backupLimit(free: 200_000_000_000), 5_000_000_000)   // 空间宽裕：5 GB
+        XCTAssertEqual(Installer.backupLimit(free: 12_000_000_000), 3_000_000_000)    // 只剩 12 GB：3 GB
+        XCTAssertEqual(Installer.backupLimit(free: 2_000_000_000), 1_000_000_000)     // 再少也留 1 GB
+    }
+}

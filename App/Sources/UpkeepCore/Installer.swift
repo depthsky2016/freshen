@@ -941,12 +941,33 @@ public final class Installer: @unchecked Sendable {
             if d < cutoff { try? fm.removeItem(at: i) } else { alive.append((i, d, Installer.size(of: i))) }
         }
         var total = alive.reduce(0) { $0 + $1.2 }
-        for (u, _, s) in alive.sorted(by: { $0.1 < $1.1 }) where total > Installer.maxBackupBytes {
+        let limit = Installer.backupLimit(free: Installer.freeBytes(at: backupDir))
+        for (u, _, s) in alive.sorted(by: { $0.1 < $1.1 }) where total > limit {
             try? fm.removeItem(at: u); total -= s
         }
     }
 
     public func backupBytes() -> Int64 { Installer.size(of: backupDir) }
+
+    /// 备份总量上限：平时 5 GB；磁盘快满时收到可用空间的四分之一，最少留 1 GB（够放最近一两个 App 的旧版本）。
+    /// 12-24 作者 本机只剩 12 GB，早上更新 18 个 App 的旧版本占了 4 GB。
+    public static func backupLimit(free: Int64?) -> Int64 {
+        guard let f = free else { return maxBackupBytes }
+        return min(maxBackupBytes, max(1_000_000_000, f / 4))
+    }
+    static func freeBytes(at url: URL) -> Int64? {
+        let dir = FileManager.default.fileExists(atPath: url.path) ? url : url.deletingLastPathComponent()
+        return (try? dir.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+    }
+    /// 用户在设置里点「现在清掉」：旧版本和数据快照全删，之后这些更新不能再还原。返回没删掉的个数（系统保护着的）
+    @discardableResult
+    public func clearBackups() -> Int {
+        var items = ((try? fm.contentsOfDirectory(at: backupDir, includingPropertiesForKeys: nil)) ?? []).filter { $0.lastPathComponent != "Data" }
+        items += (try? fm.contentsOfDirectory(at: dataDir, includingPropertiesForKeys: nil)) ?? []
+        var left = 0
+        for i in items { do { try fm.removeItem(at: i) } catch { left += 1 } }
+        return left
+    }
 }
 
 /// 下载时网络出的是哪种问题（给用户看的一句话；遥测按超时 / 其他分）

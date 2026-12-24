@@ -883,5 +883,11 @@
  "Download from the developer’s site": "Von der Website des Entwicklers laden",
  "%@ apps; %@ safe, %@ major, %@ new, %@ in App Store, %@ on developer sites": "%@ Apps: %@ sicher, %@ Haupt, %@ neu, %@ im App Store, %@ auf Entwickler-Websites",
  "Sends these apps’ names, identifiers, versions and developer names to us so we can find their sites and latest versions. This list updates itself once we do.": "Sendet Namen, Kennungen, Versionen und Entwicklernamen dieser Apps an uns, damit wir ihre Websites und neuesten Versionen finden. Die Liste aktualisiert sich danach von selbst.",
- "That didn’t go through. Try again once you’re online.": "Das wurde nicht gesendet. Versuch es erneut, sobald du online bist."
+ "That didn’t go through. Try again once you’re online.": "Das wurde nicht gesendet. Versuch es erneut, sobald du online bist.",
+ "5 GB, less when the disk is nearly full; oldest removed first": "5 GB, weniger bei fast vollem Volume; Älteste zuerst entfernt",
+ "Using %@ now": "Belegt derzeit %@",
+ "Clear Now…": "Jetzt löschen …",
+ "Clear all old versions and data backups?": "Alle alten Versionen und Datensicherungen löschen?",
+ "Clear and Free %@": "Löschen und %@ freigeben",
+ "After clearing, updates from the last 3 days can no longer be restored. If you leave them, they’re removed on their own when they expire.": "Danach lassen sich Updates der letzten 3 Tage nicht mehr zurücksetzen. Ohne Löschen werden sie nach Ablauf von selbst entfernt."
 }
