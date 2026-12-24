@@ -24,6 +24,12 @@ final class Service: NSObject, FreshenHelperProtocol {
                     try chownTree(p)
                 case .touch(let p):
                     try fm.setAttributes([.modificationDate: Date()], ofItemAtPath: p)
+                case .startup(let l, let on):
+                    let p = Process()
+                    p.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+                    p.arguments = [on ? "enable" : "disable", "system/\(l)"]
+                    try p.run(); p.waitUntilExit()
+                    guard p.terminationStatus == 0 else { return reply(false, "launchctl \(p.terminationStatus)") }
                 }
             } catch {
                 return reply(false, "\(error.localizedDescription)")

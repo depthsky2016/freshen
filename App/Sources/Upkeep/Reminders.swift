@@ -32,9 +32,6 @@ enum Visit {
         // 提醒是从「上次来」往后数的，来过就重排
         Reminders.touch(Model.current)
     }
-
-    /// 隔了几天回来、又有攒下的更新：窗口先开在「更新」
-    static func landOnUpdates(pending: Int) -> Bool { returning && pending > 0 }
 }
 
 @MainActor

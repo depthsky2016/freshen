@@ -6,7 +6,7 @@ import UpkeepCore
 // 免密更新（12-05 作者「更新产品的时候会提示输入密码，这个可以做成用户确认一次就可以吗」）。
 // 有些 App 是用管理员身份装的（装包器装的、别的电脑拷来的），换新版、还原、卸载都要管理员权限。
 // 以前每次弹一次密码框；现在第一次碰到时问一句，用户在系统设置里确认一次，常新带的小助手就替它挪，以后不再问。
-// 小助手只认常新本体的签名，只做「挪 .app、交还给当前用户、更新修改时间」，规则见 HelperShared。
+// 小助手只认常新本体的签名，只做「挪 .app、交还给当前用户、更新修改时间」和「开关一个系统级启动项」，规则见 HelperShared。
 
 enum PasswordFree {
     static let service = SMAppService.daemon(plistName: HelperIDs.plistName)
@@ -50,6 +50,14 @@ enum PasswordFree {
             UserDefaults.standard.set(true, forKey: offeredKey)
             if askToTurnOn(), waitForApproval(), viaHelper(ops) == true { return true }
         }
+        return viaPassword(ops)
+    }
+
+    /// 启动页用：小助手开着就走小助手，没开就输一次密码，不顺带问要不要打开免密更新（那一问说的是换 App）。
+    /// 刚更新完常新时，跑着的可能还是旧小助手，听不懂新请求，也落到输密码
+    nonisolated static func quiet(_ ops: [PrivOp]) -> Bool {
+        serial.lock(); defer { serial.unlock() }
+        if isOn, viaHelper(ops) == true { return true }
         return viaPassword(ops)
     }
 

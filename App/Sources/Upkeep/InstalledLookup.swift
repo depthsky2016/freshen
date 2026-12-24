@@ -66,6 +66,12 @@ enum Env {
     static let snapshotGrantFlow = all["UPKEEP_SNAPSHOT_GRANT_FLOW"]
     /// 出图核对权限页的整张表（不设就是总览）、简介小窗里的权限一行（挑一个有权限的 App）
     static let snapshotPermTable = all["UPKEEP_SNAPSHOT_PERM_TABLE"] != nil
+    /// 出图核对启动页：装作没有完全磁盘访问、把很久没打开的凑几个出来、脚本那栏展开、确认框里的字打印出来
+    static let snapshotStartupNoList = all["UPKEEP_SNAPSHOT_STARTUP_NOLIST"] != nil
+    static let snapshotStartupFake = all["UPKEEP_SNAPSHOT_STARTUP_FAKE"] != nil
+    static let snapshotStartupOpen = all["UPKEEP_SNAPSHOT_STARTUP_OPEN"] != nil
+    /// 出图核对别的机型长什么样（填机型代号，如 Mac16,10）
+    static let sceneModel = all["UPKEEP_SNAPSHOT_MODEL"]
     static let snapshotPermInspector = all["UPKEEP_SNAPSHOT_PERM_INSPECTOR"] != nil
 }
 

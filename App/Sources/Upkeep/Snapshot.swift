@@ -26,13 +26,25 @@ enum Snapshot {
                 model.loadPermissions()
                 for _ in 0..<120 where model.permissionAccess == .unknown { try? await Task.sleep(nanoseconds: 500_000_000) }
             }
+            if ["startup", "mac"].contains(env["UPKEEP_SNAPSHOT_TAB"] ?? "") || env["UPKEEP_SNAPSHOT_STARTUP_INSPECTOR"] != nil { await model.refreshStartup(); SnapshotFixture.startup(model, env["UPKEEP_SNAPSHOT_STARTUP"] ?? "") }
             // 出图用的样本：把 N 个已是最新的真实 App 改成「有新版本」，按 作者 12-07 截图的比例配大版本、刚发布、没装上
             if let n = Int(env["UPKEEP_SNAPSHOT_FAKE"] ?? "") { SnapshotFixture.apply(model, count: n) }
             // 出图核对用：把第一个可安装的标成没装上
             if env["UPKEEP_SNAPSHOT_FAIL"] != nil, let u = model.safeUpdates.first {
                 model.setFailed(u.result.id, Installer.InstallError.extractFailed("dmg：image not recognized"))
             }
-            for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            if env["UPKEEP_SNAPSHOT_TAB"] == "mac" {
+                model.macPart = ["updates": .updates, "startup": .startup, "permissions": .permissions, "uninstall": .uninstall][env["UPKEEP_SNAPSHOT_PART"] ?? ""]
+                await model.refreshPermissions(seen: false)
+                model.measureFootprints()
+                try? await Task.sleep(nanoseconds: 8_000_000_000)
+            }
+            // 「这台 Mac」页一次出几种样子：UPKEEP_SNAPSHOT_MAC=ready,working,freed,fresh（按这个先后），文件名带上样子
+            let states = (env["UPKEEP_SNAPSHOT_MAC"] ?? "").split(separator: ",").map(String.init)
+            var shots: [(String, NSAppearance.Name, String)] = []
+            for st in states.isEmpty ? [""] : states { for (n, a) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] { shots.append((st.isEmpty ? n : "\(st)-\(n)", a, st)) } }
+            for (name, appearance, state) in shots {
+                if appearance == .aqua { SnapshotFixture.mac(model, state) }
                 let view: AnyView
                 switch env["UPKEEP_SNAPSHOT_SHEET"] {
                 case "ignored": view = AnyView(IgnoreListView().environmentObject(model))
@@ -55,12 +67,12 @@ enum Snapshot {
                     let c = await model.catalog()
                     let want = env["UPKEEP_SNAPSHOT_APP"] ?? "Raycast"
                     let r = model.results.first { $0.app.name == want } ?? model.upToDate.first!
-                    let plan = Installer.shared.planUninstall(r.app, cask: c.cask(for: r.app))
+                    let plan = Installer.shared.planUninstall(r.app, cask: c.cask(for: r.app), others: model.bundleIDs)
                     view = AnyView(UninstallSheet(plan: plan).environmentObject(model).background(UP.panel))
                 case "uninstall-many":   // 一次卸载多个的确认框
                     let c = await model.catalog()
                     let apps = model.libraryApps.filter { Installer.canUninstall($0.app) }.prefix(5).map(\.app)
-                    let b = UninstallBatch(plans: apps.map { Installer.shared.planUninstall($0, cask: c.cask(for: $0)) })
+                    let b = UninstallBatch(plans: apps.map { Installer.shared.planUninstall($0, cask: c.cask(for: $0), others: model.bundleIDs) })
                     view = AnyView(BatchUninstallSheet(batch: b).environmentObject(model).background(UP.panel))
                 case "detail":      // 严选介绍页：UPKEEP_SNAPSHOT_APP 填目录 id，ours. 开头是我们自己的 App
                     let want = env["UPKEEP_SNAPSHOT_APP"] ?? "raycast"
@@ -72,6 +84,9 @@ enum Snapshot {
                     else { app = .pick(c.picks.first { $0.id == want } ?? c.picks[0]) }
                     let g = c.groups.first { $0.id == app.groupID }?.displayTitle ?? ""
                     view = AnyView(AppDetailView(app: app, groupTitle: g).environmentObject(model))
+                case "menubar":     // 菜单栏面板：UPKEEP_SNAPSHOT_MENU 填 ready / working / done / part / clean
+                    SnapshotFixture.menu(model, env["UPKEEP_SNAPSHOT_MENU"] ?? "ready")
+                    view = AnyView(MenuBarPanel(delegate: AppDelegate()).environmentObject(model).background(Color(nsColor: .windowBackgroundColor)).frame(maxHeight: .infinity, alignment: .top))
                 case "inspector":   // 简介浮窗的内容
                     let failedID = env["UPKEEP_SNAPSHOT_FAIL"] != nil ? model.rowStates.first(where: { if case .failed = $0.value { return true }; return false })?.key : nil
                     let held = Env.snapshotPermInspector ? model.results.filter { (model.permissions.apps[$0.app.path]?.held.count ?? 0) > 1 }.map(\.id).sorted().first : nil
@@ -81,7 +96,7 @@ enum Snapshot {
                 default:
                     let tab = env["UPKEEP_SNAPSHOT_TAB"] ?? ""
                     if tab == "history" { model.expandedRecord = model.records.first(where: \.canRollBack)?.id ?? model.records.first?.id }
-                    let page: HomePage = ["updates": .updates, "confirm": .updates, "failed": .updates, "history": .history, "discover": .discover, "uninstall": .uninstall, "permissions": .permissions][tab] ?? .home
+                    let page: HomePage = ["updates": .updates, "confirm": .updates, "failed": .updates, "history": .history, "discover": .discover, "uninstall": .uninstall, "permissions": .permissions, "startup": .startup, "mac": .mac][tab] ?? .home
                     // 出图核对用：选中一个 App，看右侧检查器
                     let sel: String?
                     switch env["UPKEEP_SNAPSHOT_SELECT"] {
@@ -98,7 +113,7 @@ enum Snapshot {
                 host.appearance = NSAppearance(named: appearance)
                 let h = Double(ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_H"] ?? "") ?? 820
                 let sheet = env["UPKEEP_SNAPSHOT_SHEET"] ?? ""
-                let size = sheet == "grant-panel" ? NSSize(width: 356, height: CGFloat(Double(env["UPKEEP_SNAPSHOT_H"] ?? "") ?? 330)) : sheet == "about" ? NSSize(width: 320, height: 380) : sheet == "uninstall" ? NSSize(width: 480, height: 470) : sheet == "uninstall-many" ? NSSize(width: 480, height: 560) : sheet == "inspector" ? NSSize(width: 300, height: 520) : sheet == "detail" ? NSSize(width: 640, height: 680)
+                let size = sheet == "grant-panel" ? NSSize(width: 356, height: CGFloat(Double(env["UPKEEP_SNAPSHOT_H"] ?? "") ?? 330)) : sheet == "menubar" ? NSSize(width: 288, height: 380) : sheet == "about" ? NSSize(width: 320, height: 380) : sheet == "uninstall" ? NSSize(width: 480, height: 470) : sheet == "uninstall-many" ? NSSize(width: 480, height: 560) : sheet == "inspector" ? NSSize(width: 300, height: 520) : sheet == "detail" ? NSSize(width: 640, height: 680)
                     : sheet.hasPrefix("settings-") ? NSSize(width: 600, height: model.settingsTab.height)
                     : !sheet.isEmpty ? NSSize(width: 600, height: 640) : NSSize(width: CGFloat(Double(env["UPKEEP_SNAPSHOT_W"] ?? "") ?? 1280), height: h)
                 let win = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
@@ -123,6 +138,54 @@ enum Snapshot {
 
 @MainActor
 enum SnapshotFixture {
+    /// 启动页：done 刚关完、freed 退出以后；其余照本机
+    static func startup(_ model: Model, _ state: String) {
+        guard ["done", "freed"].contains(state) else { return }
+        let off = model.startupPicks.filter { model.startupSuggested($0) }
+        var r = StartupResult(before: model.atLoginCount, after: model.atLoginCount - off.count, owners: off)
+        model.startup.owners.removeAll { off.contains($0) }
+        model.startup.owners += off.map { w in
+            var w = w
+            w.items = w.items.map { i in StartupItem(label: i.label, kind: i.kind, when: i.when, state: i.isOn ? .offHere : i.state, plist: i.plist, program: i.program ?? w.path, system: i.system) }
+            return w
+        }
+        r.open = 6; r.openBytes = 2_140_000_000
+        if state == "freed" { r.freed = 2_140_000_000 }
+        model.startupResult = r
+    }
+    /// 「这台 Mac」页：working 正在做、done 做完、freed 退出以后、fresh 平时；其余照本机
+    private static var macIDs: [String] = [], macStartup = 0
+    static func mac(_ model: Model, _ state: String) {
+        guard !state.isEmpty, state != "ready" else { return }
+        if macIDs.isEmpty { macIDs = model.safeUpdates.map(\.result.id); macStartup = model.startupToOffer.count; startup(model, "done") }
+        let ids = macIDs, n = macStartup
+        if state == "freed" { model.startupResult?.freed = model.startupResult?.openBytes }
+        model.freshBusy = false
+        switch state {
+        case "working":
+            menu(model, "working"); model.freshBusy = true
+            model.freshRun = FreshRun(ids: ids, startup: n)
+        case "fresh":
+            menu(model, "clean"); model.startupResult = nil; model.freshRun = nil
+        default:
+            menu(model, "done")
+            model.freshRun = FreshRun(ids: ids, updated: ids.count, startup: n)
+        }
+    }
+    static func menu(_ model: Model, _ state: String) {
+        let ids = macIDs.isEmpty ? model.safeUpdates.map(\.result.id) : macIDs
+        switch state {
+        case "working":
+            model.installingAll = true; model.batch = (ids.count, 2); model.batchIDs = ids
+            for (n, id) in ids.enumerated() { model.rowStates[id] = n < 2 ? .done("") : n == 2 ? .working(.downloading, 0.6) : .idle }
+        case "done", "part":
+            model.batchIDs = ids; model.installingAll = false
+            for (n, id) in ids.enumerated() { model.rowStates[id] = state == "part" && n == 1 ? .waitingForQuit : .done("") }
+            model.lastRun = .init(installed: ids.count - (state == "part" ? 1 : 0), waiting: state == "part" ? 1 : 0)
+        case "clean": model.installingAll = false; for id in ids { model.rowStates[id] = .done("") }
+        default: break
+        }
+    }
     static func bump(_ v: String) -> String {
         var parts = v.split(separator: ".").map(String.init)
         guard let last = parts.last, let n = Int(last) else { return v + ".1" }

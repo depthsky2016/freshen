@@ -10,14 +10,19 @@ import UpkeepCore
 // 标签三个：严选、我的 App、更新（⌘1–⌘3），打开先进严选（12-04 23:2x 作者「加了严选，用户就应该把它当做一个分发通道」，第十四轮方向 A）。
 // 记录是安全网，不占标签：最近 3 天的在「更新」页底部，全部的在右上角时钟按钮和 ⌘Y（12-04 23:1x 作者「记录就应该藏起来」）。
 // 12-08 加第四个标签「卸载」（作者「关于 App 卸载的模块功能也更明显一些」）：原来卸载只在「我的 App」右键和浮窗里，想删东西的人找不到。
-enum HomePage: Hashable, CaseIterable { case discover, home, updates, permissions, uninstall, history }
-// 更新、权限、卸载是「我的 App」的三个切面，各回答一个问题（第十九轮）
-let tabPages: [HomePage] = [.discover, .home, .updates, .permissions, .uninstall]
+enum HomePage: Hashable, CaseIterable { case mac, discover, home, updates, permissions, startup, uninstall, history }
+// 第二十五轮（12-24 作者「把 Mac 常新这个概念做掉」）：打开先看「这台 Mac」，排在最前；原来先进严选。
+// 第二十六轮（12-24 作者「上面有六个 type，稍微有点多了」）：标签收成三个。更新、启动、权限、卸载都是这台 Mac 的事，
+// 从「这台 Mac」下面固定的四行点进去，左上角返回；这几页开着时「这台 Mac」仍是选中的。
+let tabPages: [HomePage] = [.mac, .discover, .home]
+extension HomePage { var tab: HomePage { tabPages.contains(self) ? self : .mac } }
 
 struct HomeView: View {
     @EnvironmentObject var model: Model
     @State var page: HomePage
     @State var selected: String?
+    /// 从哪一页打开的记录，返回时回到那里；其余几页都回「这台 Mac」
+    @State private var beforeHistory = HomePage.mac
     @State private var query = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_QUERY"] ?? ""   // 出图自检可预填搜索词
     /// 大版本确认、换签名确认共用一个弹框：同一个视图挂两个 .alert 时只有后挂的那个会弹（12-04 作者「这几个更新点不动」）
     @State private var asking: Asking?
@@ -27,7 +32,7 @@ struct HomeView: View {
     }
     @Environment(\.openSettings) private var openSettings
 
-    init(page: HomePage = .discover, selected: String? = nil) {
+    init(page: HomePage = .mac, selected: String? = nil) {
         _page = State(initialValue: page)
         _selected = State(initialValue: selected)
     }
@@ -38,8 +43,17 @@ struct HomeView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 // 标题栏和标签栏是一条实底（和页面同色，不滚时看不出来），向上铺到窗口顶，
                 // 内容滚上去时被它挡住，下沿一小段渐隐。原来两者都透明，列表会和标题、搜索框、标签叠在一起（12-08 作者 截图）。
-                FloatingTabs(page: $page).padding(.top, 10).padding(.bottom, 6)
+                FloatingTabs(page: Binding(get: { page }, set: { if $0 == .mac { model.macPart = nil }; page = $0 })).padding(.top, 10).padding(.bottom, 6)
                     .frame(maxWidth: .infinity)
+                    .overlay(alignment: .leading) {
+                        if page.tab != page || page == .mac && model.macPart != nil {
+                            Button { back() } label: {
+                                HStack(spacing: 4) { Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold)); Text(L10n.t("返回", "Back")).font(.system(size: 13)) }
+                                    .padding(.vertical, 6).padding(.trailing, 8).contentShape(Rectangle())
+                            }
+                            .buttonStyle(UPLink()).keyboardShortcut("[", modifiers: .command).padding(.leading, 36).padding(.top, 4)
+                        }
+                    }
                     .background(UP.panel.ignoresSafeArea(edges: .top))
                     .overlay(alignment: .bottom) {
                         LinearGradient(colors: [UP.panel, UP.panel.opacity(0)], startPoint: .top, endPoint: .bottom)
@@ -53,7 +67,7 @@ struct HomeView: View {
             .searchable(text: $query, placement: .toolbar, prompt: Text(page == .discover ? L10n.t("搜索严选和软件库", "Search Picks and Library") : L10n.t("搜索 App", "Search Apps")))
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
-                    Button { page = page == .history ? .home : .history } label: {
+                    Button { if page == .history { back() } else { page = .history } } label: {
                         Image(systemName: "clock.arrow.circlepath").foregroundStyle(page == .history ? UP.accent : Color.primary)
                     }
                     .help(L10n.t("记录（⌘Y）", "History (⌘Y)"))
@@ -71,27 +85,34 @@ struct HomeView: View {
             .onAppear {
                 model.openCheck()
                 model.wantIcons()
-                if let p = model.goToPage ?? AppDelegate.takePendingPage() { page = p; model.goToPage = nil }
+                if let p = model.goToPage ?? AppDelegate.takePendingPage() { model.macPart = nil; page = p; model.goToPage = nil }
                 // 刚在权限页点过「去允许」、被系统退出重开的：直接回到权限页
                 else if PermissionsPage.resumeGrant() { page = .permissions }
-                // 隔了几天才回来、手上又有攒下的更新：先看更新，不先看严选（常来的人照旧先进严选）
-                else if Visit.landOnUpdates(pending: model.pendingCount) { page = .updates }
             }
-            .onChange(of: model.goToPage) { _, p in if let p { page = p; model.goToPage = nil } }
-            .onChange(of: page) { _, p in
+            .onChange(of: model.goToPage) { _, p in if let p { model.macPart = nil; page = p; model.goToPage = nil } }
+            // 这一页没有可搜的，打字就到「我的 App」里搜
+            .onChange(of: query) { _, q in if page == .mac, !q.isEmpty { page = .home } }
+            .onChange(of: page) { old, p in
+                if p == .history { beforeHistory = old }
+                // 搜索词不带进「这台 Mac」和它下面几页，不然整页像是空的
+                if p.tab == .mac { query = "" }
+                // 看过焕新的结果、去了别的标签，下次回来是平时的样子；点进下面几页看原因再返回，结果还在
+                else { model.closeFresh(); if p != .history { model.macPart = nil } }
                 switch p {
+                case .mac: model.ui(.tab_mac)
                 case .history: model.ui(.tab_history)
                 case .home: model.ui(.open_all_apps)
                 case .discover: model.ui(.tab_picks)
                 case .updates: model.ui(.tab_updates)
                 case .uninstall: model.ui(.tab_uninstall)
                 case .permissions: model.ui(.tab_permissions)
+                case .startup: model.ui(.tab_startup)
                 }
             }
             .background {
-                // ⌘1–⌘5 切换五个标签，⌘Y 打开记录（和 Safari 的历史记录同一个键）
+                // ⌘1–⌘3 切换三个标签，⌘Y 打开记录（和 Safari 的历史记录同一个键）
                 ForEach(Array(tabPages.enumerated()), id: \.offset) { i, p in
-                    Button("") { page = p }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command).hidden()
+                    Button("") { if p == .mac { model.macPart = nil }; page = p }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command).hidden()
                 }
                 Button("") { page = .history }.keyboardShortcut("y", modifiers: .command).hidden()
             }
@@ -123,6 +144,8 @@ struct HomeView: View {
             .onAppear { if IntroData.shouldShow { model.showIntro = true } }
             .sheet(item: $model.uninstallPlan) { UninstallSheet(plan: $0).environmentObject(model) }
             .modifier(RevokeConfirm())
+            .modifier(StartupConfirm())
+            .task(id: model.results.isEmpty) { model.recheckStartup() }
             .alert(item: $asking) { a in
                 switch a {
                 case .major(let u): return Alert(title: Text(L10n.t("更新 \(u.result.app.title) 到 \(u.info.version)？", "Update \(u.result.app.title) to \(u.info.version)?")),
@@ -164,14 +187,21 @@ struct HomeView: View {
         return ""
     }
 
+    /// 完整清单 → 点开的那一类 → 「这台 Mac」，一次退一层
+    func back() {
+        if page == .mac { withAnimation(.snappy(duration: 0.25)) { model.macPart = nil } } else { page = page == .history ? beforeHistory : .mac }
+    }
+
     @ViewBuilder var detail: some View {
         switch page {
+        case .mac: MacPage(go: { page = $0 }, ask: { asking = .major($0) }, allow: { asking = .override($0) })
         case .home: library
         case .updates: TimelineView(query: query, go: { page = $0 }, ask: { asking = .major($0) }, allow: { asking = .override($0) })
         case .history: HistoryPage()
         case .discover: DiscoverView(query: query)
         case .uninstall: UninstallPage(query: query)
         case .permissions: PermissionsPage(query: query)
+        case .startup: StartupPage(query: query)
         }
     }
 
@@ -189,27 +219,25 @@ struct FloatingTabs: View {
     @Binding var page: HomePage
     @Namespace private var ns
 
-    /// 要你动手的都算：能直接装的、要确认的、没装上的、等退出的
-    var pending: Int { model.pendingCount }
+    /// 这一页按一下就能弄好的：上面两个框里的数加起来
+    var pending: Int { model.pendingCount + model.startupToOffer.count }
 
     // 12-05 00:0x 作者「设计感有点 AI 的感觉」：原来是浮在页面上的胶囊、绿色实心选中块、每个标签带图标和角标，
     // 像网页模板。改成 Mac 分段控件的样子：灰底槽、选中段是白色浅投影、只有字，数字跟在字后面用强调色。
     var body: some View {
         HStack(spacing: 0) {
+            tab(.mac, L10n.t("这台 Mac", "This Mac"), count: pending)
             tab(.discover, L10n.t("严选", "Picks"))
             tab(.home, L10n.t("我的 App", "My Apps"))
-            tab(.updates, L10n.t("更新", "Updates"), count: pending)
-            tab(.permissions, L10n.t("权限", "Permissions"))
-            tab(.uninstall, L10n.t("卸载", "Uninstall"))
         }
         .padding(2)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.065)))
         // 只有选中的那一块滑过去；页面内容直接换，不跟着做淡入淡出
-        .animation(.snappy(duration: 0.2), value: page)
+        .animation(.snappy(duration: 0.2), value: page.tab)
     }
 
     func tab(_ p: HomePage, _ title: String, count: Int = 0) -> some View {
-        let on = page == p
+        let on = page.tab == p
         // 原来整句包在 withAnimation 里：新旧两页（各几百行）在 0.2 秒里同时存在、一起做过渡，建页面的重活正好压在动画帧上
         return Button { page = p } label: {
             HStack(spacing: 5) {
@@ -219,7 +247,7 @@ struct FloatingTabs: View {
                 }
             }
             .foregroundStyle(on ? Color.primary : Color.primary.opacity(0.7))
-            .padding(.horizontal, 18).frame(minWidth: 92).frame(height: 26)
+            .padding(.horizontal, 15).frame(minWidth: 80).frame(height: 26)
             .background {
                 if on {
                     RoundedRectangle(cornerRadius: 6, style: .continuous).fill(TabFill())

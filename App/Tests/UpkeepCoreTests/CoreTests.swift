@@ -212,6 +212,7 @@ final class TelemetryTests: XCTestCase {
             .libraryOpen(group: "dev"), .libraryInstall(target: "docker-desktop", ok: false, reason: .checksum),
             .uiHang(seconds: 1.4, checking: true, installing: false),
             .permissionsSeen(access: "ready", holding: 85, idle: 7, gone: 11), .permissionRevoke(apps: 3, caps: 5, refused: 0, idleLeft: 4),
+            .startupSeen(list: true, atLogin: 12, idle: 3, gone: 1, back: 0), .startupChange(action: "off", apps: 2, items: 3, refused: 0, atLoginLeft: 10),
             .openReady(cached: true, ageHours: 30, awayDays: 6, rhythm: "weekly"), .reminderPlan(count: 4, pending: 12, auth: "quiet"),
         ]
         for e in events {
@@ -345,7 +346,7 @@ final class UninstallTests: XCTestCase {
         defer { RecordStore.shared.withLock { RecordStore.shared.write(RecordStore.shared.read().filter { $0.bundleID != id }) } }
 
         let installed = try XCTUnwrap(Inventory.read(app))
-        let plan = Installer.shared.planUninstall(installed, cask: nil)
+        let plan = Installer.shared.planUninstall(installed, cask: nil, others: [])
         XCTAssertEqual(plan.items.count, 3)
         XCTAssertFalse(plan.fromCatalog)
         // 权限要在 App 挪走之前收回（挪走以后系统不认它的标识）

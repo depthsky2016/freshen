@@ -5,7 +5,7 @@ import UpkeepCore
 // 主窗口的外壳：第十一轮起是悬浮标签 + 内容（Home.swift）。这里留共用的行、菜单、结果卡。
 
 struct ContentView: View {
-    var page: HomePage = .discover
+    var page: HomePage = .mac
     var selected: String? = nil
     var body: some View { HomeView(page: page, selected: selected) }
 }

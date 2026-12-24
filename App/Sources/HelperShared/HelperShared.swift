@@ -3,19 +3,20 @@ import Foundation
 // 免密更新小助手（12-05 作者「更新产品的时候会提示输入密码……做成用户确认一次就可以」）。
 // 小助手是一个按需启动的系统守护进程（SMAppService.daemon），用户在系统设置里确认一次，
 // 之后替换、还原、卸载「用管理员身份装的 App」都不再问密码。
-// 它只认常新本身（代码签名核对），只做三件事：挪动 .app、把 .app 交还给当前用户、更新修改时间。
+// 它只认常新本身（代码签名核对），只做四件事：挪动 .app、把 .app 交还给当前用户、更新修改时间、
+// 停用或恢复一个第三方开机启动项（12-24 加，启动页一次关掉用）。
 
 public enum HelperIDs {
     public static let machService = "dev.local.freshen.helper"
     public static let plistName = "dev.local.freshen.helper.plist"
     public static let appIdentifier = "dev.local.freshen"
     public static let teamID = "295NB7L9NZ"
-    public static let version = "1"
+    public static let version = "2"
     /// 小助手只接受这个签名的连接：常新本体、同一个开发者账号、Apple 签发的证书链。
     public static let clientRequirement = "anchor apple generic and identifier \"\(appIdentifier)\" and certificate leaf[subject.OU] = \"\(teamID)\""
 }
 
-/// 小助手的 XPC 接口。ops 每项是 ["move", 从, 到] / ["chown", 路径] / ["touch", 路径]。
+/// 小助手的 XPC 接口。ops 每项是 ["move", 从, 到] / ["chown", 路径] / ["touch", 路径] / ["startup-off" 或 "startup-on", 标签]。
 @objc public protocol FreshenHelperProtocol {
     func run(_ ops: [[String]], reply: @escaping (Bool, String?) -> Void)
     func version(reply: @escaping (String) -> Void)
@@ -26,12 +27,21 @@ public enum PrivOp: Sendable, Equatable {
     case move(String, String)
     case chown(String)
     case touch(String)
+    /// 系统级启动项开（true）关（false），只影响以后开机
+    case startup(String, Bool)
+
+    /// 能拼进 launchctl 命令的标签：非空、只有字母数字点横线下划线、不是苹果的
+    public static func safeLabel(_ l: String) -> Bool {
+        !l.isEmpty && l.count <= 200 && l.first != "-" && !l.lowercased().hasPrefix("com.apple.")
+            && l.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || "._-".unicodeScalars.contains($0)) }
+    }
 
     public var wire: [String] {
         switch self {
         case .move(let a, let b): return ["move", a, b]
         case .chown(let p): return ["chown", p]
         case .touch(let p): return ["touch", p]
+        case .startup(let l, let on): return [on ? "startup-on" : "startup-off", l]
         }
     }
 
@@ -40,6 +50,8 @@ public enum PrivOp: Sendable, Equatable {
         case ("move", 3): self = .move(w[1], w[2])
         case ("chown", 2): self = .chown(w[1])
         case ("touch", 2): self = .touch(w[1])
+        case ("startup-on", 2): self = .startup(w[1], true)
+        case ("startup-off", 2): self = .startup(w[1], false)
         default: return nil
         }
     }
@@ -51,6 +63,7 @@ public enum PrivOp: Sendable, Equatable {
         case .move(let a, let b): return "/bin/mv \(q(a)) \(q(b))"
         case .chown(let p): return "/usr/sbin/chown -R \(q(user)) \(q(p))"
         case .touch(let p): return "/usr/bin/touch \(q(p))"
+        case .startup(let l, let on): return "/bin/launchctl \(on ? "enable" : "disable") \(q("system/" + l))"
         }
     }
 }
@@ -62,6 +75,12 @@ public struct HelperPolicy {
     /// 测试时换成临时目录
     public var applicationsRoots: [String]
     public var ownerOf: (String) -> uid_t?
+    /// 系统自带的服务标签。有些不以 com.apple. 开头（远程登录 com.openssh.sshd），光看名字拦不住
+    public var builtIn: () -> Set<String> = HelperPolicy.builtInLabels
+    public static func builtInLabels() -> Set<String> {
+        let dir = "/System/Library/LaunchDaemons"
+        return Set(((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).compactMap { NSDictionary(contentsOfFile: dir + "/" + $0)?["Label"] as? String })
+    }
 
     public init(home: String, uid: uid_t, applicationsRoots: [String] = ["/Applications"],
                 ownerOf: @escaping (String) -> uid_t? = HelperPolicy.owner) {
@@ -109,6 +128,8 @@ public struct HelperPolicy {
         case .chown(let p), .touch(let p):
             guard cleanApp(p), !HelperPolicy.isSymlink(p), allowedParent(parent(p)) else { return "位置不在允许范围：\(p)" }
             return nil
+        case .startup(let l, _):
+            return PrivOp.safeLabel(l) && l != HelperIDs.machService && !builtIn().contains(l) ? nil : "不碰这个启动项：\(l)"
         }
     }
 }

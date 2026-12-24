@@ -1035,6 +1035,11 @@
   "file": "History.swift"
  },
  {
+  "zh": "返回",
+  "en": "Back",
+  "file": "Home.swift"
+ },
+ {
   "zh": "搜索严选和软件库",
   "en": "Search Picks and Library",
   "file": "Home.swift"
@@ -1112,21 +1117,6 @@
  {
   "zh": "我的 App",
   "en": "My Apps",
-  "file": "Home.swift"
- },
- {
-  "zh": "更新",
-  "en": "Updates",
-  "file": "Home.swift"
- },
- {
-  "zh": "权限",
-  "en": "Permissions",
-  "file": "Home.swift"
- },
- {
-  "zh": "卸载",
-  "en": "Uninstall",
   "file": "Home.swift"
  },
  {
@@ -1465,6 +1455,21 @@
   "file": "Library.swift"
  },
  {
+  "zh": "关掉开机启动…",
+  "en": "Turn Off at Startup…",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "开回开机启动",
+  "en": "Turn On at Startup",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "在系统设置里关开机启动",
+  "en": "Turn Off Startup in System Settings",
+  "file": "Library.swift"
+ },
+ {
   "zh": "本机版本",
   "en": "Installed",
   "file": "Library.swift"
@@ -1492,6 +1497,16 @@
  {
   "zh": "上次更新",
   "en": "Last update",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "权限",
+  "en": "Permissions",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "启动",
+  "en": "Startup",
   "file": "Library.swift"
  },
  {
@@ -1840,18 +1855,508 @@
   "file": "Library.swift"
  },
  {
-  "zh": "全部更新（%@ 个）",
-  "en": "Update All (%@)",
+  "zh": "正在看这台 Mac",
+  "en": "Looking at this Mac",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "查新版本 %@ / %@",
+  "en": "Checking for new versions, %@ of %@",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "装了哪些 App，哪些跟着开机启动",
+  "en": "Which apps are installed and which start by themselves",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "像刚买来那天",
+  "en": "Like the Day You Got It",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "正在焕新这台 Mac",
+  "en": "Freshening this Mac",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "可以先去忙别的，关掉窗口也会接着做完。",
+  "en": "Feel free to do something else. It keeps going even if you close the window.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "这台 Mac 清爽如新",
+  "en": "This Mac feels new again",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "焕新好了",
+  "en": "Freshened",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 个正在用，退出后自动换上新版本。",
+  "en": "%@ in use; they update when you quit them.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 个没装上，原因在「更新」里。",
+  "en": "%@ didn’t install. See why in Updates.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "以后有新冒出来的，会在这里提出来。",
+  "en": "Anything new that turns up will show here.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "没装的新版本还留在「更新」里。",
+  "en": "The updates you skipped are still in Updates.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "能装的都装好了",
+  "en": "All caught up",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "还有几个在「更新」里，处理完就清爽了。",
+  "en": "A few are left in Updates.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "能装的新版本都装好了。",
+  "en": "Every update Freshen can install is in.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "能装的新版本都装好了，开机有 %@ 个 App 跟着启动。",
+  "en": "Every update Freshen can install is in. Apps that start with this Mac: %@.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "换上 %@ 个新版本，关掉 %@ 个开机启动",
+  "en": "Updates to install: %@. Startup apps to turn off: %@",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "换上 %@ 个新版本",
+  "en": "Updates to install: %@",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "关掉 %@ 个开机启动",
+  "en": "Startup apps to turn off: %@",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "四周的图标点亮哪些，就做哪些",
+  "en": "Light up the icons you want, and only those are handled",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "焕新这台 Mac",
+  "en": "Freshen This Mac",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "有几个是系统级的，要输一次管理员密码。",
+  "en": "Some need your administrator password once.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "旧版本留 3 天，关掉的随时能开回来。",
+  "en": "Old versions are kept for 3 days, and anything turned off can be turned back on.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "个 App 换上新版本",
+  "en": "apps updated",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "个不再跟着开机启动",
+  "en": "no longer start by themselves",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "内存腾了出来",
+  "en": "of memory freed",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "正在请它们退出…",
+  "en": "Asking them to quit…",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "现在就退出还开着的 %@ 个",
+  "en": "Quit the %@ Still Open",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "它们现在占着 %@ 内存",
+  "en": "They’re using %@ of memory now",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 个没有退出，可能有没保存的内容。",
+  "en": " %@ didn’t quit, maybe because of unsaved work.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "开机启动全部开回",
+  "en": "Turn Startup Items Back On",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "装上 %@ 个新版本",
+  "en": "%@ updates installed",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "关掉 %@ 个开机启动",
+  "en": "%@ startup apps turned off",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "卸载 %@ 个 App",
+  "en": "%@ apps uninstalled",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "收回 %@ 个 App 的权限",
+  "en": "permissions taken back from %@ apps",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "最近 30 天：",
+  "en": "Last 30 days: ",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "，",
+  "en": ", ",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "看记录",
+  "en": "History",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "App 已经不在",
+  "en": "App is gone",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "关过又自己开了",
+  "en": "Came back",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "更新",
+  "en": "Updates",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "换好 %@ / %@",
+  "en": "%@ of %@ done",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 个新版本，按一下就换好",
+  "en": "%@ updates, ready in one click",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 个按一下就换好，另外 %@ 个要你看过",
+  "en": "%@ ready in one click, %@ more need a look",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "正在检查…",
+  "en": "Checking…",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 个要你看过",
+  "en": "%@ need a look",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "没装上",
+  "en": "Couldn’t Update",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "等你退出",
+  "en": "Waiting for You to Quit",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "到官网",
+  "en": "Website",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "正在关掉…",
+  "en": "Turning off…",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 个 App 不再跟着开机启动",
+  "en": "%@ apps no longer start by themselves",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "开机有 %@ 个 App 跟着启动，按一下关掉 %@ 个",
+  "en": "Apps that start with this Mac: %@. One click turns off %@",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "正在看开机时会启动什么…",
+  "en": "Checking what starts with this Mac…",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "开机没有 App 跟着启动",
+  "en": "No apps start with this Mac",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "开机有 %@ 个 App 跟着启动",
+  "en": "Apps that start with this Mac: %@",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 个有看屏幕、控制电脑这类权限，%@ 个很久没打开",
+  "en": "Apps with powerful permissions: %@. Not opened in a while: %@",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 个有看屏幕、控制电脑这类权限",
+  "en": "Apps with powerful permissions: %@",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 项",
+  "en": "%@ of 4",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "看看哪些 App 能看屏幕、控制电脑",
+  "en": "See which apps can view the screen or control this Mac",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "去允许",
+  "en": "Open Settings",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "卸载",
+  "en": "Uninstall",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "正在看哪些很久没打开…",
+  "en": "Checking which apps you haven’t opened…",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "没有很久没打开的 App",
+  "en": "No apps left unopened for months",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "%@ 个很久没打开，占着 %@",
+  "en": "Apps not opened in 3+ months: %@, taking up %@",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "还有 %@ 个",
+  "en": "%@ more",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "点一下，这次一起做",
+  "en": "Click to include it",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "点一下，这次不动它",
+  "en": "Click to leave it as is",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "正在改…",
+  "en": "Applying…",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "关掉 %@ 个",
+  "en": "Turn Off %@",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "开回 %@ 个",
+  "en": "Turn On %@",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "关掉 %@ 个，开回 %@ 个",
+  "en": "Turn Off %@, Turn On %@",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "里面有安全、网络或同步一类的，关掉后要自己打开才能用。",
+  "en": "Includes security, network or sync apps. You’ll have to open those yourself.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "关掉的要用时照常打开，随时能开回来。",
+  "en": "Open them whenever you need to, and turn them back on anytime.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "收回 %@ 项…",
+  "en": "Take Back %@…",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "涉及 %@ 个 App。以后真要用，可以再允许。",
+  "en": "Apps affected: %@. You can allow them again later.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "能腾出 %@ 以上。设置和缓存一起移走，3 天内能撤销。",
+  "en": "Frees %@+. Settings and caches go too, and you can undo it for 3 days.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "全部退出并更新",
+  "en": "Quit All & Update",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "退出后更新",
+  "en": "Updates after you quit",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "要你看一眼",
+  "en": "Needs a Look",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "这些要你看过再装",
+  "en": "These need a look from you",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "开机有 %@ 个 App 跟着启动。点图标挑几个，底下一次改完。",
+  "en": "Apps that start with this Mac: %@. Click icons to choose, then change them all at once.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "可以关",
+  "en": "Fine to Turn Off",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "关掉会影响使用",
+  "en": "Turning Off Has Side Effects",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "已经关掉",
+  "en": "Turned Off",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "不随开机启动，定时在后台运行",
+  "en": "Runs on a Schedule",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "关掉",
+  "en": "Turn Off",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "开回",
+  "en": "Turn On",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "去系统设置",
+  "en": "Open Settings",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "%@ 个 App 有这几样权限。点图标挑出不该有的，底下一次收回。",
+  "en": "Apps with these permissions: %@. Click the ones that shouldn’t have them, then take them back at once.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "正在读这台 Mac 上的权限…",
+  "en": "Reading permissions on this Mac…",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "看屏幕、控制电脑、读所有文件、记录键盘，各有哪些 App。允许常新读系统的权限清单，就能在这里列出来、直接收回。",
+  "en": "See which apps can view the screen, control this Mac, read all files or record keystrokes. Let Freshen read the system’s permission list to show them here and take them back.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "收回",
+  "en": "Take Back",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "%@ 个 App 3 个月以上没打开，占着 %@。点图标挑几个，底下一次卸掉。",
+  "en": "Apps not opened in 3+ months: %@, taking up %@. Click icons to choose, then uninstall them at once.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "1 年以上没打开",
+  "en": "Not Opened in Over a Year",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "3 个月以上没打开",
+  "en": "Not Opened in 3+ Months",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "这组不选",
+  "en": "Deselect Group",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "这组全选",
+  "en": "Select Group",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "完整清单",
+  "en": "Full List",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "正在运行",
+  "en": "Running",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "还有 %@ 个 App 跟着开机启动",
+  "en": "%@ more apps start with this Mac",
   "file": "MenuBar.swift"
  },
  {
   "zh": "打开常新",
   "en": "Open Freshen",
-  "file": "MenuBar.swift"
- },
- {
-  "zh": "正在检查…",
-  "en": "Checking…",
   "file": "MenuBar.swift"
  },
  {
@@ -1865,8 +2370,23 @@
   "file": "MenuBar.swift"
  },
  {
+  "zh": "正在更新常新",
+  "en": "Updating Freshen",
+  "file": "MenuBar.swift"
+ },
+ {
   "zh": "正在更新 %@ / %@",
   "en": "Updating %@ of %@",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "都更新好了",
+  "en": "All Updated",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "更新好了 %@ 个",
+  "en": "%@ updated",
   "file": "MenuBar.swift"
  },
  {
@@ -1875,8 +2395,53 @@
   "file": "MenuBar.swift"
  },
  {
-  "zh": "都是最新的 · %@查过",
-  "en": "All up to date · checked %@",
+  "zh": "%@ 个没装上",
+  "en": "%@ not installed",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "都是最新的",
+  "en": "All up to date",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "等",
+  "en": " and more",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "%@ 个正在用，退出后自动换上",
+  "en": "%@ in use, updated when you quit them",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "%@ 个没装上，打开常新看原因",
+  "en": "%@ not installed; open Freshen to see why",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "%@查过",
+  "en": "Checked %@",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "%@ 个大版本等你看",
+  "en": "%@ major to review",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "%@ 个刚发布",
+  "en": "%@ just released",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "%@ 个归 App Store 更新",
+  "en": "%@ in the App Store",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "另有 ",
+  "en": "Also: ",
   "file": "MenuBar.swift"
  },
  {
@@ -2190,11 +2755,6 @@
   "file": "PermissionsOverview.swift"
  },
  {
-  "zh": "还有 %@ 个",
-  "en": "%@ more",
-  "file": "PermissionsOverview.swift"
- },
- {
   "zh": "逐个看",
   "en": "Review",
   "file": "PermissionsOverview.swift"
@@ -2245,11 +2805,6 @@
   "file": "PermissionsOverview.swift"
  },
  {
-  "zh": "正在运行",
-  "en": "Running",
-  "file": "PermissionsOverview.swift"
- },
- {
   "zh": "开着",
   "en": "On",
   "file": "PermissionsOverview.swift"
@@ -2295,11 +2850,6 @@
   "file": "PermissionsPage.swift"
  },
  {
-  "zh": "正在读这台 Mac 上的权限…",
-  "en": "Reading permissions on this Mac…",
-  "file": "PermissionsPage.swift"
- },
- {
   "zh": "没有 App 能看屏幕、控制电脑、读所有文件或记录键盘。",
   "en": "No app can see the screen, control this Mac, read all files or record keystrokes.",
   "file": "PermissionsPage.swift"
@@ -2317,16 +2867,6 @@
  {
   "zh": "%@ 个",
   "en": "%@",
-  "file": "PermissionsPage.swift"
- },
- {
-  "zh": "这组不选",
-  "en": "Deselect Group",
-  "file": "PermissionsPage.swift"
- },
- {
-  "zh": "这组全选",
-  "en": "Select Group",
   "file": "PermissionsPage.swift"
  },
  {
@@ -2387,11 +2927,6 @@
  {
   "zh": "点「去允许」，系统设置会打开这张列表，旁边会出现一个小窗：把里面的「常新」拖进列表，再打开开关。",
   "en": "Click Open Settings. System Settings opens this list with a small window beside it: drag Freshen from that window into the list, then turn it on.",
-  "file": "PermissionsPage.swift"
- },
- {
-  "zh": "去允许",
-  "en": "Open Settings",
   "file": "PermissionsPage.swift"
  },
  {
@@ -2507,11 +3042,6 @@
  {
   "zh": "收回 %@ 个…",
   "en": "Take Back %@…",
-  "file": "PermissionsPage.swift"
- },
- {
-  "zh": "收回",
-  "en": "Take Back",
   "file": "PermissionsPage.swift"
  },
  {
@@ -2697,6 +3227,11 @@
  {
   "zh": "「权限」页列出哪些 App 能看屏幕、控制电脑、读所有文件、记录键盘。这份清单由系统保管，你在系统设置的「%@」里把常新打开之后才读得到；只在这台 Mac 上读，不上传。",
   "en": "The Permissions page lists which apps can see the screen, control this Mac, read all files or record keystrokes. macOS keeps that list, and Freshen can read it only after you turn Freshen on under %@ in System Settings. It is read on this Mac only and never uploaded.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "「启动」页读取这台 Mac 上开机会自己启动的项目和它们的开关，只在本机读，不上传。",
+  "en": "The Startup page reads which items start by themselves on this Mac and whether they are on. It is read on this Mac only and never uploaded.",
   "file": "SettingsWindow.swift"
  },
  {
@@ -3270,6 +3805,391 @@
   "file": "SoftwareLibrary.swift"
  },
  {
+  "zh": "有 %@ 项没关掉，可以到系统设置的「%@」里关。",
+  "en": "%@ could not be turned off. Turn them off in System Settings under %@.",
+  "file": "StartupModel.swift"
+ },
+ {
+  "zh": "有 %@ 项没关掉：它们是系统级的，要输一次管理员密码。想关的话再点一次。",
+  "en": "%@ not turned off. They run at the system level and need your administrator password once. Try again to turn them off.",
+  "file": "StartupModel.swift"
+ },
+ {
+  "zh": "留下的启动文件已经移走，要找回来可以在记录里放回。",
+  "en": "The leftover startup files were moved away. You can put them back from History.",
+  "file": "StartupModel.swift"
+ },
+ {
+  "zh": "%@ 以后开机不会自己启动。想要的时候可以在这一页开回来。",
+  "en": "%@ no longer starts by itself. You can turn it back on here.",
+  "file": "StartupModel.swift"
+ },
+ {
+  "zh": "有 %@ 项没开回来，其余的下次开机生效。系统级的要输一次管理员密码。",
+  "en": "%@ couldn’t be turned back on; the rest take effect the next time you log in. System-level items need your administrator password once.",
+  "file": "StartupModel.swift"
+ },
+ {
+  "zh": "没开成。可以到系统设置的「%@」里看它的开关。",
+  "en": "Couldn’t turn it on. Check its switch in System Settings under %@.",
+  "file": "StartupModel.swift"
+ },
+ {
+  "zh": "%@ 个 App 都开回了，下次开机会自己启动。",
+  "en": "%@ apps are back on and start by themselves the next time you log in.",
+  "file": "StartupModel.swift"
+ },
+ {
+  "zh": "%@ 下次开机会自己启动。",
+  "en": "%@ starts by itself the next time you log in.",
+  "file": "StartupModel.swift"
+ },
+ {
+  "zh": "%@ 的启动文件已放回原处，下次开机生效。",
+  "en": "%@’s startup file is back and takes effect the next time you log in.",
+  "file": "StartupModel.swift"
+ },
+ {
+  "zh": "没放回：原处已经有同名的文件，或者备份不在了。",
+  "en": "Not put back: a file with that name is already there, or the backup is gone.",
+  "file": "StartupModel.swift"
+ },
+ {
+  "zh": "你留下的",
+  "en": "Kept",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "跟着开机启动",
+  "en": "Starts with This Mac",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "开机不启动",
+  "en": "Doesn’t Start by Itself",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "多半是检查更新的小程序，跑几秒就退出。",
+  "en": "Mostly small update checkers that run for a few seconds and quit.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "脚本和命令行工具",
+  "en": "Scripts and Command-Line Tools",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "你自己或开发工具装的，不属于某个 App。",
+  "en": "Installed by you or a developer tool, not part of any app.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "开机时，%@ 个 App 跟着一起启动",
+  "en": "%@ apps start with this Mac",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "上次挑完以后新加进来的，或者关过又自己打开的。想留的点一下，换到右边。",
+  "en": "They were added since you last chose, or came back after you turned them off. Click any you want to keep.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "新买的 Mac 一个都没有。点图标可以换到另一边，挑好了一次关掉；要用时照常打开，随时开得回来。",
+  "en": "A new Mac has none. Click an icon to move it to the other side, then turn them all off at once. The apps still open as usual, and you can turn any of them back on.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "留下",
+  "en": "Keep",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "正在关…",
+  "en": "Turning Off…",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "就这些，都留下",
+  "en": "Keep All of These",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "关掉这 %@ 个",
+  "en": "Turn Off These %@",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "其中有系统级的，要输一次管理员密码",
+  "en": "Some run at the system level and need your administrator password once",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "安全",
+  "en": "Security",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "远程控制",
+  "en": "Remote",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "键鼠和输入法",
+  "en": "Input",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "同步",
+  "en": "Sync",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "系统扩展",
+  "en": "Extension",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "开机干干净净，和新的一样",
+  "en": "Starts clean, like a new Mac",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "开机只剩 %@ 个 App 跟着启动",
+  "en": "Only %@ apps start with this Mac now",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "开机有 %@ 个 App 跟着启动",
+  "en": "%@ apps start with this Mac",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "全部开回",
+  "en": "Turn Them All Back On",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "都是你留下的。以后再有 App 自己加进来，会在这里提出来。",
+  "en": "These are the ones you kept. If another app adds itself, it shows up here.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "都是关掉会影响使用的。不想要的，在下面关掉就行。",
+  "en": "Turning these off affects how they work. Switch off any you don’t want below.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "已经退出，腾出 %@ 内存。",
+  "en": "They quit and freed %@ of memory.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "原来有 %@ 个，刚关掉 %@ 个。下次开机就是这样。",
+  "en": "It was %@; you just turned off %@. It takes effect the next time you log in.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "列出来",
+  "en": "Show",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "定时运行也关掉",
+  "en": "Turn Off Scheduled Runs Too",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "打开系统设置的「%@」",
+  "en": "Open %@ in System Settings",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "显示启动文件",
+  "en": "Show Startup Files",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "后台正在运行",
+  "en": "Running in Background",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "你关过，它又自己打开了。多半是 App 更新或打开时重新登记的，可以到它自己的设置里关。",
+  "en": "You turned this off and it came back, usually because the app registered itself again. Look for a switch in the app’s own settings.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "开机不启动，隔一段时间运行一次",
+  "en": "Doesn’t start by itself, runs from time to time",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "开机不启动",
+  "en": "Doesn’t start by itself",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "启动文件在系统文件夹里，要管理员才能删。可以在「⋯」里找到它。",
+  "en": "Its startup file is in a system folder and needs an administrator to remove. Find it under “⋯”.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "启动文件还留着，每次开机系统都会去找它。",
+  "en": "Its startup file is still there, and macOS looks for the app every time.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "关掉后，要打开常新才会查新版本",
+  "en": "If turned off, Freshen only checks for updates while it’s open",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "开机时打开",
+  "en": "Opens when you log in",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "开机后在后台运行",
+  "en": "Runs in the background after you log in",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "隔一段时间运行一次",
+  "en": "Runs from time to time",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "在系统设置里关着",
+  "en": "Turned off in System Settings",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "安全类。关掉后，打开它之前不会保护或自动填充",
+  "en": "Security. If turned off, it won’t protect or fill in anything until you open it",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "网络类。关掉后，开机不会自动连接",
+  "en": "Network. If turned off, it won’t connect by itself",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "远程控制类。关掉后，重启这台 Mac 就不能从别处连进来",
+  "en": "Remote control. If turned off, you can’t reach this Mac after it restarts",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "键盘、鼠标或输入法。关掉后，你的按键和手感设置不会生效",
+  "en": "Keyboard, mouse or input. If turned off, your custom settings won’t apply",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "同步类。关掉后，打开它之前文件不会同步",
+  "en": "Sync. If turned off, files won’t sync until you open it",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "带着系统扩展。关掉后，它的一部分功能可能用不了",
+  "en": "Comes with a system extension. If turned off, some of its features may stop working",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "每次开机都会启动",
+  "en": "Starts every time",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "定时在后台运行",
+  "en": "Runs on a schedule",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "没有叫「%@」的启动项",
+  "en": "No startup items match “%@”",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "系统设置「%@」名单里的 App 没有列在这里：要先允许常新读取，才看得到那张名单。",
+  "en": "Apps in the %@ list in System Settings are not shown here. Freshen needs your permission to read that list.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "系统设置「%@」名单里的 App 没有列在这里：这一版系统的名单，常新还读不懂。",
+  "en": "Apps in the %@ list in System Settings are not shown here. Freshen can’t read this version of the list yet.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "关掉这 %@ 个 App 的开机启动？",
+  "en": "Stop these %@ apps from starting by themselves?",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "关掉「%@」的开机启动？",
+  "en": "Stop “%@” from starting by itself?",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "不让「%@」在后台定时运行？",
+  "en": "Stop “%@” from running on a schedule?",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "现在开着的不受影响，下次开机起生效。",
+  "en": "Anything open now keeps running. This takes effect the next time you log in.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "文件留在原处，不会删；想恢复，在「启动」页打开它的开关。",
+  "en": "The files stay where they are. To undo, switch it back on in Startup.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "App 本身不会删，要用时照常打开；想恢复，在「启动」页打开它的开关。",
+  "en": "The app stays where it is and opens as usual. To undo, switch it back on in Startup.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "装在系统文件夹里的启动文件不删，只是停用。",
+  "en": "Startup files in system folders are turned off, not removed.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "已经删掉的 App，它的启动文件会移进常新的备份，可以从记录里放回。",
+  "en": "For deleted apps, the startup file moves into Freshen’s backup and can be put back from History.",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "关掉了开机启动",
+  "en": "Turned off at startup",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "开回了开机启动",
+  "en": "Turned back on at startup",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "移走了留下的启动文件",
+  "en": "Moved its leftover startup file away",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "放回",
+  "en": "Put Back",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "去系统设置关",
+  "en": "System Settings",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "去系统设置开",
+  "en": "System Settings",
+  "file": "StartupPage.swift"
+ },
+ {
   "zh": "刚更新了 %@ 个 App",
   "en": "%@ apps just updated",
   "file": "Timeline.swift"
@@ -3287,11 +4207,6 @@
  {
   "zh": "要你决定",
   "en": "Needs Your OK",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "没装上",
-  "en": "Couldn’t Update",
   "file": "Timeline.swift"
  },
  {
@@ -3315,11 +4230,6 @@
   "file": "Timeline.swift"
  },
  {
-  "zh": "要你看一眼",
-  "en": "Needs a Look",
-  "file": "Timeline.swift"
- },
- {
   "zh": "这些不会自动装，看过再点。",
   "en": "These won't install on their own.",
   "file": "Timeline.swift"
@@ -3330,18 +4240,8 @@
   "file": "Timeline.swift"
  },
  {
-  "zh": "等你退出",
-  "en": "Waiting for You to Quit",
-  "file": "Timeline.swift"
- },
- {
   "zh": "新版本已下载并核对，退出后换上",
   "en": "Downloaded and checked; replaced after you quit",
-  "file": "Timeline.swift"
- },
- {
-  "zh": "全部退出并更新",
-  "en": "Quit All & Update",
   "file": "Timeline.swift"
  },
  {
@@ -3373,11 +4273,6 @@
   "zh": "收回了权限：%@",
   "en": "Took back: %@",
   "file": "Timeline.swift"
- },
- {
-  "zh": "3 个月以上没打开",
-  "en": "Not Opened in 3+ Months",
-  "file": "UninstallPage.swift"
  },
  {
   "zh": "最近用过的",
@@ -3535,6 +4430,11 @@
   "file": "UninstallSheet.swift"
  },
  {
+  "zh": "它装在系统文件夹里的 %@ 个启动文件要管理员才能删，常新不动。",
+  "en": "%@ startup files it put in system folders need an administrator to remove, so Freshen leaves them.",
+  "file": "UninstallSheet.swift"
+ },
+ {
   "zh": "%@ 正在运行，会先退出。",
   "en": "%@ is running and will quit first.",
   "file": "UninstallSheet.swift"
@@ -3577,6 +4477,11 @@
  {
   "zh": "它们的系统权限（看屏幕、控制电脑、用麦克风这些）一并收回。撤销卸载后，App 要用时系统会重新问。",
   "en": "Their permissions (seeing the screen, controlling this Mac, the microphone and the like) are taken back too. If you undo, macOS asks again when an app needs them.",
+  "file": "UninstallSheet.swift"
+ },
+ {
+  "zh": "它们装在系统文件夹里的 %@ 个启动文件要管理员才能删，常新不动。",
+  "en": "%@ startup files they put in system folders need an administrator to remove, so Freshen leaves them.",
   "file": "UninstallSheet.swift"
  },
  {
@@ -4103,6 +5008,21 @@
   "zh": "AI 访问：还原到上一版本",
   "en": "AI access: roll back",
   "file": "Settings.swift"
+ },
+ {
+  "zh": "登录项与扩展",
+  "en": "Login Items & Extensions",
+  "file": "Startup.swift"
+ },
+ {
+  "zh": "登录时打开",
+  "en": "Open at Login",
+  "file": "Startup.swift"
+ },
+ {
+  "zh": "允许在后台",
+  "en": "Allow in the Background",
+  "file": "Startup.swift"
  },
  {
   "zh": "卸载",

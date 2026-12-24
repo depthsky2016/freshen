@@ -89,7 +89,7 @@ struct TimelineView: View {
                     AppStoreBlock(query: query).padding(.top, 34)
                     SiteBlock(query: query).padding(.top, 34)
                 }
-                if !recent.isEmpty || !recentRevokes.isEmpty { recentBlock.padding(.top, 34) }
+                if !recent.isEmpty || !recentRevokes.isEmpty || !recentStartup.isEmpty { recentBlock.padding(.top, 34) }
             }
             .padding(.horizontal, 36).padding(.top, 26).padding(.bottom, 36)
             .frame(maxWidth: 1100).frame(maxWidth: .infinity)
@@ -236,9 +236,15 @@ struct TimelineView: View {
         return model.revokes.filter { $0.date >= since && (q.isEmpty || $0.appName.lowercased().contains(q)) }.prefix(8).map { $0 }
     }
 
+    var recentStartup: [StartupEntry] {
+        let since = Date().addingTimeInterval(-3 * 86400)
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return model.startupLog.filter { $0.date >= since && (q.isEmpty || $0.appName.lowercased().contains(q)) }.prefix(8).map { $0 }
+    }
+
     /// 装过、卸过的和收回过的按时间排成一列，新的在前
     var recentItems: [LogItem] {
-        (recent.map(LogItem.record) + recentRevokes.map(LogItem.revoke)).sorted { $0.date > $1.date }
+        (recent.map(LogItem.record) + recentRevokes.map(LogItem.revoke) + recentStartup.map(LogItem.startup)).sorted { $0.date > $1.date }
     }
 
     var recentBlock: some View {
@@ -252,6 +258,7 @@ struct TimelineView: View {
                     switch item {
                     case .record(let r): RecentRow(r: r) { confirm = $0 }
                     case .revoke(let e): RevokeRow(e: e)
+                    case .startup(let e): StartupRow(e: e)
                     }
                 }
             }
@@ -261,9 +268,9 @@ struct TimelineView: View {
 
 /// 记录里的一行：一次安装 / 卸载 / 还原，或者一次收回权限。两种存在两个文件里（原因见 RevokeEntry），显示时按时间混排
 enum LogItem: Identifiable {
-    case record(Record), revoke(RevokeEntry)
-    var id: UUID { switch self { case .record(let r): return r.id; case .revoke(let e): return e.id } }
-    var date: Date { switch self { case .record(let r): return r.date; case .revoke(let e): return e.date } }
+    case record(Record), revoke(RevokeEntry), startup(StartupEntry)
+    var id: UUID { switch self { case .record(let r): return r.id; case .revoke(let e): return e.id; case .startup(let e): return e.id } }
+    var date: Date { switch self { case .record(let r): return r.date; case .revoke(let e): return e.date; case .startup(let e): return e.date } }
 }
 
 /// 「更新」页底部最近 3 天的一行：图标、名字、版本、哪天谁做的，右边「还原」或「撤销」
@@ -335,8 +342,10 @@ func revokeSummary(_ e: RevokeEntry) -> String {
     L10n.t("收回了权限：\(e.caps.map(\.title).joined(separator: "、"))", "Took back: \(e.caps.map(\.title).joined(separator: ", "))")
 }
 
-func revokeWhen(_ e: RevokeEntry) -> String {
+func revokeWhen(_ e: RevokeEntry) -> String { logWhen(e.date) }
+
+func logWhen(_ date: Date) -> String {
     let cal = Calendar.current
-    let day = cal.isDateInToday(e.date) ? L10n.t("今天", "Today") : cal.isDateInYesterday(e.date) ? L10n.t("昨天", "Yesterday") : Fmt.day(e.date)
-    return "\(day) \(Fmt.time(e.date)) · \(L10n.t("你", "You"))"
+    let day = cal.isDateInToday(date) ? L10n.t("今天", "Today") : cal.isDateInYesterday(date) ? L10n.t("昨天", "Yesterday") : Fmt.day(date)
+    return "\(day) \(Fmt.time(date)) · \(L10n.t("你", "You"))"
 }

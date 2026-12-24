@@ -24,6 +24,8 @@ public enum TelemetryEvent {
         case open_settings, open_about, send_feedback, copy_diagnostic, open_website, open_privacy_policy
         case enter_select, uninstall_many, ask_ai, get_group, hero_page
         case tab_permissions, permission_filter, permission_grant_access, permission_open_settings, permission_overview, permission_table, permission_relaunch, permission_grant_drag, permission_grant_reopen
+        case tab_mac, fresh_all, mac_idle_apps, mac_permissions
+        case tab_startup, startup_open_settings, startup_show_scripts, startup_grant, startup_clean, startup_quit_now, startup_undo_all
         case menubar_open_main, menubar_update_all, menubar_check, menubar_quit, open_from_notification, login_prompt_yes, login_prompt_no
         case auto_prompt_yes, auto_prompt_no, reminder_on, reminder_off
         case password_free_on, password_free_off, intro_skip, intro_done, intro_replay, app_store_all, app_store_one
@@ -57,6 +59,10 @@ public enum TelemetryEvent {
     case permissionsSeen(access: String, holding: Int, idle: Int, gone: Int)
     /// 一次收回：几个 App、收回了几项、系统没让收回的几项、收回后还剩几个很久没打开的
     case permissionRevoke(apps: Int, caps: Int, refused: Int, idleLeft: Int)
+    /// 启动页读到的现状（0.10.0 起）：开机会自己启动的 App 数、其中超过 1 个月没打开的、App 已经不在的、关过又自己开了的；list 是「登录时打开」那张名单读到没有。只报分桶后的数量
+    case startupSeen(list: Bool, atLogin: Int, idle: Int, gone: Int, back: Int)
+    /// 一次关掉 / 开回 / 清掉：几个 App、几项、没做成几项、做完还剩几个开机启动的
+    case startupChange(action: String, apps: Int, items: Int, refused: Int, atLoginLeft: Int)
 
     /// 打开窗口时第一屏内容从哪来：cached 上次的结果直接摆出来 / fresh 没有可用的上次结果、等整轮查完；
     /// age 是上次检查离现在多久，away 是离上次打开隔了几天，rhythm 是常来 / 每周 / 隔很久（2026-12-24 起）
@@ -88,6 +94,8 @@ public enum TelemetryEvent {
         case .uiHang: return "ui_hang"
         case .permissionsSeen: return "permissions_seen"
         case .permissionRevoke: return "permission_revoke"
+        case .startupSeen: return "startup_seen"
+        case .startupChange: return "startup_change"
         case .openReady: return "open_ready"
         case .reminderPlan: return "reminder_plan"
         case .sourceRequest: return "source_request"
@@ -116,6 +124,8 @@ public enum TelemetryEvent {
         "ui_hang": ["ms", "checking", "installing"],
         "permissions_seen": ["access", "holding", "idle", "gone"],
         "permission_revoke": ["apps", "caps", "refused", "idle_left"],
+        "startup_seen": ["list", "at_login", "idle", "gone", "back"],
+        "startup_change": ["action", "apps", "items", "refused", "at_login_left"],
         "open_ready": ["cached", "age", "away", "rhythm"],
         "reminder_plan": ["count", "pending", "auth"],
     ]
@@ -151,6 +161,8 @@ public enum TelemetryEvent {
         case let .uiHang(sec, c, i): return ["ms": Bucket.hang(sec), "checking": c, "installing": i]
         case let .permissionsSeen(a, h, i, g): return ["access": Self.safeKey(a), "holding": Bucket.count(h), "idle": Bucket.count(i), "gone": Bucket.count(g)]
         case let .permissionRevoke(a, c, r, l): return ["apps": Bucket.count(a), "caps": Bucket.count(c), "refused": Bucket.count(r), "idle_left": Bucket.count(l)]
+        case let .startupSeen(l, a, i, g, b): return ["list": l, "at_login": Bucket.count(a), "idle": Bucket.count(i), "gone": Bucket.count(g), "back": Bucket.count(b)]
+        case let .startupChange(act, a, n, r, l): return ["action": Self.safeKey(act), "apps": Bucket.count(a), "items": Bucket.count(n), "refused": Bucket.count(r), "at_login_left": Bucket.count(l)]
         case let .openReady(c, age, away, rhythm): return ["cached": c, "age": Bucket.hours(age), "away": Bucket.count(away), "rhythm": Self.safeKey(rhythm)]
         case let .reminderPlan(n, p, auth): return ["count": Bucket.count(n), "pending": Bucket.count(p), "auth": Self.safeKey(auth)]
         }

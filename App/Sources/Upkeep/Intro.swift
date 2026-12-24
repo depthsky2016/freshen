@@ -450,7 +450,7 @@ struct IntroView: View {
                 IntroCanvas(t: t, icons: icons, logo: logo, timeline: tl, updates: livePaths, seenAt: seenAt, gather: gather)
                 IntroText(t: t, timeline: tl, found: icons.count, progress: tick.progress,
                           updates: livePaths.count, total: max(model.results.count, tick.progress.total, icons.count),
-                          primary: { close(livePaths.isEmpty ? .discover : .updates, done: true) },
+                          primary: { close(livePaths.isEmpty ? .discover : .mac, done: true) },
                           secondary: { close(.discover, done: true) })
             }
         }

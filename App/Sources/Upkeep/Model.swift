@@ -73,12 +73,16 @@ final class Model: ObservableObject {
     @Published var stopRequested = false
     /// 一批装完后的结果卡
     @Published var lastRun: RunSummary?
+    /// 这一次「全部更新」里有哪几个，菜单栏面板照着画图标、打勾
+    @Published var batchIDs: [String] = []
     @Published var expandedRecord: UUID?
     @Published var settingsTab: SettingsTab = .general
     /// 卸载确认框（有值就弹）
     @Published var uninstallPlan: UninstallPlan?
     /// 一次卸载多个的确认框（12-05 作者「卸载能不能支持多选」）
     @Published var uninstallBatch: UninstallBatch?
+    /// 正在算要移走哪些；人走开了就作废
+    var uninstallAsk: Task<Void, Never>?
     /// 多个一起卸载时的进度
     @Published var uninstalling: (done: Int, total: Int)?
     /// 卸载页用：每个 App 占多大、上次打开（路径为键）
@@ -99,6 +103,26 @@ final class Model: ObservableObject {
     @Published var granting = Env.snapshotGranting
     /// 收回过的记录（最新在前），「更新」页底部和全部记录里用
     @Published var revokes: [RevokeEntry] = []
+    // 启动（第二十二轮）
+    @Published var startup = StartupOverview()
+    @Published var startupLoaded = false
+    /// 启动项的主人（App 路径）→ 上次打开时间。和权限页的分开存：两页各读各的 App
+    @Published var startupOpened: [String: Date] = [:]
+    /// 关过、开回过、清掉过的记录（最新在前）
+    @Published var startupLog: [StartupEntry] = []
+    /// 关过之后又自己开了的标签
+    @Published var startupBack: Set<String> = []
+    @Published var startupAsk: StartupAsk?
+    @Published var startupResult: StartupResult?
+    /// 正在一次关掉时，已经关好的几个（图标先消失）
+    @Published var startupGone: Set<String> = []
+    @Published var startupBusy = false
+    /// 用户点过的放在哪边：true 是关掉。启动页和「这台 Mac」页共用
+    @Published var startupChosen: [String: Bool] = [:]
+    /// 「这台 Mac」页：正在焕新、刚焕新完的结果（看过离开就清）
+    @Published var freshBusy = false
+    @Published var freshRun: FreshRun?
+    var loadingStartup = false, startupReported = false, startupStale = false
     private var reportedAccess: PermissionAccess?
     private var loadingPermissions = false
     private var measuring = false
@@ -106,6 +130,8 @@ final class Model: ObservableObject {
     @Published var showIntro = false
     /// 菜单栏、通知要求主窗口跳到某一页
     @Published var goToPage: HomePage?
+    /// 「这台 Mac」点开的是哪一张大卡；nil 是四张都在的首页
+    @Published var macPart: HomePage?
     /// 查的过程中逐个出来的结果：路径 → 有没有新版本（开场动画用）
     var live: [String: Bool] { get { CheckTick.shared.live } set { CheckTick.shared.live = newValue } }
     private var brew: HomebrewCatalog?
@@ -203,8 +229,16 @@ final class Model: ObservableObject {
     func open(_ u: Update) -> Bool {
         switch rowStates[u.result.id] { case .done, .waitingForQuit, .failed: return false; default: return true }
     }
-    /// 「更新」标签上的数字，也是更新页标题下那句的数字
-    var pendingCount: Int { safeUpdates.count + toConfirm.count + failedInstalls.count + waitingForQuit.count + appStoreUpdates.count }
+    /// 菜单栏、「更新」标签、更新页标题下、提醒里都是这一个数：点一下就能装好的。
+    /// 原来把归 App Store 的、刚发布还在等的都算进来，点完全部更新还剩一大截，永远清不了零（12-24 作者「没有畅快感」）
+    var pendingCount: Int { safeUpdates.count }
+    /// 菜单栏现在是哪个样子。常新换自己时不在那一批里（batch 已清），也算正在装
+    var menuPhase: MenuGlance.Phase {
+        let me = results.first { $0.app.bundleID == Bundle.main.bundleIdentifier }
+        var selfWorking = false
+        if let me, case .working = rowStates[me.id] { selfWorking = true }
+        return MenuGlance.phase(installing: installingAll || selfWorking, pending: pendingCount, batch: batchIDs.count, hasResult: lastRun != nil)
+    }
     var safeUpdates: [Update] { allUpdates.filter { $0.verdict.kind == .safe && open($0) } }
     /// 「可以更新」清单：还没处理的、正在装的、刚装好的（装好的留在原处打勾，直到下次检查）
     var listRows: [Update] {
@@ -484,6 +518,7 @@ final class Model: ObservableObject {
         let rowsBefore = rowStates
         let failedBefore = results.isEmpty ? nil : failed.count
         lastRun = nil
+        if !freshBusy { freshRun = nil }   // 查出新的一轮，上次焕新的结果就过去了
         progress = (0, 0)
         live = [:]
         // 进度攒一攒再交给界面：原来每查完一个 App 就改一次 progress 和 live，几百个 App 就是几百次整窗重画（12-11 卡顿）。
@@ -660,8 +695,10 @@ final class Model: ObservableObject {
 
 
     /// 装勾选的修复版和小版本（自动规则时装全部）：一次最多同时 3 个；「停止」只停还没开始的。
-    func installSafe(initiator: Initiator = .manual) async {
-        guard !installingAll else { return }
+    /// 返回这一批的结果；没装成这一批（别处正在装、没有要装的）是 nil
+    @discardableResult
+    func installSafe(initiator: Initiator = .manual) async -> RunSummary? {
+        guard !installingAll else { return nil }
         let todoAll = (initiator.rule == nil ? selectedUpdates : safeUpdates).filter { u in
             if case .working = rowStates[u.result.id] { return false }
             // 自动更新：同一版本 24 小时内没装上过就不再反复下载（Hve Notes、Warp 一晚上重试了好几次）
@@ -672,10 +709,11 @@ final class Model: ObservableObject {
         }
         let mine = initiator.rule == nil ? todoAll.first { $0.result.app.bundleID == Bundle.main.bundleIdentifier } : nil
         let todo = todoAll.filter { $0.result.app.bundleID != Bundle.main.bundleIdentifier }
-        guard !todo.isEmpty || mine != nil else { return }
+        guard !todo.isEmpty || mine != nil else { return nil }
         installingAll = true
         stopRequested = false
         batch = (todo.count, 0)
+        batchIDs = todo.map(\.result.id)
         Telemetry.shared.track(.installBatch(count: safeUpdates.count, selected: todo.count, initiator: TelemetryEvent.initiator(initiator)))
         var sum = RunSummary()
         await withTaskGroup(of: RowState.self) { g in
@@ -695,10 +733,11 @@ final class Model: ObservableObject {
         }
         installingAll = false
         batch = nil
-        lastRun = sum
+        if !todo.isEmpty { lastRun = sum }   // 只有常新自己要更新时，没有这一批的结果可报
         refreshBackupSize()
         // 常新自己排在最后装：装好会重新打开，不能打断别的
         if let me = mine, !stopRequested { await install(me, initiator: initiator) }
+        return todo.isEmpty ? nil : sum
     }
 
     var installingNow: [(CheckResult, Installer.Stage, Double)] {
@@ -746,6 +785,7 @@ final class Model: ObservableObject {
         InstalledLookup.shared.reset()   // 装完、卸完、还原后都会走到这里
         records = RecordStore.shared.all()
         revokes = PermissionLog.shared.all()
+        startupLog = StartupLog.shared.all()
         if selectedRecord == nil || !records.contains(where: { $0.id == selectedRecord }) { selectedRecord = records.first?.id }
     }
 
@@ -821,7 +861,8 @@ final class Model: ObservableObject {
         Task { await refreshPermissions() }
     }
 
-    func refreshPermissions() async {
+    /// seen：用户真的打开了权限页或简介。「这台 Mac」页在后台读的不算进「看过权限页」的统计
+    func refreshPermissions(seen: Bool = true) async {
         guard !loadingPermissions, !results.isEmpty else { return }
         loadingPermissions = true
         let installed = results.map { (bundleID: $0.app.bundleID, path: $0.app.path) }
@@ -851,7 +892,7 @@ final class Model: ObservableObject {
         // 授权过的，下次不用进权限页，App 简介里也能直接写它有哪些权限
         UserDefaults.standard.set(permissionAccess == .ready, forKey: Model.permissionsReadyKey)
         // 每种状态一次运行只报一回：没授权、授权后读到的现状各一条
-        if reportedAccess != permissionAccess {
+        if seen, reportedAccess != permissionAccess {
             reportedAccess = permissionAccess
             let access = permissionAccess == .ready ? "ready" : permissionAccess == .needsAccess ? "needs-access" : "unavailable"
             Telemetry.shared.track(.permissionsSeen(access: access, holding: holdingCount, idle: idleHolding, gone: o.gone.count))
@@ -920,19 +961,37 @@ final class Model: ObservableObject {
 
     func askUninstall(_ r: CheckResult) {
         ui(.open_uninstall)
-        Task {
+        uninstallAsk?.cancel()
+        uninstallAsk = Task {
             let c = await catalog()
-            let app = r.app
-            let plan = await Task.detached { Installer.shared.planUninstall(app, cask: c.cask(for: app)) }.value
-            uninstallPlan = plan
+            let app = r.app, others = bundleIDs
+            let plan = await Task.detached { Installer.shared.planUninstall(app, cask: c.cask(for: app), others: others) }.value
+            if !Task.isCancelled { uninstallPlan = plan }
         }
     }
 
+    /// 这台 Mac 上装着的 App 的标识
+    var bundleIDs: Set<String> { Set(results.map(\.app.bundleID)) }
+
+    /// 退出了又被它自己的启动项拉起来的（进程换了一个）：先停掉启动项，再等它退。
+    /// 没退过的不能这么停，那等于强制退出，会丢没保存的东西
+    func stopRespawn(_ plan: UninstallPlan, was: Set<pid_t>) async {
+        let now = NSRunningApplication.runningApplications(withBundleIdentifier: plan.app.bundleID)
+        guard !now.isEmpty, !was.isEmpty, now.allSatisfy({ !was.contains($0.processIdentifier) }), !plan.startupLabels.isEmpty else { return }
+        let labels = Array(plan.startupLabels.values)
+        await Task.detached { for l in labels { _ = StartupStore.launchctl(["bootout", "\(StartupStore.userDomain)/\(l)"]) } }.value
+        for r in NSRunningApplication.runningApplications(withBundleIdentifier: plan.app.bundleID) { r.terminate() }
+        for _ in 0..<20 where Installer.isRunning(plan.app.bundleID) { try? await Task.sleep(nanoseconds: 250_000_000) }
+    }
+    func pids(_ bundleID: String) -> Set<pid_t> { Set(NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).map(\.processIdentifier)) }
+
     /// App 在运行时先让它退出（和还原一样）；退不掉就不卸载
-    func quitFirst(_ bundleID: String, name: String) async -> Bool {
+    func quitFirst(_ bundleID: String, name: String, plan: UninstallPlan? = nil) async -> Bool {
         guard Installer.isRunning(bundleID) else { return true }
+        let was = pids(bundleID)
         for r in NSRunningApplication.runningApplications(withBundleIdentifier: bundleID) { r.terminate() }
         for _ in 0..<40 where Installer.isRunning(bundleID) { try? await Task.sleep(nanoseconds: 250_000_000) }
+        if let plan { await stopRespawn(plan, was: was) }
         if Installer.isRunning(bundleID) {
             notice = L10n.t("\(name) 没有退出，可能有没保存的内容。", "\(name) did not quit, maybe because of unsaved work.")
             return false
@@ -942,7 +1001,7 @@ final class Model: ObservableObject {
 
     func uninstall(_ plan: UninstallPlan) async {
         uninstallPlan = nil
-        guard await quitFirst(plan.app.bundleID, name: plan.app.title) else { return }
+        guard await quitFirst(plan.app.bundleID, name: plan.app.title, plan: plan) else { return }
         do {
             _ = try await Task.detached { try Installer.shared.uninstall(plan) }.value
             results.removeAll { $0.app.path == plan.app.path }
@@ -961,11 +1020,12 @@ final class Model: ObservableObject {
         guard !apps.isEmpty else { return }
         if apps.count == 1, let r = rs.first(where: { $0.app.path == apps[0].path }) { askUninstall(r); return }
         ui(.open_uninstall)
-        Task {
+        uninstallAsk?.cancel()
+        uninstallAsk = Task {
             let c = await catalog()
-            let pairs = apps.map { ($0, c.cask(for: $0)) }
-            let plans = await Task.detached { pairs.map { Installer.shared.planUninstall($0.0, cask: $0.1) } }.value
-            uninstallBatch = UninstallBatch(plans: plans)
+            let pairs = apps.map { ($0, c.cask(for: $0)) }, others = bundleIDs
+            let plans = await Task.detached { pairs.map { Installer.shared.planUninstall($0.0, cask: $0.1, others: others) } }.value
+            if !Task.isCancelled { uninstallBatch = UninstallBatch(plans: plans) }
         }
     }
 
@@ -980,8 +1040,10 @@ final class Model: ObservableObject {
         for (i, plan) in batch.plans.enumerated() {
             let name = displayName(plan.app)
             if Installer.isRunning(plan.app.bundleID) {
+                let was = pids(plan.app.bundleID)
                 for r in NSRunningApplication.runningApplications(withBundleIdentifier: plan.app.bundleID) { r.terminate() }
                 for _ in 0..<40 where Installer.isRunning(plan.app.bundleID) { try? await Task.sleep(nanoseconds: 250_000_000) }
+                await stopRespawn(plan, was: was)
             }
             if Installer.isRunning(plan.app.bundleID) { skipped.append(name) }
             else {

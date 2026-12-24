@@ -33,11 +33,11 @@ struct UpkeepApp: App {
 
         // 关窗后留在菜单栏继续照看（0.8.16）
         MenuBarExtra {
-            MenuBarMenu(delegate: delegate).environmentObject(model)
+            MenuBarPanel(delegate: delegate).environmentObject(model)
         } label: {
             MenuBarLabel().environmentObject(model)
         }
-        .menuBarExtraStyle(.menu)
+        .menuBarExtraStyle(.window)
     }
 }
 
@@ -74,7 +74,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             let closing = note.object as? NSWindow
             DispatchQueue.main.async {
                 let others = NSApp.windows.contains { $0 !== closing && $0.isVisible && $0.canBecomeMain }
-                if !others { NSApp.setActivationPolicy(.accessory) }
+                if !others {
+                    NSApp.setActivationPolicy(.accessory)
+                    // 下次打开窗口是平时的样子，不摆上回的结果
+                    MainActor.assumeIsolated { Model.current?.closeFresh(); Model.current?.macPart = nil }
+                }
             }
         }
         // 登录时被拉起的：不弹窗口，在菜单栏里查一遍
@@ -101,11 +105,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         Visit.note()
     }
 
-    /// 点了通知：打开窗口到「更新」页
+    /// 点了通知：打开窗口到「这台 Mac」页，按一下就能全装上
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
         Task { @MainActor [self] in
             Telemetry.shared.track(.ui(.open_from_notification))
-            showMain(page: .updates)
+            showMain(page: .mac)
         }
         done()
     }

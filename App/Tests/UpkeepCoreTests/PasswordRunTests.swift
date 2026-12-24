@@ -39,4 +39,10 @@ final class PasswordRunTests: XCTestCase {
     func testFailedChildReportsFalse() {
         XCTAssertFalse(PasswordRun.viaChild([.touch("/nowhere.app")], executable: URL(fileURLWithPath: "/usr/bin/false")))
     }
+
+    /// 子进程抢在写之前退出：内容比管道缓冲（64 KB）大，写到一半对面已经没了，不能把常新一起带走
+    func testChildGoneBeforeWriteDoesNotKillUs() {
+        let ops = (0..<4000).map { PrivOp.touch("/nowhere/\($0)/some-long-name.app") }
+        for _ in 0..<20 { XCTAssertFalse(PasswordRun.viaChild(ops, executable: URL(fileURLWithPath: "/usr/bin/false"))) }
+    }
 }

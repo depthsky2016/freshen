@@ -19,8 +19,9 @@ enum TabBench {
             for _ in 0..<360 where model.footprints.count < want { try? await Task.sleep(nanoseconds: 500_000_000) }
             model.loadPermissions()
             for _ in 0..<120 where model.permissionAccess == .unknown { try? await Task.sleep(nanoseconds: 500_000_000) }
+            await model.refreshStartup()
             try? await Task.sleep(nanoseconds: 6_000_000_000)   // 用户查完到第一次切标签，中间总有几秒
-            let pages: [(String, HomePage)] = [("严选", .discover), ("我的 App", .home), ("更新", .updates), ("权限", .permissions), ("卸载", .uninstall), ("记录", .history)]
+            let pages: [(String, HomePage)] = [("这台 Mac", .mac), ("严选", .discover), ("我的 App", .home), ("更新", .updates), ("权限", .permissions), ("启动", .startup), ("卸载", .uninstall), ("记录", .history)]
             print("apps \(model.results.count) records \(model.records.count)")
             var hosts: [NSWindow] = []
             for round in 1...2 {

@@ -51,6 +51,9 @@ struct UninstallSheet: View {
                 }
                 fact(L10n.t("它的系统权限（看屏幕、控制电脑、用麦克风这些）一并收回。撤销卸载后，它要用时系统会重新问。", "Its permissions (seeing the screen, controlling this Mac, the microphone and the like) are taken back too. If you undo, macOS asks again when the app needs them."))
                 fact(L10n.t("文稿、桌面和你自己建的文件不动。", "Your documents and files are not touched."))
+                if !plan.systemStartup.isEmpty {
+                    fact(L10n.t("它装在系统文件夹里的 \(plan.systemStartup.count) 个启动文件要管理员才能删，常新不动。", "\(plan.systemStartup.count) startup files it put in system folders need an administrator to remove, so Freshen leaves them."))
+                }
                 if running { fact(L10n.t("\(plan.app.title) 正在运行，会先退出。", "\(plan.app.title) is running and will quit first.")) }
             }
             .padding(.top, 14)
@@ -98,6 +101,7 @@ struct BatchUninstallSheet: View {
 
     var running: [String] { batch.plans.filter { Installer.isRunning($0.app.bundleID) }.map { model.displayName($0.app) } }
     var noCatalog: Int { batch.plans.filter { !$0.fromCatalog }.count }
+    var systemStartup: Int { batch.plans.reduce(0) { $0 + $1.systemStartup.count } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -137,6 +141,9 @@ struct BatchUninstallSheet: View {
                 }
                 fact(L10n.t("它们的系统权限（看屏幕、控制电脑、用麦克风这些）一并收回。撤销卸载后，App 要用时系统会重新问。", "Their permissions (seeing the screen, controlling this Mac, the microphone and the like) are taken back too. If you undo, macOS asks again when an app needs them."))
                 fact(L10n.t("文稿、桌面和你自己建的文件不动。", "Your documents and files are not touched."))
+                if systemStartup > 0 {
+                    fact(L10n.t("它们装在系统文件夹里的 \(systemStartup) 个启动文件要管理员才能删，常新不动。", "\(systemStartup) startup files they put in system folders need an administrator to remove, so Freshen leaves them."))
+                }
                 if !running.isEmpty {
                     fact(L10n.t("\(running.joined(separator: "、")) 正在运行，会先退出；退不掉的跳过。", "\(running.joined(separator: ", ")) will quit first; any that won’t quit are skipped."))
                 }

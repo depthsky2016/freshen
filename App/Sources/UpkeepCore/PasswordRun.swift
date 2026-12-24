@@ -24,6 +24,8 @@ public enum PasswordRun {
         p.arguments = [flag]
         let pipe = Pipe()
         p.standardInput = pipe
+        // 子进程先退了再写，系统默认发 SIGPIPE 把整个常新结束掉；改成只报写失败
+        _ = fcntl(pipe.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         do { try p.run() } catch { return false }
         try? pipe.fileHandleForWriting.write(contentsOf: input)
         try? pipe.fileHandleForWriting.close()

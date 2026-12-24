@@ -18,6 +18,10 @@ public struct UninstallPlan: Sendable, Identifiable {
     public let items: [Item]
     /// 残留清单来自 Homebrew 条目；false 时只按 Bundle ID 找，可能还有残留
     public let fromCatalog: Bool
+    /// 要一起挪走的启动文件 → 标签（挪之前先让系统停掉它）
+    public var startupLabels: [String: String] = [:]
+    /// 装在 /Library 里的启动文件：要管理员才动得了，常新不动，在确认框里说一声
+    public var systemStartup: [String] = []
     public var total: Int64 { items.reduce(0) { $0 + $1.bytes } }
     public var leftovers: [Item] { items.filter { !$0.isApp } }
 }
@@ -39,7 +43,8 @@ extension Installer {
         return !app.path.hasPrefix("/System/")
     }
 
-    public func planUninstall(_ app: InstalledApp, cask: HomebrewCatalog.Cask?) -> UninstallPlan {
+    /// others：这台 Mac 上别的 App 的标识，和它们共用的启动文件要留下
+    public func planUninstall(_ app: InstalledApp, cask: HomebrewCatalog.Cask?, others: Set<String>) -> UninstallPlan {
         let home = fm.homeDirectoryForCurrentUser.path
         let lib = home + "/Library/"
         var paths: [String] = []
@@ -51,6 +56,11 @@ extension Installer {
                 paths.append(lib + rel)
             }
         }
+        // 开机启动用的文件很少正好叫「标识.plist」：按文件里写的内容认，不然卸了 App、系统还每次开机去找它
+        let others = others.subtracting([id])
+        let agents = StartupStore.files(of: id, app: app.path, others: others, in: lib + "LaunchAgents")
+        paths += agents.map(\.path)
+        let shared = ["/Library/LaunchAgents", "/Library/LaunchDaemons"].flatMap { StartupStore.files(of: id, app: app.path, others: others, in: $0) }.map(\.path)
         var fromCatalog = false
         if let c = cask, !c.leftovers.isEmpty {
             fromCatalog = true
@@ -66,7 +76,7 @@ extension Installer {
             seen.insert(std)
             items.append(.init(url: URL(fileURLWithPath: std), bytes: Installer.size(of: URL(fileURLWithPath: std)), isApp: false))
         }
-        return UninstallPlan(app: app, items: items, fromCatalog: fromCatalog)
+        return UninstallPlan(app: app, items: items, fromCatalog: fromCatalog, startupLabels: Dictionary(agents.map { ($0.path, $0.label) }, uniquingKeysWith: { a, _ in a }), systemStartup: shared)
     }
 
     /// 只认 ~/Library 下第二层以下的具体项：不碰 ~/Library 本身和「Application Support」这类公共目录，不碰文稿、桌面、Containers。
@@ -122,6 +132,7 @@ extension Installer {
         var moved = 1, skipped = 0
         for (i, item) in plan.leftovers.enumerated() {
             let d = box.appendingPathComponent("\(i)-\(item.url.lastPathComponent)")
+            if let label = plan.startupLabels[item.url.path] { Shell.run("/bin/launchctl", ["bootout", "\(StartupStore.userDomain)/\(label)"], timeout: 20) }
             if (try? fm.moveItem(at: item.url, to: d)) != nil { manifest[d.lastPathComponent] = item.url.path; moved += 1 } else { skipped += 1 }
         }
         try? JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted]).write(to: box.appendingPathComponent("manifest.json"))
@@ -164,7 +175,11 @@ extension Installer {
             let src = box.appendingPathComponent(name), dst = URL(fileURLWithPath: original)
             guard fm.fileExists(atPath: src.path), !fm.fileExists(atPath: dst.path) else { continue }
             try? fm.createDirectory(at: dst.deletingLastPathComponent(), withIntermediateDirectories: true)
-            do { try fm.moveItem(at: src, to: dst) }
+            do {
+                try fm.moveItem(at: src, to: dst)
+                // 启动文件带着隔离标记时系统不加载；放回后下次登录生效
+                if original.contains("/Library/LaunchAgents/") { removexattr(original, "com.apple.quarantine", 0) }
+            }
             catch {
                 if original == orig.path, let runner = privilegedRunner,
                    runner([.move(src.path, dst.path)]) { continue }

@@ -532,6 +532,7 @@ struct AppInspector: View {
         if let id = selection, let r = model.results.first(where: { $0.id == id }) {
             detail(model.tileState(r)).padding(22).frame(width: 300, alignment: .leading)
                 // 以前在权限页授权过的：不用先去那一页，这里直接读
+                .task { if !model.startupLoaded || !model.startupReported { model.loadStartup() } }
                 .task { if model.permissionAccess == .unknown, UserDefaults.standard.bool(forKey: Model.permissionsReadyKey) { model.loadPermissions() } }
         }
     }
@@ -561,6 +562,15 @@ struct AppInspector: View {
                     Button(L10n.t("收回权限…", "Take Back Permissions…")) {
                         dismiss()
                         model.revokeAsk = RevokeAsk(items: [(r.app.path, model.displayName(r.app), p.held)])
+                    }
+                }
+                if let w = model.startup.owner(path: r.app.path) {
+                    if !model.startupTodo(w).isEmpty {
+                        Button(L10n.t("关掉开机启动…", "Turn Off at Startup…")) { dismiss(); model.startupAsk = StartupAsk(owners: [w]) }
+                    } else if !w.reopenable.isEmpty {
+                        Button(L10n.t("开回开机启动", "Turn On at Startup")) { dismiss(); Task { await model.turnOnStartup([w]) } }.disabled(model.startupBusy || model.freshBusy)
+                    } else if w.startsAtLogin {
+                        Button(L10n.t("在系统设置里关开机启动", "Turn Off Startup in System Settings")) { model.openLoginSettings() }
                     }
                 }
                 if Installer.canUninstall(r.app) {
@@ -596,6 +606,7 @@ struct AppInspector: View {
             out.append((L10n.t("上次更新", "Last update"), "\(Fmt.day(rec.date)) · \(rec.fromVersion) → \(rec.toVersion)"))
         }
         if let p = held(r) { out.append((L10n.t("权限", "Permissions"), p.heldOrdered.map(\.title).joined(separator: " · "))) }
+        if let w = model.startup.owner(path: r.app.path), let t = StartupPage.shortStatus(w) { out.append((L10n.t("启动", "Startup"), t)) }
         return out
     }
 
