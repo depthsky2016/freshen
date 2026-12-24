@@ -110,6 +110,32 @@ public enum HTTP {
         }
         throw last
     }
+
+    /// 目录这种「没有它就什么都查不了」的文件：先连第一处；它失败了马上换下一处，过了 headstart 还没下完就同时连下一处，谁先给出能用的就用谁。
+    /// 原来 getFirst 要等第一处满 60 秒超时才换（12-25 遥测：新用户第一次检查约四分之一要 25 秒以上）。
+    public static func race(_ urls: [URL], timeout: TimeInterval = 60, headstart: TimeInterval = 5, ok: @escaping @Sendable (Data) -> Bool = { !$0.isEmpty },
+                            fetch: @escaping @Sendable (URL, TimeInterval) async throws -> Data = { try await HTTP.get($0, timeout: $1) }) async throws -> Data {
+        enum Step: Sendable { case got(Data), failed, late(Int) }
+        return try await withThrowingTaskGroup(of: Step.self) { g in
+            var started = 0, running = 0
+            func next() {
+                guard started < urls.count else { return }
+                let u = urls[started]; started += 1; running += 1
+                let n = started
+                g.addTask { if let d = try? await fetch(u, timeout), ok(d) { return .got(d) }; return .failed }
+                if n < urls.count { g.addTask { try? await Task.sleep(nanoseconds: UInt64(headstart * 1e9)); return .late(n) } }
+            }
+            next()
+            while let s = try await g.next() {
+                switch s {
+                case .got(let d): g.cancelAll(); return d
+                case .failed: running -= 1; next(); if running == 0 { g.cancelAll(); throw URLError(.cannotLoadFromNetwork) }
+                case .late(let n): if started == n { next() }
+                }
+            }
+            throw URLError(.cannotLoadFromNetwork)
+        }
+    }
 }
 
 /// 有上限的并发执行。

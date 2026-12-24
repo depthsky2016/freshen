@@ -43,7 +43,9 @@ struct HomeView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 // 标题栏和标签栏是一条实底（和页面同色，不滚时看不出来），向上铺到窗口顶，
                 // 内容滚上去时被它挡住，下沿一小段渐隐。原来两者都透明，列表会和标题、搜索框、标签叠在一起（12-08 作者 截图）。
+                // 开场时先收起来，落定了再出现
                 FloatingTabs(page: Binding(get: { page }, set: { if $0 == .mac { model.macPart = nil }; page = $0 })).padding(.top, 10).padding(.bottom, 6)
+                    .opacity(model.showIntro ? 0 : 1).allowsHitTesting(!model.showIntro)
                     .frame(maxWidth: .infinity)
                     .overlay(alignment: .leading) {
                         if page.tab != page || page == .mac && model.macPart != nil {
@@ -94,6 +96,7 @@ struct HomeView: View {
             .onChange(of: query) { _, q in if page == .mac, !q.isEmpty { page = .home } }
             .onChange(of: page) { old, p in
                 if p == .history { beforeHistory = old }
+                if p != .mac { model.showIntro = false }
                 // 搜索词不带进「这台 Mac」和它下面几页，不然整页像是空的
                 if p.tab == .mac { query = "" }
                 // 看过焕新的结果、去了别的标签，下次回来是平时的样子；点进下面几页看原因再返回，结果还在
@@ -118,7 +121,8 @@ struct HomeView: View {
             }
             .overlay(alignment: .bottom) {
                 // 第一次查完问一次要不要开机照看（有提示条时让提示条先说）
-                if model.notice == nil { VStack(spacing: 0) { LoginPrompt(); AutoPrompt() } }
+                // 头一回打开：先让他焕新一次，尝到好处再问
+                if model.notice == nil, !(model.firstVisit && [.looking, .ready, .working].contains(model.macPhase)) { VStack(spacing: 0) { LoginPrompt(); AutoPrompt() } }
             }
             .overlay(alignment: .bottom) {
                 if let n = model.notice {
@@ -135,13 +139,13 @@ struct HomeView: View {
                     .padding(.bottom, 16)
                 }
             }
-            .overlay {
-                if model.showIntro {
-                    IntroView(finish: { page = $0 }).environmentObject(model).transition(.opacity)
-                }
+            // 开场就在「这台 Mac」里放；这次是被带去别的页的，下次打开再放
+            .onAppear { 
+                guard IntroData.isFirst, page == .mac else { return }
+                model.firstVisit = true
+                if IntroData.still { IntroData.markSeen() } else { model.replaying = false; model.showIntro = true }
             }
-            .toolbar(model.showIntro ? .hidden : .automatic, for: .windowToolbar)
-            .onAppear { if IntroData.shouldShow { model.showIntro = true } }
+            .onDisappear { model.firstVisit = false }
             .sheet(item: $model.uninstallPlan) { UninstallSheet(plan: $0).environmentObject(model) }
             .modifier(RevokeConfirm())
             .modifier(StartupConfirm())

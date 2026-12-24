@@ -124,7 +124,7 @@ public final class HomebrewCatalog: @unchecked Sendable {
                 data = old
                 refreshInBackground(to: cache)
             } else {
-                data = try? await HTTP.getFirst(sources, timeout: 60)
+                data = try? await HTTP.race(sources, ok: { $0.first == UInt8(ascii: "[") })
                 if let d = data { try? d.write(to: cache, options: .atomic) }
             }
         }

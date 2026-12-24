@@ -419,7 +419,7 @@
  "Moves %@ apps and %@ leftovers, %@": "アプリ%@個と残りファイル%@件を移動：%@",
  "Send Feedback…": "フィードバックを送信…",
  "Replay Intro": "イントロをもう一度見る",
- "Check Again": "再確認",
+ "Check Again": "もう一度確認",
  "https://freshen.gatheon.com/en/": "https://freshen.gatheon.com/en/",
  "https://freshen.gatheon.com/en/privacy": "https://freshen.gatheon.com/en/privacy",
  "feedback": "フィードバック",
@@ -1014,5 +1014,12 @@
  "Click to leave it as is": "クリックで対象から外す",
  "%@ apps no longer start by themselves": "%@個のAppが起動時に開かなくなりました",
  "Apps with powerful permissions: %@. Not opened in a while: %@": "強い権限を持つApp：%@、長く未使用：%@",
- "Apps with powerful permissions: %@": "強い権限を持つApp：%@"
+ "Apps with powerful permissions: %@": "強い権限を持つApp：%@",
+ "First, a Look at Your Mac": "まずは、あなたの Mac を見てみましょう",
+ "Take This Mac Back to Day One": "この Mac を、買ったばかりの日に",
+ "Keep This Mac Like This?": "この Mac をずっとこの状態に？",
+ "Freshen stays in the menu bar from startup, keeps checking after you close the window, and tells you when updates arrive.": "Freshenは起動時からメニューバーに常駐し、ウインドウを閉じても定期的に確認して、新しいバージョンがあればお知らせします。",
+ "Couldn’t Connect": "ネットワークに接続できませんでした",
+ "Check again once you’re online to see which apps have updates.": "接続してからもう一度確認すると、アップデートのある App が分かります。",
+ "No connection, so updates weren’t checked": "未接続のため、まだ確認していません"
 }

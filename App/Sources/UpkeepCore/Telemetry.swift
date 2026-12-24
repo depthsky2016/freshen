@@ -28,7 +28,7 @@ public enum TelemetryEvent {
         case tab_startup, startup_open_settings, startup_show_scripts, startup_grant, startup_clean, startup_quit_now, startup_undo_all
         case menubar_open_main, menubar_update_all, menubar_check, menubar_quit, open_from_notification, login_prompt_yes, login_prompt_no
         case auto_prompt_yes, auto_prompt_no, reminder_on, reminder_off
-        case password_free_on, password_free_off, intro_skip, intro_done, intro_replay, app_store_all, app_store_one
+        case password_free_on, password_free_off, intro_start, intro_skip, intro_done, intro_replay, app_store_all, app_store_one
     }
     public enum AIClient: String { case claude_code, claude_desktop, codex, cursor, other }
 
@@ -69,6 +69,8 @@ public enum TelemetryEvent {
     case openReady(cached: Bool, ageHours: Double, awayDays: Int, rhythm: String)
     /// 排好的提醒：几条、当时有几个待更新、通知是允许 / 静默送达 / 没有权限
     case reminderPlan(count: Int, pending: Int, auth: String)
+    /// 第一次打开的开场（0.11.0 起，重看的不报）：end 是 landed 看完 / skipped 跳过 / slow 太久没等到 / offline 没连上网；seconds 从打开到落定；updates、startup 是摆出来能一下做掉的各几个
+    case firstLook(end: String, seconds: Double, updates: Int, startup: Int)
     /// 用户点了「请常新补上来源」：这个 App 的名字、标识、版本、签名里的开发者。只在用户点了才发，一个 App 一条
     case sourceRequest(bundleID: String, name: String, version: String, developer: String)
 
@@ -98,6 +100,7 @@ public enum TelemetryEvent {
         case .startupChange: return "startup_change"
         case .openReady: return "open_ready"
         case .reminderPlan: return "reminder_plan"
+        case .firstLook: return "first_look"
         case .sourceRequest: return "source_request"
         }
     }
@@ -128,6 +131,7 @@ public enum TelemetryEvent {
         "startup_change": ["action", "apps", "items", "refused", "at_login_left"],
         "open_ready": ["cached", "age", "away", "rhythm"],
         "reminder_plan": ["count", "pending", "auth"],
+        "first_look": ["end", "seconds", "updates", "startup"],
     ]
 
     public var properties: [String: Any] {
@@ -164,6 +168,7 @@ public enum TelemetryEvent {
         case let .startupSeen(l, a, i, g, b): return ["list": l, "at_login": Bucket.count(a), "idle": Bucket.count(i), "gone": Bucket.count(g), "back": Bucket.count(b)]
         case let .startupChange(act, a, n, r, l): return ["action": Self.safeKey(act), "apps": Bucket.count(a), "items": Bucket.count(n), "refused": Bucket.count(r), "at_login_left": Bucket.count(l)]
         case let .openReady(c, age, away, rhythm): return ["cached": c, "age": Bucket.hours(age), "away": Bucket.count(away), "rhythm": Self.safeKey(rhythm)]
+        case let .firstLook(end, s, u, st): return ["end": Self.safeKey(end), "seconds": Bucket.seconds(s), "updates": Bucket.count(u), "startup": Bucket.count(st)]
         case let .reminderPlan(n, p, auth): return ["count": Bucket.count(n), "pending": Bucket.count(p), "auth": Self.safeKey(auth)]
         }
     }
@@ -329,6 +334,8 @@ public final class Telemetry: @unchecked Sendable {
     public static func installReleaseSink(lib: String) {
         #if DEBUG
         #else
+        // 本机拿发布版走流程时不混进真实数据
+        if ProcessInfo.processInfo.environment["UPKEEP_NO_TELEMETRY"] != nil { return }
         guard let c = config else { return }      // 没配统计地址或 key：不装 sink，什么都不发
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? AIGuide.version
         shared.sink = PostHogSink(host: c.host, apiKey: c.key, lib: lib, appVersion: v, buildKind: "release")

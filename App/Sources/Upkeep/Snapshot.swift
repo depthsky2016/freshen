@@ -40,11 +40,14 @@ enum Snapshot {
                 try? await Task.sleep(nanoseconds: 8_000_000_000)
             }
             // 「这台 Mac」页一次出几种样子：UPKEEP_SNAPSHOT_MAC=ready,working,freed,fresh（按这个先后），文件名带上样子
-            let states = (env["UPKEEP_SNAPSHOT_MAC"] ?? "").split(separator: ",").map(String.init)
+            // 开场出图：UPKEEP_SNAPSHOT_INTRO=0.8,2.5,5.4（秒；第 5 秒开始落定），一个时刻两张
+            let intro = (env["UPKEEP_SNAPSHOT_INTRO"] ?? "").split(separator: ",").map { "t\($0)" }
+            let states = intro.isEmpty ? (env["UPKEEP_SNAPSHOT_MAC"] ?? "").split(separator: ",").map(String.init) : intro
             var shots: [(String, NSAppearance.Name, String)] = []
             for st in states.isEmpty ? [""] : states { for (n, a) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] { shots.append((st.isEmpty ? n : "\(st)-\(n)", a, st)) } }
             for (name, appearance, state) in shots {
-                if appearance == .aqua { SnapshotFixture.mac(model, state) }
+                if !intro.isEmpty { model.firstVisit = true; FirstLook.fixedT = Double(state.dropFirst()) ?? 0; model.showIntro = FirstLook.fixedT! < 5 + FirstLook.landFor }
+                else if appearance == .aqua { SnapshotFixture.mac(model, state) }
                 let view: AnyView
                 switch env["UPKEEP_SNAPSHOT_SHEET"] {
                 case "ignored": view = AnyView(IgnoreListView().environmentObject(model))

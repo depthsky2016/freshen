@@ -23,6 +23,13 @@ public final class Checker: @unchecked Sendable {
     /// 目录过期不到 3 天时先用旧的、后台下新的（常新 App 设成 true；upk 不设）
     public var useStaleCatalog = false
 
+    /// 上一轮连目录都没拿到（断网的新用户）：没有可信的结论
+    public private(set) var blind: Bool {
+        get { openLock.withLock { _blind } }
+        set { openLock.withLock { _blind = newValue } }
+    }
+    nonisolated(unsafe) private var _blind = false
+
     public struct Progress: Sendable { public let done: Int; public let total: Int; public var last: CheckResult? = nil }
 
     /// 同时查多少个 App。大多数时间在等对方服务器回话，不占本机：12-24 本机 164 个要联网的 App 分在 125 个主机上，
@@ -34,6 +41,7 @@ public final class Checker: @unchecked Sendable {
         async let openLoad = OpenCatalog.load(allowStale: useStaleCatalog)
         let catalog = await HomebrewCatalog.load(allowStale: useStaleCatalog)
         open = await openLoad
+        blind = catalog.count == 0
         let brewTokens = Brew.installedCasks()
         let apps = Inventory.scan(roots: roots, brewCasks: catalog.installedCaskApps(tokens: brewTokens))
         let start = Date()
@@ -423,5 +431,22 @@ public enum Shell {
         g.wait()
         p.waitUntilExit()
         return Result(status: p.terminationStatus, stdout: String(decoding: o, as: UTF8.self), stderr: String(decoding: e, as: UTF8.self))
+    }
+}
+
+/// 头一轮检查边查边攒的结果，够九成以后过一会儿就能先摆出来
+public final class EarlyResults: @unchecked Sendable {
+    private let lock = NSLock()
+    public init() {}
+    private var got: [CheckResult] = [], total = 0, nearlyAt: Date?
+    public func add(_ p: Checker.Progress, now: Date = Date()) {
+        lock.withLock {
+            if let r = p.last { got.append(r) }
+            total = p.total
+            if nearlyAt == nil, total > 0, Double(got.count) >= Double(total) * 0.9 { nearlyAt = now }
+        }
+    }
+    public func ready(now: Date = Date()) -> [CheckResult]? {
+        lock.withLock { nearlyAt.map { now.timeIntervalSince($0) >= 3 } == true && got.count < total ? got : nil }
     }
 }

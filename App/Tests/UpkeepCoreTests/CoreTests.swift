@@ -214,6 +214,7 @@ final class TelemetryTests: XCTestCase {
             .permissionsSeen(access: "ready", holding: 85, idle: 7, gone: 11), .permissionRevoke(apps: 3, caps: 5, refused: 0, idleLeft: 4),
             .startupSeen(list: true, atLogin: 12, idle: 3, gone: 1, back: 0), .startupChange(action: "off", apps: 2, items: 3, refused: 0, atLoginLeft: 10),
             .openReady(cached: true, ageHours: 30, awayDays: 6, rhythm: "weekly"), .reminderPlan(count: 4, pending: 12, auth: "quiet"),
+            .firstLook(end: "landed", seconds: 12, updates: 9, startup: 3),
         ]
         for e in events {
             let allowed = TelemetryEvent.allowedKeys[e.name]

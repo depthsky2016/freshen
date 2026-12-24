@@ -124,10 +124,16 @@ final class Model: ObservableObject {
     @Published var freshRun: FreshRun?
     var loadingStartup = false, startupReported = false, startupStale = false
     private var reportedAccess: PermissionAccess?
-    private var loadingPermissions = false
-    private var measuring = false
+    private var loadingPermissions = false, permissionFor: Set<String> = []
+    private var measuring = false, measureStale = false, permissionStale = false
     /// 开场动画（第一次打开放一次，帮助菜单里能再看）
     @Published var showIntro = false
+    /// 这一次打开是不是头一回（开场放过的那次）：标题说清要做什么，开机照看等焕新做完再问
+    @Published var firstVisit = false
+    /// 正在放的是帮助菜单里的重看，不算第一次
+    var replaying = false
+    /// 这一轮没连上网：查不出有没有新版本，不能说「都装好了」
+    @Published private(set) var offline = false
     /// 菜单栏、通知要求主窗口跳到某一页
     @Published var goToPage: HomePage?
     /// 「这台 Mac」点开的是哪一张大卡；nil 是四张都在的首页
@@ -524,7 +530,11 @@ final class Model: ObservableObject {
         // 进度攒一攒再交给界面：原来每查完一个 App 就改一次 progress 和 live，几百个 App 就是几百次整窗重画（12-11 卡顿）。
         // 现在最多每 0.15 秒交一次，最后一个一定交。
         let buffer = ProgressBuffer()
+        let early = results.isEmpty && !Env.snapshot ? EarlyResults() : nil
+        let peek = early.map { e in Task { @MainActor in await self.showEarly(e) } }
+        defer { peek?.cancel() }
         let r = await checker.run(trigger: trigger) { p in
+            early?.add(p)
             guard buffer.add(p.done, p.total, p.last.map { ($0.app.path, Model.hasUpdate($0.status)) }) else { return }
             Task { @MainActor in
                 let (done, total, lives) = buffer.drain()
@@ -532,6 +542,7 @@ final class Model: ObservableObject {
                 if !lives.isEmpty { self.live.merge(lives) { _, b in b } }
             }
         }
+        peek?.cancel()
         let (doneN, totalN, rest) = buffer.drain()
         if totalN > 0 { progress = (doneN, totalN) }
         if !rest.isEmpty { live.merge(rest) { _, b in b } }
@@ -559,6 +570,7 @@ final class Model: ObservableObject {
         let failedNow = failed.count
         let broken = Task.isCancelled || failedNow > (failedBefore.map { $0 * 2 + 20 } ?? max(40, r.count / 5))
         cacheOK = !broken
+        if offline != (broken || checker.blind) { offline = broken || checker.blind }
         if !broken { cacheDate = lastChecked; saveCache() }
         refreshBackupSize()
         // 提醒按现在查到的数重排（原来是开着时查到就发、一天最多一条；现在一周一条，见 Reminders）
@@ -569,6 +581,23 @@ final class Model: ObservableObject {
         await installDueNewReleases()
     }
 
+    /// 手上还没有结果的那一轮：查到九成、又过了 3 秒，先把查到的摆出来，剩下几个多半卡在连不上的服务器上，查完再补。
+    /// 一个能装的都还没有就不提前，免得先说「都好了」又冒出来。
+    func showEarly(_ e: EarlyResults) async {
+        while !Task.isCancelled {
+            if let part = e.ready(), part.contains(where: {
+                // 只有能一下装好的才值得提前；大版本、App Store 的不算，不然首页会先说「清爽如新」
+                if case .updateAvailable(let i) = $0.status { return Verdict.of($0.app, i).kind == .safe }; return false
+            }) {
+                guard results.isEmpty else { return }
+                results = part.sorted { $0.app.name.localizedStandardCompare($1.app.name) == .orderedAscending }
+                HangWatch.log.notice("mark early_shown \(part.count, privacy: .public)")
+                return
+            }
+            try? await Task.sleep(nanoseconds: 300_000_000)
+        }
+    }
+
     /// 常新有新版就自己装上并重新打开（0.8.15 起）。之前只在用户点了自己那一行才装，
     /// 12-11 遥测：有人 12-10 还开着 0.8.3、有人 12-09 还开着 0.8.5，之后修的问题全没到他们手上。
     /// 只在手上没别的事时做：没在装、没在批量装；只换 /Applications 里的正式包；同一版 24 小时内没装上过才试。
@@ -576,7 +605,7 @@ final class Model: ObservableObject {
     static let justUpdatedKey = "selfUpdatedFrom"
     func updateSelfIfDue() async -> Bool {
         guard allowAuto, !Env.snapshot, Bundle.main.bundlePath.hasPrefix("/Applications/"),
-              !installingAll, !anyWorking,
+              !installingAll, !anyWorking, !freshBusy,
               let u = allUpdates.first(where: { $0.result.app.bundleID == Bundle.main.bundleIdentifier }),
               !failedRecently(u) else { return false }
         let from = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -697,10 +726,12 @@ final class Model: ObservableObject {
     /// 装勾选的修复版和小版本（自动规则时装全部）：一次最多同时 3 个；「停止」只停还没开始的。
     /// 返回这一批的结果；没装成这一批（别处正在装、没有要装的）是 nil
     @discardableResult
-    func installSafe(initiator: Initiator = .manual) async -> RunSummary? {
+    /// only：只装这几个（焕新时按用户按下那一刻看到的，中途新查出来的不带上）
+    func installSafe(initiator: Initiator = .manual, only: Set<String>? = nil) async -> RunSummary? {
         guard !installingAll else { return nil }
         let todoAll = (initiator.rule == nil ? selectedUpdates : safeUpdates).filter { u in
             if case .working = rowStates[u.result.id] { return false }
+            if let only, !only.contains(u.result.id) { return false }
             // 自动更新：同一版本 24 小时内没装上过就不再反复下载（Hve Notes、Warp 一晚上重试了好几次）
             if initiator.rule != nil, failedRecently(u) { return false }
             // 要过系统安装器的只在用户自己点的时候装
@@ -837,7 +868,9 @@ final class Model: ObservableObject {
 
     /// 算各 App 占多大（有缓存，只有新装和换了版本的要重算）；正在算时再叫不重复算
     func measureFootprints() {
-        guard !measuring, !results.isEmpty else { return }
+        guard !results.isEmpty else { return }
+        // 量的时候清单又变了：记下来，量完再量一遍，后补上的 App 不能漏
+        guard !measuring else { measureStale = true; return }
         measuring = true
         let apps = results.map(\.app).filter { Installer.canUninstall($0) && !$0.hints.isApple }
         Task.detached(priority: .utility) {
@@ -850,6 +883,7 @@ final class Model: ObservableObject {
             await MainActor.run {
                 if self.footprints != all { self.footprints = all }
                 self.measuring = false
+                if self.measureStale { self.measureStale = false; self.measureFootprints() }
             }
         }
     }
@@ -863,8 +897,11 @@ final class Model: ObservableObject {
 
     /// seen：用户真的打开了权限页或简介。「这台 Mac」页在后台读的不算进「看过权限页」的统计
     func refreshPermissions(seen: Bool = true) async {
-        guard !loadingPermissions, !results.isEmpty else { return }
+        guard !results.isEmpty else { return }
+        guard !loadingPermissions else { if Set(results.map(\.id)) != permissionFor { permissionStale = true }; return }
         loadingPermissions = true
+        permissionFor = Set(results.map(\.id))
+        defer { if permissionStale { permissionStale = false; Task { await refreshPermissions(seen: seen) } } }
         let installed = results.map { (bundleID: $0.app.bundleID, path: $0.app.path) }
         let listed = libraryApps.map(\.app.path)
         let runningNow = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.path }.compactMap(PermissionStore.topApp))

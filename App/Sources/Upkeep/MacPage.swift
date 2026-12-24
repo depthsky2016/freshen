@@ -49,12 +49,13 @@ extension Model {
             withAnimation(.snappy(duration: 0.3)) { freshRun = run }
         }
         if !run.ids.isEmpty {
-            if let r = await installSafe() { run.updated = r.installed + r.already; run.waiting = r.waiting; run.failed = r.failed }
+            if let r = await installSafe(only: Set(run.ids)) { run.updated = r.installed + r.already; run.waiting = r.waiting; run.failed = r.failed }
             await measureStartup()   // 装的这会儿，有的可能已经被用户退出了
         }
         // 什么都没做成（取消了密码、别处正在装）：回到原来的样子，不说「焕新好了」
         let nothing = run.updated + run.waiting + run.failed + run.startup == 0
         withAnimation(.snappy(duration: 0.35)) { freshRun = nothing ? nil : run; freshBusy = false }
+        if !nothing { firstVisit = false }
     }
 
     var freshMonth: MacFresh.Month {
@@ -71,6 +72,7 @@ struct MacPage: View {
     @State private var expanded: Set<String> = []
     @State private var picks = MacPicks()
     @State private var shine = 0
+    @StateObject private var look = FirstLook()
 
     var body: some View {
         ZStack {
@@ -88,9 +90,50 @@ struct MacPage: View {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             if !Task.isCancelled, model.footprints.isEmpty { model.measureFootprints() }
         }
-        .onAppear { if Env.snapshot { snapshotPicks() } }
+        .onAppear { if Env.snapshot { snapshotPicks(); if model.showIntro { look.begin(); if FirstLook.fixedT! >= 5 { look.land(landIDs) } } } }
+        .task(id: model.showIntro) { if model.showIntro, !Env.snapshot { await firstLook() } }
+        .onChange(of: tick.live.count) { _, _ in if model.showIntro { look.saw(tick.live) } }
         .onChange(of: model.results.count) { _, _ in if !Env.snapshot { load(); model.measureFootprints() } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in load() }
+    }
+
+    /// 落定时要飞到上面两角的（每角先露两排）
+    var landIDs: [String] { sortedUpdates.prefix(8).map(\.result.app.path) + model.startupToOffer.prefix(8).compactMap(\.path) }
+
+    /// 开场从头到尾：图标出来，等查完，落到四角，换成首页本身
+    func firstLook() async {
+        let first = !model.replaying
+        look.begin()
+        if first { model.ui(.intro_start) }
+        if !first || !tick.live.isEmpty { look.saw(Dictionary(model.results.map { ($0.id, false) }, uniquingKeysWith: { a, _ in a }).merging(tick.live) { _, b in b }) }
+        let icons = Task { await look.loadIcons() }
+        defer { icons.cancel() }
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        shine += 1
+        var end = "landed"
+        while !Task.isCancelled {
+            let t = look.t(Date())
+            if model.macPhase != .looking, t >= FirstLook.minShow { break }
+            if t >= FirstLook.maxShow { end = "slow"; break }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        let s = look.t(Date())
+        if !Task.isCancelled, end == "landed" {
+            withAnimation(.easeInOut(duration: 0.45)) { look.land(landIDs) }
+            try? await Task.sleep(nanoseconds: UInt64(FirstLook.landFor * 1e9))
+        }
+        // 点了跳过、去了别的页、关了窗口：showIntro 已经关掉或这一页没了，都算看过
+        if Task.isCancelled { end = "skipped" }
+        if first {
+            IntroData.markSeen()
+            if end != "slow" { model.ui(end == "skipped" ? .intro_skip : .intro_done) }
+            if end == "landed", model.offline { end = "offline" }
+            Telemetry.shared.track(.firstLook(end: end, seconds: look.t(Date()), updates: model.pendingCount, startup: model.startupToOffer.count))
+        }
+        HangWatch.log.notice("mark intro_end \(end, privacy: .public) \(s, privacy: .public)")
+        if model.showIntro { withAnimation(.easeOut(duration: 0.3)) { model.showIntro = false } }
+        model.replaying = false
+        if end == "landed" { shine += 1 }
     }
 
     /// 出图核对勾选后的样子
@@ -115,15 +158,15 @@ struct MacPage: View {
             let room = min(g.size.width, 1320) - 88 - side * 2 - 40, wide = min(660, room, max(200, g.size.height - 330) * 1.68)
             ScrollView {
                 VStack(spacing: 0) {
-                    header(phase)
+                    if model.showIntro, !look.landing { opening } else { header(phase).transition(.opacity) }
                     HStack(alignment: .top, spacing: 20) {
-                        VStack(alignment: .leading, spacing: 0) { updatesCard(phase); Spacer(minLength: 30); permissionsCard }.frame(width: side, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 0) { updatesCard(phase); Spacer(minLength: 30); permissionsCard }.frame(width: side, alignment: .leading).opacity(model.showIntro ? 0 : 1)
                         VStack(spacing: 0) {
-                            MacPicture(shine: shine).frame(width: wide, height: wide / 1.68, alignment: .bottom)
-                            action(phase).padding(.top, 26)
+                            MacPicture(shine: shine).frame(width: wide, height: wide / 1.68, alignment: .bottom).landing(LandingKey.mac, model.showIntro)
+                            if model.showIntro { progress.opacity(look.landing ? 0 : 1).padding(.top, 26) } else { action(phase).padding(.top, 26).transition(.opacity) }
                         }
                         .frame(maxWidth: .infinity)
-                        VStack(alignment: .trailing, spacing: 0) { startupCard(phase); Spacer(minLength: 30); uninstallCard }.frame(width: side, alignment: .trailing)
+                        VStack(alignment: .trailing, spacing: 0) { startupCard(phase); Spacer(minLength: 30); uninstallCard }.frame(width: side, alignment: .trailing).opacity(model.showIntro ? 0 : 1)
                     }
                     .frame(minHeight: min(560, g.size.height - 200))
                     .fixedSize(horizontal: false, vertical: true)
@@ -132,6 +175,19 @@ struct MacPage: View {
                 .padding(.horizontal, 44).padding(.top, min(90, max(20, (g.size.height - 640) / 2.4))).padding(.bottom, 28)
                 .frame(maxWidth: 1320).frame(maxWidth: .infinity)
             }
+            .environment(\.landingOn, model.showIntro).disabled(model.showIntro)
+            .overlayPreferenceValue(LandingKey.self) { spots in
+                if model.showIntro, let m = spots[LandingKey.mac] {
+                    FirstLookCanvas(look: look, updates: Set(sortedUpdates.map(\.result.app.path)).union(tick.live.filter(\.value).map(\.key)), mac: g[m], targets: spots.mapValues { g[$0] })
+                        .transition(.opacity)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if model.showIntro, !look.landing {
+                    Button(L10n.t("跳过", "Skip")) { withAnimation(.easeOut(duration: 0.3)) { model.showIntro = false } }
+                        .buttonStyle(UPLink()).font(UP.body).keyboardShortcut(.cancelAction).padding(24)
+                }
+            }
         }
         .onChange(of: phase) { old, new in if old == .working, new == .done || new == .fresh { shine += 1 } }
     }
@@ -139,6 +195,26 @@ struct MacPage: View {
     func load() {
         model.loadStartup(seen: false)
         if UserDefaults.standard.bool(forKey: Model.permissionsReadyKey) { Task { await model.refreshPermissions(seen: false) } }
+    }
+
+    // MARK: 开场
+
+    var opening: some View {
+        VStack(spacing: 7) {
+            title(L10n.t("先看看你的 Mac", "First, a Look at Your Mac"))
+            note(tick.progress.total > 0 ? L10n.t("查新版本 \(tick.progress.done) / \(tick.progress.total)", "Checking for new versions, \(tick.progress.done) of \(tick.progress.total)")
+                                         : L10n.t("装了哪些 App，哪些跟着开机启动", "Which apps are installed and which start by themselves"))
+        }
+        .multilineTextAlignment(.center).frame(maxWidth: 720).transition(.opacity)
+    }
+
+    /// 真的查到哪了，不演
+    var progress: some View {
+        let p = tick.progress
+        return Capsule().fill(Color.primary.opacity(0.1)).frame(width: 240, height: 5).overlay(alignment: .leading) {
+            Capsule().fill(UP.accent).frame(width: 240 * (p.total > 0 ? max(0.03, Double(p.done) / Double(p.total)) : 0.03), height: 5)
+        }
+        .animation(.snappy, value: p.done).frame(height: 46)
     }
 
     // MARK: 上面两行字
@@ -151,7 +227,7 @@ struct MacPage: View {
                 note(tick.progress.total > 0 ? L10n.t("查新版本 \(tick.progress.done) / \(tick.progress.total)", "Checking for new versions, \(tick.progress.done) of \(tick.progress.total)")
                                              : L10n.t("装了哪些 App，哪些跟着开机启动", "Which apps are installed and which start by themselves"))
             case .ready:
-                title(L10n.t("像刚买来那天", "Like the Day You Got It"))
+                title(model.firstVisit ? L10n.t("让这台 Mac 回到刚买来那天", "Take This Mac Back to Day One") : L10n.t("像刚买来那天", "Like the Day You Got It"))
                 note(plan)
             case .working:
                 title(L10n.t("正在焕新这台 Mac", "Freshening this Mac"))
@@ -163,6 +239,9 @@ struct MacPage: View {
                 note(waiting > 0 ? L10n.t("\(waiting) 个正在用，退出后自动换上新版本。", "\(waiting) in use; they update when you quit them.")
                      : model.failedInstalls.count > 0 ? L10n.t("\(model.failedInstalls.count) 个没装上，原因在「更新」里。", "\(model.failedInstalls.count) didn’t install. See why in Updates.")
                      : clean ? L10n.t("以后有新冒出来的，会在这里提出来。", "Anything new that turns up will show here.") : L10n.t("没装的新版本还留在「更新」里。", "The updates you skipped are still in Updates."))
+            case .fresh where model.offline:
+                title(L10n.t("这次没连上网络", "Couldn’t Connect"))
+                note(L10n.t("连上以后再查一次，就知道哪些 App 有新版本。", "Check again once you’re online to see which apps have updates."))
             case .fresh:
                 let n = model.atLoginCount, left = !model.failedInstalls.isEmpty || !model.waitingForQuit.isEmpty
                 title(left ? L10n.t("能装的都装好了", "All caught up") : L10n.t("这台 Mac 清爽如新", "This Mac feels new again"))
@@ -208,7 +287,13 @@ struct MacPage: View {
                 .frame(maxWidth: 320).padding(.top, 14)
             } else { ProgressView().controlSize(.small).frame(height: 46) }
         case .done: result
-        case .fresh: month
+        case .fresh where model.offline:
+            Button(L10n.t("再查一次", "Check Again")) { Task { await model.check() } }.buttonStyle(PillStyle(prominent: true)).fixedSize().disabled(model.checking)
+        case .fresh:
+            // 刚买来的新 Mac，没什么可焕新的：给他找 App 的地方
+            if model.freshMonth.isEmpty, model.results.filter({ !$0.app.hints.isApple }).count < 10 {
+                Button(L10n.t("去严选看看", "Browse Picks")) { go(.discover) }.buttonStyle(PillStyle(prominent: true)).fixedSize()
+            } else { month }
         }
     }
 
@@ -303,7 +388,7 @@ struct MacPage: View {
                 }
             }
         } else {
-            corner(.updates, L10n.t("更新", "Updates"), model.lastChecked == nil ? L10n.t("正在检查…", "Checking…") : look.isEmpty ? L10n.t("能装的都装好了", "All caught up")
+            corner(.updates, L10n.t("更新", "Updates"), model.lastChecked == nil ? L10n.t("正在检查…", "Checking…") : model.offline ? L10n.t("没连上，还没查新版本", "No connection, so updates weren’t checked") : look.isEmpty ? L10n.t("能装的都装好了", "All caught up")
                     : L10n.t("\(look.count) 个要你看过", "\(look.count) need a look")) { say in peeks(look, say) { _ in open(.updates) } }
         }
     }
@@ -488,6 +573,7 @@ struct CornerIcon: View {
     var tap: (() -> Void)?
     @State private var hover = false
     @State private var said: String?
+    @Environment(\.landingOn) private var landingOn
 
     init(say: Binding<String?>, name: String, note: String = "", path: String, kind: StartupOwner.Kind = .app, warn: Bool = false, off: Bool? = nil, state: RowState = .idle, tap: (() -> Void)? = nil) {
         _say = say; self.name = name; self.note = note; self.path = path; self.kind = kind; self.warn = warn; self.off = off; self.state = state; self.tap = tap
@@ -513,7 +599,7 @@ struct CornerIcon: View {
                 }
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).landing(path, landingOn)
         .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hover = h && tap != nil }; if h { speak() } else { hush() } }
         .onChange(of: line) { _, _ in if said != nil, say == said { speak() } }
         .onDisappear { hush() }

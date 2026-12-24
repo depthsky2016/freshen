@@ -419,7 +419,7 @@
  "Moves %@ apps and %@ leftovers, %@": "Déplace %@ apps et %@ résidus, %@",
  "Send Feedback…": "Envoyer un commentaire…",
  "Replay Intro": "Revoir l’introduction",
- "Check Again": "Revérifier",
+ "Check Again": "Vérifier à nouveau",
  "https://freshen.gatheon.com/en/": "https://freshen.gatheon.com/en/",
  "https://freshen.gatheon.com/en/privacy": "https://freshen.gatheon.com/en/privacy",
  "feedback": "commentaires",
@@ -1014,5 +1014,12 @@
  "Click to leave it as is": "Cliquer pour la laisser telle quelle",
  "%@ apps no longer start by themselves": "%@ apps ne démarrent plus seules",
  "Apps with powerful permissions: %@. Not opened in a while: %@": "Apps aux autorisations étendues : %@. Inutilisées : %@",
- "Apps with powerful permissions: %@": "Apps aux autorisations étendues : %@"
+ "Apps with powerful permissions: %@": "Apps aux autorisations étendues : %@",
+ "First, a Look at Your Mac": "Regardons d’abord votre Mac",
+ "Take This Mac Back to Day One": "Ce Mac, comme au premier jour",
+ "Keep This Mac Like This?": "Garder ce Mac dans cet état ?",
+ "Freshen stays in the menu bar from startup, keeps checking after you close the window, and tells you when updates arrive.": "Freshen reste dans la barre des menus dès le démarrage, continue de vérifier fenêtre fermée et vous signale les nouvelles versions.",
+ "Couldn’t Connect": "Connexion impossible",
+ "Check again once you’re online to see which apps have updates.": "Vérifiez à nouveau une fois en ligne pour voir quelles apps ont une mise à jour.",
+ "No connection, so updates weren’t checked": "Pas de connexion, mises à jour non vérifiées"
 }

@@ -1014,5 +1014,12 @@
  "Click to leave it as is": "클릭하면 그대로 두기",
  "%@ apps no longer start by themselves": "앱 %@개가 더 이상 시작할 때 열리지 않습니다",
  "Apps with powerful permissions: %@. Not opened in a while: %@": "민감한 권한이 있는 앱: %@, 오래 안 쓴 앱: %@",
- "Apps with powerful permissions: %@": "민감한 권한이 있는 앱: %@"
+ "Apps with powerful permissions: %@": "민감한 권한이 있는 앱: %@",
+ "First, a Look at Your Mac": "먼저 Mac을 살펴볼게요",
+ "Take This Mac Back to Day One": "이 Mac을 처음 산 날처럼",
+ "Keep This Mac Like This?": "이 Mac을 계속 이렇게 유지할까요?",
+ "Freshen stays in the menu bar from startup, keeps checking after you close the window, and tells you when updates arrive.": "Freshen은 시작할 때부터 메뉴 막대에 머물며, 창을 닫아도 주기적으로 확인하고 새 버전이 나오면 알려 줍니다.",
+ "Couldn’t Connect": "네트워크에 연결하지 못했어요",
+ "Check again once you’re online to see which apps have updates.": "연결한 뒤 다시 확인하면 업데이트가 있는 앱을 알 수 있어요.",
+ "No connection, so updates weren’t checked": "연결되지 않아 아직 확인하지 못했어요"
 }

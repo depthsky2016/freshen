@@ -1120,61 +1120,6 @@
   "file": "Home.swift"
  },
  {
-  "zh": "去更新",
-  "en": "See Updates",
-  "file": "Intro.swift"
- },
- {
-  "zh": "去严选看看",
-  "en": "Browse Picks",
-  "file": "Intro.swift"
- },
- {
-  "zh": "先逛逛严选",
-  "en": "Browse Picks First",
-  "file": "Intro.swift"
- },
- {
-  "zh": "看看这台 Mac 上都装了什么",
-  "en": "Looking at what's on this Mac",
-  "file": "Intro.swift"
- },
- {
-  "zh": "正在查新版本",
-  "en": "Checking for new versions",
-  "file": "Intro.swift"
- },
- {
-  "zh": "找到 %@ 个 App",
-  "en": "Found %@ apps",
-  "file": "Intro.swift"
- },
- {
-  "zh": "%@ 个 App 有新版本",
-  "en": "%@ apps have updates",
-  "file": "Intro.swift"
- },
- {
-  "zh": "%@ 个 App 都是最新的",
-  "en": "All %@ apps are up to date",
-  "file": "Intro.swift"
- },
- {
-  "zh": "点一下就装好；装出问题，3 天内能退回旧版。",
-  "en": "One click to install. If something breaks, roll back within 3 days.",
-  "file": "Intro.swift"
- },
- {
-  "zh": "常新会接着照看，有新版本再告诉你。",
-  "en": "Freshen keeps watch and tells you when something new arrives.",
-  "file": "Intro.swift"
- },
- {
-  "zh": "跳过",
-  "en": "Skip",
-  "file": "Intro.swift"
- },
- {
   "zh": "收起",
   "en": "Hide",
   "file": "Library.swift"
@@ -1855,8 +1800,13 @@
   "file": "Library.swift"
  },
  {
-  "zh": "正在看这台 Mac",
-  "en": "Looking at this Mac",
+  "zh": "跳过",
+  "en": "Skip",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "先看看你的 Mac",
+  "en": "First, a Look at Your Mac",
   "file": "MacPage.swift"
  },
  {
@@ -1867,6 +1817,16 @@
  {
   "zh": "装了哪些 App，哪些跟着开机启动",
   "en": "Which apps are installed and which start by themselves",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "正在看这台 Mac",
+  "en": "Looking at this Mac",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "让这台 Mac 回到刚买来那天",
+  "en": "Take This Mac Back to Day One",
   "file": "MacPage.swift"
  },
  {
@@ -1912,6 +1872,16 @@
  {
   "zh": "没装的新版本还留在「更新」里。",
   "en": "The updates you skipped are still in Updates.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "这次没连上网络",
+  "en": "Couldn’t Connect",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "连上以后再查一次，就知道哪些 App 有新版本。",
+  "en": "Check again once you’re online to see which apps have updates.",
   "file": "MacPage.swift"
  },
  {
@@ -1967,6 +1937,16 @@
  {
   "zh": "旧版本留 3 天，关掉的随时能开回来。",
   "en": "Old versions are kept for 3 days, and anything turned off can be turned back on.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "再查一次",
+  "en": "Check Again",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "去严选看看",
+  "en": "Browse Picks",
   "file": "MacPage.swift"
  },
  {
@@ -2077,6 +2057,11 @@
  {
   "zh": "正在检查…",
   "en": "Checking…",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "没连上，还没查新版本",
+  "en": "No connection, so updates weren’t checked",
   "file": "MacPage.swift"
  },
  {
@@ -2252,6 +2237,11 @@
  {
   "zh": "这些要你看过再装",
   "en": "These need a look from you",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "%@ 个 App 有新版本",
+  "en": "%@ apps have updates",
   "file": "MacSections.swift"
  },
  {
@@ -2445,13 +2435,13 @@
   "file": "MenuBar.swift"
  },
  {
-  "zh": "让常新开机时在菜单栏里照看着？",
-  "en": "Let Freshen look after your apps from the menu bar?",
+  "zh": "让这台 Mac 一直这样？",
+  "en": "Keep This Mac Like This?",
   "file": "MenuBar.swift"
  },
  {
-  "zh": "关掉窗口后它也会定时检查，有新版本时告诉你，不用每次想起来再打开。",
-  "en": "It keeps checking after you close the window and tells you when updates arrive.",
+  "zh": "常新开机时待在菜单栏里，关掉窗口也会定时检查，有新版本时告诉你。",
+  "en": "Freshen stays in the menu bar from startup, keeps checking after you close the window, and tells you when updates arrive.",
   "file": "MenuBar.swift"
  },
  {

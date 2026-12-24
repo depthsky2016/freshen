@@ -283,9 +283,9 @@ struct LoginPrompt: View {
             HStack(spacing: 12) {
                 Image(systemName: "menubar.arrow.up.rectangle").font(.system(size: 18)).foregroundStyle(UP.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.t("让常新开机时在菜单栏里照看着？", "Let Freshen look after your apps from the menu bar?")).font(UP.strong)
-                    Text(error ?? L10n.t("关掉窗口后它也会定时检查，有新版本时告诉你，不用每次想起来再打开。",
-                                         "It keeps checking after you close the window and tells you when updates arrive."))
+                    Text(L10n.t("让这台 Mac 一直这样？", "Keep This Mac Like This?")).font(UP.strong)
+                    Text(error ?? L10n.t("常新开机时待在菜单栏里，关掉窗口也会定时检查，有新版本时告诉你。",
+                                         "Freshen stays in the menu bar from startup, keeps checking after you close the window, and tells you when updates arrive."))
                         .font(UP.small).foregroundStyle(.secondary)
                 }
                 Spacer()

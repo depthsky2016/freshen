@@ -1014,5 +1014,12 @@
  "Click to leave it as is": "Klicken, um es auszunehmen",
  "%@ apps no longer start by themselves": "%@ Apps starten nicht mehr von selbst",
  "Apps with powerful permissions: %@. Not opened in a while: %@": "Apps mit weitreichenden Rechten: %@. Lange ungenutzt: %@",
- "Apps with powerful permissions: %@": "Apps mit weitreichenden Rechten: %@"
+ "Apps with powerful permissions: %@": "Apps mit weitreichenden Rechten: %@",
+ "First, a Look at Your Mac": "Erst ein Blick auf deinen Mac",
+ "Take This Mac Back to Day One": "Dieser Mac, wieder wie am ersten Tag",
+ "Keep This Mac Like This?": "Soll dieser Mac so bleiben?",
+ "Freshen stays in the menu bar from startup, keeps checking after you close the window, and tells you when updates arrive.": "Freshen bleibt ab dem Start in der Menüleiste, prüft auch bei geschlossenem Fenster weiter und meldet neue Versionen.",
+ "Couldn’t Connect": "Keine Verbindung",
+ "Check again once you’re online to see which apps have updates.": "Prüfe erneut, sobald du online bist, um zu sehen, welche Apps Updates haben.",
+ "No connection, so updates weren’t checked": "Keine Verbindung, Updates nicht geprüft"
 }
