@@ -75,7 +75,8 @@ enum Snapshot {
                 case "inspector":   // 简介浮窗的内容
                     let failedID = env["UPKEEP_SNAPSHOT_FAIL"] != nil ? model.rowStates.first(where: { if case .failed = $0.value { return true }; return false })?.key : nil
                     let held = Env.snapshotPermInspector ? model.results.filter { (model.permissions.apps[$0.app.path]?.held.count ?? 0) > 1 }.map(\.id).sorted().first : nil
-                    let id = held ?? failedID ?? model.toConfirm.first?.result.id ?? model.safeUpdates.first?.result.id ?? model.upToDate.first?.id
+                    let named = env["UPKEEP_SNAPSHOT_APP"].flatMap { n in model.results.first { $0.app.name == n }?.id }
+                    let id = named ?? held ?? failedID ?? model.toConfirm.first?.result.id ?? model.safeUpdates.first?.result.id ?? model.upToDate.first?.id
                     view = AnyView(AppInspector(selection: id, ask: { _ in }, allow: { _ in }, inPopover: true).environmentObject(model).background(UP.panel))
                 default:
                     let tab = env["UPKEEP_SNAPSHOT_TAB"] ?? ""

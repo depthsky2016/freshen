@@ -1270,18 +1270,68 @@
   "file": "Library.swift"
  },
  {
+  "zh": "到官网更新",
+  "en": "Update from the Developer’s Site",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "官网出了新版本。常新拿不到能核对的安装包，点开带你去下载页。",
+  "en": "The developer’s site has a newer version. Freshen can’t get a package it can verify, so it takes you to the download page.",
+  "file": "Library.swift"
+ },
+ {
   "zh": "已是最新",
   "en": "Up to Date",
   "file": "Library.swift"
  },
  {
-  "zh": "常新管不到的",
-  "en": "Not Covered",
+  "zh": "由 Setapp 更新",
+  "en": "Updated by Setapp",
   "file": "Library.swift"
  },
  {
-  "zh": "没找到更新来源，或由 Setapp 更新，或你设置了不更新。",
-  "en": "No update source found, managed by Setapp, or ignored by you.",
+  "zh": "这些是从 Setapp 装的，Setapp 会替你更新。",
+  "en": "Installed from Setapp, which keeps them updated.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "它们自己会更新",
+  "en": "They Update Themselves",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "自带更新功能，或是浏览器装的网页 App。打开它们时会自己检查新版本。",
+  "en": "These have their own updater, or are web apps installed by a browser. They check for new versions when you open them.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "到官网看新版本",
+  "en": "Check the Developer’s Site",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "开发者没有公开能自动核对的更新地址。点开能看到它是谁做的，并带你去官网。",
+  "en": "The developer doesn’t publish an update feed Freshen can verify. Open one to see who made it and go to its site.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "没有开发者签名的",
+  "en": "Not Signed by a Developer",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "没有开发者的正式签名：自己构建的、从源码装的，或开源项目没签名的版本。常新核对不了它的安装包，所以不替它更新。",
+  "en": "Not signed for release: built by you, installed from source, or an unsigned open-source build. Freshen can’t verify its packages, so it doesn’t update it.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "你设置了不更新的",
+  "en": "Ignored by You",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "可以在设置的「更新规则」里改回来。",
+  "en": "Change this in Settings › Rules.",
   "file": "Library.swift"
  },
  {
@@ -1375,6 +1425,11 @@
   "file": "Library.swift"
  },
  {
+  "zh": "点一下到官网下载 %@",
+  "en": "Click to get %@ from the developer’s site",
+  "file": "Library.swift"
+ },
+ {
   "zh": "大版本 ",
   "en": "Major ",
   "file": "Library.swift"
@@ -1427,6 +1482,11 @@
  {
   "zh": "类型",
   "en": "Kind",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "来源",
+  "en": "Source",
   "file": "Library.swift"
  },
  {
@@ -1485,23 +1545,8 @@
   "file": "Library.swift"
  },
  {
-  "zh": "这个 App 由 Setapp 更新。",
-  "en": "This app updates through Setapp.",
-  "file": "Library.swift"
- },
- {
-  "zh": "你设置了不更新它，可以在设置的「更新规则」里改回来。",
-  "en": "You chose not to update it; change this in Settings › Rules.",
-  "file": "Library.swift"
- },
- {
-  "zh": "这次没查到新版本：%@",
-  "en": "Couldn’t check this time: %@",
-  "file": "Library.swift"
- },
- {
-  "zh": "没找到它的更新来源，常新暂时管不到它。",
-  "en": "No update source found for this app.",
+  "zh": "官网出了新版本。常新拿不到能核对的安装包，所以不替你装，带你去它的下载页。",
+  "en": "The developer’s site has a newer version. Freshen can’t get a package it can verify, so it takes you to the download page instead.",
   "file": "Library.swift"
  },
  {
@@ -1555,8 +1600,133 @@
   "file": "Library.swift"
  },
  {
+  "zh": "到官网下载 %@",
+  "en": "Get %@ from the Site",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "打开官网",
+  "en": "Open Its Site",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "搜它的官网",
+  "en": "Search for Its Site",
+  "file": "Library.swift"
+ },
+ {
   "zh": "问 AI 怎么更新",
   "en": "Ask AI How to Update",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "请常新补上这 %@ 个的来源",
+  "en": "Ask Freshen to Add These %@",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "没发出去，连上网后再点一次。",
+  "en": "That didn’t go through. Try again once you’re online.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "会把这些 App 的名字、标识、版本号和开发者名字发给我们，用来查官网和最新版本，查到后这里会自己更新。",
+  "en": "Sends these apps’ names, identifiers, versions and developer names to us so we can find their sites and latest versions. This list updates itself once we do.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "已经收到，查到官网和最新版本后这里会自己更新，一般一两天。",
+  "en": "Got it. This list updates itself once we find their sites and latest versions, usually within a day or two.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "系统自带",
+  "en": "Built in",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "App 自带的更新地址",
+  "en": "The app’s own update feed",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "开发者官网",
+  "en": "Developer’s site",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "App 自己更新",
+  "en": "Updates itself",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "浏览器装的网页 App",
+  "en": "Web app from a browser",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "没有开发者签名",
+  "en": "Not signed by a developer",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "这个 App 是从 Setapp 装的，由 Setapp 更新。",
+  "en": "Installed from Setapp, which updates it.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "你设置了不更新它，可以在设置的「更新规则」里改回来。",
+  "en": "You chose not to update it; change this in Settings › Rules.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "它自带的更新地址这次没连上：%@",
+  "en": "Its own update feed couldn’t be reached this time: %@",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "这个 App 自带更新功能，打开它时会自己检查新版本。",
+  "en": "This app has its own updater and checks for new versions when you open it.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "这是浏览器装的网页 App，内容跟着网页走，不用更新。",
+  "en": "A web app installed by a browser. It follows the website and needs no updates.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "它没有开发者的正式签名：自己构建的、从源码装的，或开源项目没签名的版本。常新核对不了它的安装包，所以不替它更新。",
+  "en": "Not signed for release: built by you, installed from source, or an unsigned open-source build. Freshen can’t verify its packages, so it doesn’t update it.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "开发者没有公开能自动核对的更新地址，新版本在它的官网上。",
+  "en": "The developer doesn’t publish an update feed Freshen can verify. New versions are on its site.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "开发者没有公开能自动核对的更新地址，新版本要到它的官网看。",
+  "en": "The developer doesn’t publish an update feed Freshen can verify. Check its site for new versions.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "开发者已经不再更新它。",
+  "en": "The developer no longer updates it.",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "它自带的更新地址这次没连上（%@）。",
+  "en": "Its own update feed couldn’t be reached this time (%@).",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "",
+  "en": " ",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "Mac 官网 下载",
+  "en": "Mac official site download",
   "file": "Library.swift"
  },
  {
@@ -3015,8 +3185,8 @@
   "file": "Sheets.swift"
  },
  {
-  "zh": "没有更新来源",
-  "en": "No update source",
+  "zh": "官网有新版本 %@",
+  "en": "New on the site: %@",
   "file": "Sheets.swift"
  },
  {
@@ -3027,11 +3197,6 @@
  {
   "zh": "已是最新 · App Store",
   "en": "Up to date · App Store",
-  "file": "Sheets.swift"
- },
- {
-  "zh": "系统自带",
-  "en": "Built in",
   "file": "Sheets.swift"
  },
  {
@@ -3835,11 +4000,6 @@
   "file": "LibraryCatalog.swift"
  },
  {
-  "zh": "开放目录",
-  "en": "Open catalog",
-  "file": "Models.swift"
- },
- {
   "zh": "看屏幕",
   "en": "See the screen",
   "file": "Permissions.swift"
@@ -3995,8 +4155,13 @@
   "file": "main.swift"
  },
  {
-  "zh": "%@ 个 App；可直接装 %@ 个，大版本 %@ 个，新发布 %@ 个，App Store %@ 个",
-  "en": "%@ apps; %@ safe, %@ major, %@ new, %@ in App Store",
+  "zh": "到官网下载",
+  "en": "Download from the developer’s site",
+  "file": "main.swift"
+ },
+ {
+  "zh": "%@ 个 App；可直接装 %@ 个，大版本 %@ 个，新发布 %@ 个，App Store %@ 个，到官网下载 %@ 个",
+  "en": "%@ apps; %@ safe, %@ major, %@ new, %@ in App Store, %@ on developer sites",
   "file": "main.swift"
  },
  {

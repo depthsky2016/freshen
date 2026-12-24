@@ -9,6 +9,17 @@ public final class Checker: @unchecked Sendable {
         self.roots = roots; self.ignore = ignore
     }
 
+    /// 开放目录（每轮检查开头装一次）
+    /// 开放目录。几轮检查可能同时在跑（打开时只查变了的、用户又点了重新检查），读写都过锁
+    public var open: OpenCatalog {
+        get { openLock.withLock { _open } }
+        set { openLock.withLock { _open = newValue } }
+    }
+    private let openLock = NSLock()
+    /// 自己找官网的那一步；测试里设成 nil 不联网
+    public var siteFinder: SiteFinder? = .shared
+    nonisolated(unsafe) private var _open = OpenCatalog()
+
     /// 目录过期不到 3 天时先用旧的、后台下新的（常新 App 设成 true；upk 不设）
     public var useStaleCatalog = false
 
@@ -20,7 +31,9 @@ public final class Checker: @unchecked Sendable {
 
     /// trigger：open（打开窗口时）/ timer（开着时定时查，多半窗口没开）/ login（开机拉起）/ manual（点了重新检查）/ cli
     public func run(trigger: String = "cli", progress: (@Sendable (Progress) -> Void)? = nil) async -> [CheckResult] {
+        async let openLoad = OpenCatalog.load(allowStale: useStaleCatalog)
         let catalog = await HomebrewCatalog.load(allowStale: useStaleCatalog)
+        open = await openLoad
         let brewTokens = Brew.installedCasks()
         let apps = Inventory.scan(roots: roots, brewCasks: catalog.installedCaskApps(tokens: brewTokens))
         let start = Date()
@@ -44,7 +57,9 @@ public final class Checker: @unchecked Sendable {
         var out = Delta(gone: d.gone)
         if !d.recheck.isEmpty {
             // 这几个要完整的来源标记（是不是 Homebrew 装的），带着目录重读一遍
+            async let openLoad = OpenCatalog.load(allowStale: useStaleCatalog)
             let catalog = await HomebrewCatalog.load(allowStale: useStaleCatalog)
+            open = await openLoad
             let casks = catalog.installedCaskApps(tokens: Brew.installedCasks())
             let apps = d.recheck.map { Inventory.read($0.url, brewCasks: casks) ?? $0 }
             out.changed = await check(apps, catalog: catalog, progress: nil)
@@ -56,7 +71,7 @@ public final class Checker: @unchecked Sendable {
     public func relocal(_ results: [CheckResult]) -> [CheckResult] {
         results.map { r in
             switch r.status {
-            case .updateAvailable(let i), .ignored(let i): return finish(r.app, i, outdated: true)
+            case .updateAvailable(let i), .ignored(let i), .manual(let i): return finish(r.app, i, outdated: true)
             default: return r
             }
         }
@@ -77,7 +92,7 @@ public final class Checker: @unchecked Sendable {
     }
 
     func report(_ results: [CheckResult], seconds: TimeInterval, trigger: String) {
-        var safe = 0, major = 0, fresh = 0, ignored = 0, store = 0, unknown = 0, failed = 0
+        var safe = 0, major = 0, fresh = 0, ignored = 0, store = 0, unknown = 0, failed = 0, manual = 0, catalogHits = 0, sited = 0
         for r in results {
             switch r.status {
             case .updateAvailable(let i):
@@ -85,14 +100,21 @@ public final class Checker: @unchecked Sendable {
             case .ignored: ignored += 1
             case .managedByAppStore(let i): if i != nil { store += 1 }
             case .unknown: unknown += 1
+            case .external(let o):
+                // unknown 沿用原来的意思：版本不由常新查、也不归 Setapp 和 App Store 的那些；自带地址连不上的仍记 failed
+                if o.feedError != nil { failed += 1 } else { unknown += 1 }
+                if o.homepage != nil { sited += 1 }
+            case .manual: manual += 1
+            case .upToDate(let src): if src == .catalog { catalogHits += 1 }
             case .failed: failed += 1
             default: break
             }
         }
         let timeouts = FeedHealth.shared.endRun()
+        siteFinder?.endRun()
         Telemetry.shared.track(.checkDone(apps: results.count, updates: safe + major + fresh, safe: safe, major: major, fresh: fresh,
                                           ignored: ignored, appStore: store, unknown: unknown, failed: failed, timeouts: timeouts,
-                                          seconds: seconds, trigger: trigger))
+                                          seconds: seconds, trigger: trigger, manual: manual, catalog: catalogHits + manual, sited: sited))
     }
 
     public func check(_ app: InstalledApp, catalog: HomebrewCatalog, mas: [String: AppStoreSource.Hit]) async -> CheckResult {
@@ -140,8 +162,98 @@ public final class Checker: @unchecked Sendable {
             return finish(app, info, outdated: out)
         }
 
-        if let e = lastError { return CheckResult(app: app, status: .failed(e)) }
-        return CheckResult(app: app, status: .unknown)
+        // 用安装包装的 App：cask 里没有 .app，按 Bundle ID 对
+        if let cask = catalog.pkgCask(for: app), let out = HomebrewCatalog.isPkgOutdated(app, caskVersion: cask.version) {
+            let info = UpdateInfo(source: .homebrew, version: HomebrewCatalog.displayVersion(cask.version, near: app),
+                                  downloadURL: cask.url, brewToken: cask.token, homepage: cask.homepage, viaInstaller: true)
+            return finish(app, info, outdated: out)
+        }
+
+        // 开放目录：有机读地址的现查，没有的用目录里核对过的版本号
+        let entry = open.entry(for: app)
+        if let e = entry, let r = await checkOpen(app, e) { return r }
+
+        var o = origin(app, entry: entry, feedError: lastError)
+        // 目录里还没有的：从 App 自己身上找官网（Info.plist 里的网址、Bundle ID 反过来的域名），页面上有它的名字才认
+        if o.homepage == nil, o.kind != .browserApp, let finder = siteFinder, let u = await finder.find(app) {
+            o.homepage = u
+            if o.kind == .developer { o.kind = .site }   // 没有开发者签名的留在原来那栏，只多一个官网
+        }
+        return CheckResult(app: app, status: .external(o))
+    }
+
+    /// 开放目录里的一条。查得到版本就给结论；只有官网的返回 nil，由调用方归到「知道来处」。
+    func checkOpen(_ app: InstalledApp, _ e: OpenCatalog.Entry) async -> CheckResult? {
+        // 本机版本号是工程默认值（1.0 / build 1）的分不出新旧，只给官网
+        if Self.placeholderVersion(app) { return nil }
+        // 目录给的地址只用来读版本号；安装包不是从 App 自己写明的地址来的，常新不替它装，带去官网（.manual）
+        func site(_ version: String, _ date: Date?, page: URL? = nil) -> UpdateInfo {
+            UpdateInfo(source: .catalog, version: version, releaseDate: date ?? e.date.flatMap(OpenCatalog.day), homepage: page ?? e.downloadPage)
+        }
+        if let f = e.feed {
+            // 读到了、但没有这台 Mac 能装的版本：不拿目录里手填的版本号顶上，归到官网那栏。只有没连上才退回手填的
+            do {
+                switch f.type {
+                case "sparkle":
+                    guard let info = try await SparkleSource.check(app, feed: f.url, maxMajor: ignore.heldMajor(app.bundleID)) else { return nil }
+                    var item = SparkleSource.Item(shortVersion: info.version, version: info.build, url: info.downloadURL)
+                    item.pubDate = info.releaseDate
+                    // 只有 build 不同、版本号一样的不报：到官网手动下的人分不出 1.0 和 1.0
+                    guard let o = Self.openVerdict(app, remote: info.version) else { return nil }
+                    return finish(app, site(info.version, info.releaseDate), outdated: SparkleSource.isOutdated(app, item) && o)
+                case "electron":
+                    guard let info = try await ElectronSource.check(app, appUpdateYML: "provider: generic\nurl: \(f.url)\n") else { return nil }
+                    guard let o = Self.openVerdict(app, remote: info.version) else { return nil }
+                    return finish(app, site(info.version, info.releaseDate), outdated: o)
+                case "github":
+                    guard let hit = try await GitHubSource.latest(repo: f.url) else { return nil }
+                    guard let o = Self.openVerdict(app, remote: hit.version) else { return nil }
+                    return finish(app, site(hit.version, nil, page: hit.page), outdated: o)
+                default: break
+                }
+            } catch {}
+        }
+        guard let v = OpenCatalog.usableVersion(e), let o = Self.openVerdict(app, remote: v) else { return nil }
+        return finish(app, site(v, nil), outdated: o)
+    }
+
+    static func placeholderVersion(_ app: InstalledApp) -> Bool {
+        let v = Version.components(app.version)
+        return (v == [1, 0] || v == [1, 0, 0] || v == [1]) && ["", "1", "1.0", "1.0.0"].contains(app.build)
+    }
+
+    /// 开放目录的版本号是从官网上读来的，和 App 里写的不一定是同一套：
+    /// 本机版本号是它的开头（7.3 对 7.3.7）或主版本号差得离谱（1.0 对 6.4.8）时分不出新旧，不报新版本。
+    public static func openOutdated(_ app: InstalledApp, remote: String) -> Bool { openVerdict(app, remote: remote) == true }
+    /// true 有新版本、false 已是最新、nil 分不出（不报新版本，也不说已是最新，归到「到官网看新版本」）
+    public static func openVerdict(_ app: InstalledApp, remote: String) -> Bool? {
+        let iv = Version.components(app.version), rv = Version.components(remote)
+        guard let a = iv.first, let b = rv.first else { return nil }
+        if iv == rv { return false }
+        // 官网挂着的预览版、测试版不当新版本报（本机装的就是测试版的除外）
+        if Self.isPrerelease(remote) && !Self.isPrerelease(app.version) { return nil }
+        if rv.count > iv.count, Array(rv.prefix(iv.count)) == iv { return nil }
+        if b > a * 2 + 2 && !(a >= 2000 && b >= 2000) { return nil }
+        return Version.isOutdated(installedVersion: app.version, installedBuild: app.build, remoteVersion: remote, remoteBuild: nil)
+    }
+
+    static func isPrerelease(_ v: String) -> Bool {
+        v.range(of: #"(?i)(alpha|beta|preview|nightly|canary|dev|rc\.?\d*)\b"#, options: .regularExpression) != nil
+    }
+
+    /// 查不到版本的 App 归谁更新、从哪来。
+    func origin(_ app: InstalledApp, entry: OpenCatalog.Entry?, feedError: String?) -> Origin {
+        let h = app.hints
+        if h.isWebApp == true { return Origin(kind: .browserApp) }
+        let sig = Signature.read(app.url)
+        var o = Origin(kind: .developer, developer: sig.developer, homepage: entry?.homepage, ended: entry?.ended, feedError: feedError)
+        if entry != nil { o.listed = true }
+        // 自带更新地址、只是这次没连上的，仍是「自己会更新」，不因为签名跳到别的栏
+        if feedError != nil || h.sparkleFeed != nil || h.electronUpdateYML != nil { o.kind = .selfUpdating }
+        else if !sig.released && entry == nil { o.kind = .localBuild }
+        else if h.ownUpdater != nil || entry?.selfUpdates == true { o.kind = .selfUpdating }
+        else if entry?.homepage != nil { o.kind = .site }
+        return o
     }
 
     func finish(_ app: InstalledApp, _ info: UpdateInfo, outdated: Bool) -> CheckResult {
@@ -149,6 +261,8 @@ public final class Checker: @unchecked Sendable {
         // 下载过、发现和本机是同一版（来源的版本号写法和 App 里不同，如 iStat Menus 7.50.3 / 7.50）
         if KnownSame.contains(app, info.version) { return CheckResult(app: app, status: .upToDate(info.source)) }
         if ignore.blocking(app: app, version: info.version) != nil { return CheckResult(app: app, status: .ignored(info)) }
+        // 开放目录只给了版本号和官网、没有安装包的：常新不替他装，带他到官网
+        if info.source == .catalog && info.downloadURL == nil { return CheckResult(app: app, status: .manual(info)) }
         return CheckResult(app: app, status: .updateAvailable(info))
     }
 }

@@ -17,13 +17,14 @@ enum TileState {
     case failed(Update, String)
     case waiting(CheckResult)    // 已下载，App 退出后换上
     case appStore(CheckResult, UpdateInfo)
+    case site(CheckResult, UpdateInfo)   // 有新版本，要到官网下载
     case current(CheckResult)    // 已是最新
-    case other(CheckResult)      // 没有更新来源、没查成、Setapp、已忽略
+    case other(CheckResult)      // 版本不由常新查的：Setapp、自己会更新的、只知道官网或开发者的、你设置了不更新的
 
     var result: CheckResult {
         switch self {
         case .update(let u), .confirm(let u), .working(let u, _, _), .done(let u), .failed(let u, _): return u.result
-        case .waiting(let r), .appStore(let r, _), .current(let r), .other(let r): return r
+        case .waiting(let r), .appStore(let r, _), .site(let r, _), .current(let r), .other(let r): return r
         }
     }
     var update: Update? {
@@ -47,6 +48,7 @@ extension Model {
             default: return u.verdict.kind == .safe ? .update(u) : .confirm(u)
             }
         case .managedByAppStore(let i?): return .appStore(r, i)
+        case .manual(let i): return .site(r, i)
         case .upToDate, .managedByAppStore(nil): return .current(r)
         default: return .other(r)
         }
@@ -71,7 +73,8 @@ struct LibraryView: View {
     var showHeader = true
     /// 本机没搜到时，带着这个词去严选和软件库找（12-05：全窗口只留右上角一个搜索框，按页面搜不同的东西）
     var findElsewhere: (() -> Void)? = nil
-    @State private var showOther = false
+    /// 展开着的那几栏（「由 Setapp 更新」这类默认收着）
+    @State private var shown: Set<String> = Set((ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_OPEN"] ?? "").split(separator: ",").map(String.init))   // 出图核对：先展开哪几栏
     /// 多选（12-05 作者「卸载能不能支持多选」）：点「选择」或按住 ⌘ 点图标进入，参照照片 App 的选择模式
     @State private var selecting = ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_PICKING"] != nil
     @State private var picked: Set<String> = []
@@ -85,19 +88,22 @@ struct LibraryView: View {
                 if model.results.isEmpty {
                     scanning.padding(.top, 24)
                 } else {
-                    ForEach(sections, id: \.title) { s in
+                    ForEach(sections, id: \.id) { s in
                         if !s.items.isEmpty {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(s.title).font(.system(size: 15, weight: .semibold))
                                 Text("\(s.items.count)").font(.system(size: 13)).foregroundStyle(.secondary)
                                 if s.foldable {
-                                    Button(showOther ? L10n.t("收起", "Hide") : L10n.t("显示", "Show")) { showOther.toggle() }
+                                    Button(shown.contains(s.id) ? L10n.t("收起", "Hide") : L10n.t("显示", "Show")) {
+                                        if shown.contains(s.id) { shown.remove(s.id) } else { shown.insert(s.id); model.ui(.open_group) }
+                                    }
                                         .buttonStyle(UPLink()).font(UP.small).padding(.leading, 6)
                                 }
                             }
                             .padding(.top, 26).padding(.bottom, 12).padding(.leading, 6)
                             if let h = s.hint { Text(h).font(UP.small).foregroundStyle(.secondary).padding(.leading, 6).padding(.top, -6).padding(.bottom, 12) }
-                            if !s.foldable || showOther || !query.isEmpty {
+                            if s.id == "look" { AskSourceRow(items: s.items).padding(.leading, 6).padding(.top, -4).padding(.bottom, 12) }
+                            if !s.foldable || shown.contains(s.id) || !query.isEmpty {
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 108, maximum: 132), spacing: 6, alignment: .top)], alignment: .leading, spacing: 14) {
                                 ForEach(s.items) { r in
                                     AppTile(state: model.tileState(r), selected: selection == r.id, info: { selection = r.id },
@@ -202,6 +208,8 @@ struct LibraryView: View {
         case .appStore(_, let i):
             model.ui(.open_app_store)
             model.openAppStore(i.storeURL)
+        case .site(_, let i):
+            if let u = i.homepage { model.ui(.open_site); NSWorkspace.shared.open(u) } else { selection = r.id }
         default: selection = r.id
         }
     }
@@ -245,7 +253,7 @@ struct LibraryView: View {
         .padding(.leading, 6)
     }
 
-    struct Section { let title: String; let items: [CheckResult]; var hint: String? = nil; var foldable = false }
+    struct Section { let id: String; let title: String; let items: [CheckResult]; var hint: String? = nil; var foldable = false }
 
     func matches(_ r: CheckResult) -> Bool {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -253,28 +261,54 @@ struct LibraryView: View {
     }
 
     var sections: [Section] {
-        var ups: [CheckResult] = [], ask: [CheckResult] = [], store: [CheckResult] = [], cur: [CheckResult] = [], rest: [CheckResult] = []
+        var ups: [CheckResult] = [], ask: [CheckResult] = [], store: [CheckResult] = [], site: [CheckResult] = [], cur: [CheckResult] = []
+        var setapp: [CheckResult] = [], own: [CheckResult] = [], look: [CheckResult] = [], local: [CheckResult] = [], off: [CheckResult] = []
         for r in model.libraryApps where matches(r) {
             switch model.tileState(r) {
             case .update, .working, .failed, .waiting: ups.append(r)
             case .done: cur.append(r)     // 装好的不留在「有新版本」（12-04 作者）
             case .appStore: store.append(r)
+            case .site: site.append(r)
             case .confirm: ask.append(r)
             case .current: cur.append(r)
-            case .other: rest.append(r)
+            case .other:
+                // 每个 App 都归到它的来处，没有「管不到」这一栏（12-24 作者「严格意义上，这个应该不存在」）
+                switch r.status {
+                case .managedBySetapp: setapp.append(r)
+                case .ignored: off.append(r)
+                case .external where IgnoreStore.shared.rule(for: r.app.bundleID)?.kind == .app: off.append(r)
+                case .external(let o):
+                    switch o.kind {
+                    case .selfUpdating, .browserApp: own.append(r)
+                    case .localBuild: local.append(r)
+                    case .site, .developer: look.append(r)
+                    }
+                default: look.append(r)
+                }
             }
         }
         switch scope {
         case .all:
-            return [Section(title: L10n.t("有新版本", "Updates"), items: ups),
-                    Section(title: L10n.t("需要确认", "Needs Review"), items: ask),
-                    Section(title: L10n.t("在 App Store 更新", "Update in the App Store"), items: store),
-                    Section(title: L10n.t("已是最新", "Up to Date"), items: cur),
-                    Section(title: L10n.t("常新管不到的", "Not Covered"), items: rest,
-                            hint: L10n.t("没找到更新来源，或由 Setapp 更新，或你设置了不更新。", "No update source found, managed by Setapp, or ignored by you."), foldable: true)]
-        case .updates: return [Section(title: L10n.t("可以更新", "Ready"), items: ups),
-                               Section(title: L10n.t("在 App Store 更新", "Update in the App Store"), items: store)]
-        case .confirm: return [Section(title: L10n.t("等你决定", "Your Call"), items: ask)]
+            return [Section(id: "ups", title: L10n.t("有新版本", "Updates"), items: ups),
+                    Section(id: "ask", title: L10n.t("需要确认", "Needs Review"), items: ask),
+                    Section(id: "store", title: L10n.t("在 App Store 更新", "Update in the App Store"), items: store),
+                    Section(id: "site", title: L10n.t("到官网更新", "Update from the Developer’s Site"), items: site,
+                            hint: L10n.t("官网出了新版本。常新拿不到能核对的安装包，点开带你去下载页。", "The developer’s site has a newer version. Freshen can’t get a package it can verify, so it takes you to the download page.")),
+                    Section(id: "cur", title: L10n.t("已是最新", "Up to Date"), items: cur),
+                    Section(id: "setapp", title: L10n.t("由 Setapp 更新", "Updated by Setapp"), items: setapp,
+                            hint: L10n.t("这些是从 Setapp 装的，Setapp 会替你更新。", "Installed from Setapp, which keeps them updated."), foldable: true),
+                    Section(id: "own", title: L10n.t("它们自己会更新", "They Update Themselves"), items: own,
+                            hint: L10n.t("自带更新功能，或是浏览器装的网页 App。打开它们时会自己检查新版本。", "These have their own updater, or are web apps installed by a browser. They check for new versions when you open them."), foldable: true),
+                    Section(id: "look", title: L10n.t("到官网看新版本", "Check the Developer’s Site"), items: look,
+                            hint: L10n.t("开发者没有公开能自动核对的更新地址。点开能看到它是谁做的，并带你去官网。", "The developer doesn’t publish an update feed Freshen can verify. Open one to see who made it and go to its site."), foldable: true),
+                    Section(id: "local", title: L10n.t("没有开发者签名的", "Not Signed by a Developer"), items: local,
+                            hint: L10n.t("没有开发者的正式签名：自己构建的、从源码装的，或开源项目没签名的版本。常新核对不了它的安装包，所以不替它更新。", "Not signed for release: built by you, installed from source, or an unsigned open-source build. Freshen can’t verify its packages, so it doesn’t update it."), foldable: true),
+                    Section(id: "off", title: L10n.t("你设置了不更新的", "Ignored by You"), items: off,
+                            hint: L10n.t("可以在设置的「更新规则」里改回来。", "Change this in Settings › Rules."), foldable: true)]
+        case .updates: return [Section(id: "ups", title: L10n.t("可以更新", "Ready"), items: ups),
+                               Section(id: "store", title: L10n.t("在 App Store 更新", "Update in the App Store"), items: store),
+                               Section(id: "site", title: L10n.t("到官网更新", "Update from the Developer’s Site"), items: site)]
+        case .confirm: return [Section(id: "ask", title: L10n.t("等你决定", "Your Call"), items: ask)]
         }
     }
 
@@ -393,11 +427,13 @@ struct AppTile: View {
         case .confirm(let u): return L10n.t("点一下更新到 \(u.info.version)（会先问你一句）", "Click to update to \(u.info.version)")
         case .failed: return L10n.t("点一下再试一次", "Click to try again")
         case .appStore: return L10n.t("点一下打开 App Store 更新", "Click to update in the App Store")
+        case .site(_, let i): return L10n.t("点一下到官网下载 \(i.version)", "Click to get \(i.version) from the developer’s site")
         default: return model.displayName(r.app)
         }
     }
 
-    var dim: Bool { if case .other = state { return true }; return false }
+    /// 只有你自己设了不更新的才压暗；归 Setapp、自己会更新的、要到官网看的都是正常的 App
+    var dim: Bool { if case .other(let r) = state, case .ignored = r.status { return true }; return false }
 
     /// 选择圈：参照照片 App，右下角一个圆，选中是实心绿底白勾
     func check(_ on: Bool) -> some View {
@@ -416,7 +452,7 @@ struct AppTile: View {
         switch state {
         case .update: return model.installingAll ? nil : "arrow.down"
         case .confirm, .failed: return "arrow.down"
-        case .appStore: return "arrow.up.right"
+        case .appStore, .site: return "arrow.up.right"
         default: return nil
         }
     }
@@ -435,7 +471,7 @@ struct AppTile: View {
         case .done: return L10n.t("已换上新版", "Updated")
         case .failed: return L10n.t("没装上", "Not installed")
         case .waiting: return L10n.t("退出后换上", "After quit")
-        case .appStore(_, let i): return "→ " + i.version
+        case .appStore(_, let i), .site(_, let i): return "→ " + i.version
         case .current(let r), .other(let r): return r.app.version
         }
     }
@@ -451,7 +487,7 @@ struct AppTile: View {
     @ViewBuilder var badge: some View {
         switch state {
         case .update: dot("arrow.down", UP.accent)
-        case .appStore: dot("arrow.down", Color.secondary)
+        case .appStore, .site: dot("arrow.down", Color.secondary)
         case .confirm: dot("exclamationmark", UP.attention)
         case .done: dot("checkmark", UP.accent)
         case .failed: dot("xmark", UP.danger)
@@ -550,7 +586,12 @@ struct AppInspector: View {
             out.append((L10n.t("类型", "Kind"), kind(u)))
         } else if case .appStore(_, let i) = s {
             out.append((L10n.t("新版本", "Available"), i.version))
+        } else if case .site(_, let i) = s {
+            out.append((L10n.t("新版本", "Available"), i.version))
+            if let d = i.releaseDate { out.append((L10n.t("发布", "Released"), Fmt.day(d))) }
         }
+        out.append((L10n.t("来源", "Source"), SourceText.label(r.status)))
+        if case .external(let o) = r.status, let d = o.developer { out.append((L10n.t("开发者", "Developer"), d)) }
         if let rec = model.lastUpdate(r.app.bundleID) {
             out.append((L10n.t("上次更新", "Last update"), "\(Fmt.day(rec.date)) · \(rec.fromVersion) → \(rec.toVersion)"))
         }
@@ -579,13 +620,8 @@ struct AppInspector: View {
         case .failed(_, let m): return m
         case .waiting: return L10n.t("新版本已下载并核对，App 退出后换上。", "Downloaded and checked; replaced when the app quits.")
         case .appStore: return L10n.t("这个 App 由 App Store 更新。", "This app updates through the App Store.")
-        case .other(let r):
-            switch r.status {
-            case .managedBySetapp: return L10n.t("这个 App 由 Setapp 更新。", "This app updates through Setapp.")
-            case .ignored: return L10n.t("你设置了不更新它，可以在设置的「更新规则」里改回来。", "You chose not to update it; change this in Settings › Rules.")
-            case .failed(let m): return L10n.t("这次没查到新版本：\(m)", "Couldn’t check this time: \(m)")
-            default: return L10n.t("没找到它的更新来源，常新暂时管不到它。", "No update source found for this app.")
-            }
+        case .site: return L10n.t("官网出了新版本。常新拿不到能核对的安装包，所以不替你装，带你去它的下载页。", "The developer’s site has a newer version. Freshen can’t get a package it can verify, so it takes you to the download page instead.")
+        case .other(let r): return SourceText.note(r.status)
         default: return nil
         }
     }
@@ -638,8 +674,27 @@ struct AppInspector: View {
             } else {
                 Label(L10n.t("已是最新版本", "Up to date"), systemImage: "checkmark.circle").font(UP.small).foregroundStyle(.secondary)
             }
+        case .site(_, let i):
+            Stacked {
+                if let u = i.homepage {
+                    PillButton(title: L10n.t("到官网下载 \(i.version)", "Get \(i.version) from the Site"), prominent: true) { model.ui(.open_site); NSWorkspace.shared.open(u) }
+                }
+                Menu(L10n.t("暂不更新", "Not Now")) {
+                    Button(L10n.t("跳过这一版", "Skip This Version")) { model.ignoreManual(s.result, i, .version) }
+                    Button(L10n.t("不再更新这个 App", "Never Update This App")) { model.ignoreManual(s.result, i, .app) }
+                }.menuStyle(.borderlessButton).fixedSize().foregroundStyle(UP.accent).tint(UP.accent).font(UP.small)
+            }
         case .other(let r):
             switch r.status {
+            case .external(let o) where o.kind != .browserApp && o.kind != .localBuild:
+                Stacked {
+                    if let u = o.homepage {
+                        PillButton(title: L10n.t("打开官网", "Open Its Site")) { model.ui(.open_site); NSWorkspace.shared.open(u) }
+                    } else if let u = SourceText.searchURL(name: model.displayName(r.app), developer: o.developer) {
+                        PillButton(title: L10n.t("搜它的官网", "Search for Its Site")) { model.ui(.search_site); NSWorkspace.shared.open(u) }
+                    }
+                    AskAIButton(request: AIHelpRequest(result: r, error: o.feedError), title: L10n.t("问 AI 怎么更新", "Ask AI How to Update"))
+                }
             case .failed(let m): AskAIButton(request: AIHelpRequest(result: r, error: m), title: L10n.t("问 AI 怎么更新", "Ask AI How to Update"))
             case .unknown: AskAIButton(request: AIHelpRequest(result: r), title: L10n.t("问 AI 怎么更新", "Ask AI How to Update"))
             default: EmptyView()
@@ -694,5 +749,95 @@ struct ScanProgress: View {
             ProgressView(value: Double(tick.progress.done), total: Double(tick.progress.total)).frame(maxWidth: 320)
             Text("\(tick.progress.done) / \(tick.progress.total)").font(UP.small).monospacedDigit().foregroundStyle(.secondary)
         }
+    }
+}
+
+
+// MARK: - 来源说明（每个 App 都说得出它归谁更新、从哪来）
+
+/// 「到官网看新版本」这一栏里，开放目录还没有的那些：一个按钮请常新去补。发什么写在按钮旁边
+struct AskSourceRow: View {
+    @EnvironmentObject var model: Model
+    let items: [CheckResult]
+    var body: some View {
+        let todo = items.filter { model.canAskSource($0) }
+        let sent = items.contains { model.sourceAsked.contains($0.app.bundleID) }
+        if !todo.isEmpty {
+            HStack(spacing: 10) {
+                PillButton(title: L10n.t("请常新补上这 \(todo.count) 个的来源", "Ask Freshen to Add These \(todo.count)")) { model.askSources(todo) }
+                    .disabled(model.sourceSending)
+                Text(model.sourceSendFailed
+                     ? L10n.t("没发出去，连上网后再点一次。", "That didn’t go through. Try again once you’re online.")
+                     : L10n.t("会把这些 App 的名字、标识、版本号和开发者名字发给我们，用来查官网和最新版本，查到后这里会自己更新。", "Sends these apps’ names, identifiers, versions and developer names to us so we can find their sites and latest versions. This list updates itself once we do."))
+                    .font(UP.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        } else if sent {
+            Label(L10n.t("已经收到，查到官网和最新版本后这里会自己更新，一般一两天。", "Got it. This list updates itself once we find their sites and latest versions, usually within a day or two."), systemImage: "checkmark.circle")
+                .font(UP.small).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// 简介浮窗只有 256 点宽：两个按钮并排放得下就并排，放不下（德文、法文）就上下排
+struct Stacked<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { content() }
+            VStack(alignment: .leading, spacing: 8) { content() }
+        }
+    }
+}
+
+enum SourceText {
+    /// 一个词：简介里「来源」这一行、全部 App 表里的状态
+    static func label(_ s: AppStatus) -> String {
+        switch s {
+        case .updateAvailable(let i), .ignored(let i), .manual(let i): return i.source.label
+        case .upToDate(let src): return src.label
+        case .managedByAppStore: return "App Store"
+        case .managedBySetapp: return "Setapp"
+        case .system: return L10n.t("系统自带", "Built in")
+        case .failed: return L10n.t("App 自带的更新地址", "The app’s own update feed")
+        case .unknown: return L10n.t("开发者官网", "Developer’s site")
+        case .external(let o):
+            switch o.kind {
+            case .selfUpdating: return L10n.t("App 自己更新", "Updates itself")
+            case .browserApp: return L10n.t("浏览器装的网页 App", "Web app from a browser")
+            case .localBuild: return L10n.t("没有开发者签名", "Not signed by a developer")
+            case .site, .developer: return L10n.t("开发者官网", "Developer’s site")
+            }
+        }
+    }
+
+    /// 简介里的一两句话
+    static func note(_ s: AppStatus) -> String? {
+        switch s {
+        case .managedBySetapp: return L10n.t("这个 App 是从 Setapp 装的，由 Setapp 更新。", "Installed from Setapp, which updates it.")
+        case .ignored: return L10n.t("你设置了不更新它，可以在设置的「更新规则」里改回来。", "You chose not to update it; change this in Settings › Rules.")
+        case .failed(let m): return L10n.t("它自带的更新地址这次没连上：\(m)", "Its own update feed couldn’t be reached this time: \(m)")
+        case .external(let o):
+            var parts: [String] = []
+            switch o.kind {
+            case .selfUpdating: parts.append(L10n.t("这个 App 自带更新功能，打开它时会自己检查新版本。", "This app has its own updater and checks for new versions when you open it."))
+            case .browserApp: parts.append(L10n.t("这是浏览器装的网页 App，内容跟着网页走，不用更新。", "A web app installed by a browser. It follows the website and needs no updates."))
+            case .localBuild: parts.append(L10n.t("它没有开发者的正式签名：自己构建的、从源码装的，或开源项目没签名的版本。常新核对不了它的安装包，所以不替它更新。", "Not signed for release: built by you, installed from source, or an unsigned open-source build. Freshen can’t verify its packages, so it doesn’t update it."))
+            case .site: parts.append(L10n.t("开发者没有公开能自动核对的更新地址，新版本在它的官网上。", "The developer doesn’t publish an update feed Freshen can verify. New versions are on its site."))
+            case .developer: parts.append(L10n.t("开发者没有公开能自动核对的更新地址，新版本要到它的官网看。", "The developer doesn’t publish an update feed Freshen can verify. Check its site for new versions."))
+            }
+            if o.ended == true { parts.append(L10n.t("开发者已经不再更新它。", "The developer no longer updates it.")) }
+            if let e = o.feedError { parts.append(L10n.t("它自带的更新地址这次没连上（\(e)）。", "Its own update feed couldn’t be reached this time (\(e)).")) }
+            return parts.joined(separator: L10n.t("", " "))
+        case .unknown: return L10n.t("开发者没有公开能自动核对的更新地址，新版本要到它的官网看。", "The developer doesn’t publish an update feed Freshen can verify. Check its site for new versions.")
+        default: return nil
+        }
+    }
+
+    /// 官网还没登记进开放目录的：带他去搜索引擎搜（12-24 作者「去搜索引擎搜一下他们的官网地址」）
+    static func searchURL(name: String, developer: String?) -> URL? {
+        var c = URLComponents(string: "https://www.bing.com/search")
+        let q = [name, developer, L10n.t("Mac 官网 下载", "Mac official site download")].compactMap { $0 }.joined(separator: " ")
+        c?.queryItems = [URLQueryItem(name: "q", value: q)]
+        return c?.url
     }
 }

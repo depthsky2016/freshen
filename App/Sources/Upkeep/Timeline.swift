@@ -53,7 +53,7 @@ struct TimelineView: View {
                 }
                 if model.results.isEmpty {
                     Text(L10n.t("正在检查这台 Mac 上的 App…", "Checking the apps on this Mac…")).font(UP.body).padding(.top, 24)
-                } else if b.isEmpty && waiting.isEmpty && model.appStoreUpdates.isEmpty {
+                } else if b.isEmpty && waiting.isEmpty && model.appStoreUpdates.isEmpty && model.siteUpdates.isEmpty {
                     HStack(spacing: 12) {
                         Image(systemName: "checkmark.circle.fill").font(.system(size: 26)).foregroundStyle(UP.accent)
                         Text(L10n.t("App 都是最新版本", "All apps are up to date")).font(UP.body)
@@ -87,6 +87,7 @@ struct TimelineView: View {
                         .padding(.top, 34)
                     }
                     AppStoreBlock(query: query).padding(.top, 34)
+                    SiteBlock(query: query).padding(.top, 34)
                 }
                 if !recent.isEmpty || !recentRevokes.isEmpty { recentBlock.padding(.top, 34) }
             }

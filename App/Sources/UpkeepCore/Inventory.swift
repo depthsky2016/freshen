@@ -67,6 +67,8 @@ public enum Inventory {
         if let yml = try? String(contentsOf: contents.appendingPathComponent("Resources/app-update.yml"), encoding: .utf8) {
             h.electronUpdateYML = yml
         }
+        h.ownUpdater = Self.ownUpdater(frameworks: frameworks, plist: plist, hasYML: h.electronUpdateYML != nil)
+        if Self.isWebApp(bundleID: bundleID, path: url.path) { h.isWebApp = true }
         // 有些 App 把 Sparkle 源写在用户偏好里，不在 Info.plist
         if h.sparkleFeed == nil, h.hasSparkleFramework,
            let feed = UserDefaults(suiteName: bundleID)?.string(forKey: "SUFeedURL"), !feed.isEmpty {
@@ -81,6 +83,30 @@ public enum Inventory {
         return InstalledApp(path: url.path, name: name, bundleID: bundleID, version: short, build: build,
                             minimumSystem: plist["LSMinimumSystemVersion"] as? String, hints: h,
                             localizedName: Self.localizedName(contents: contents, fileName: name))
+    }
+
+    /// App 包里带着的更新器。只说明「它自己会更新」，地址读不到的时候才用得上。
+    static func ownUpdater(frameworks: [String], plist: [String: Any], hasYML: Bool) -> String? {
+        if frameworks.contains(where: { $0.hasPrefix("Sparkle") }) { return "Sparkle" }
+        // Electron 打包默认都带 Squirrel.framework，不说明它会自己更新；要有 app-update.yml 才算
+        let electron = frameworks.contains { $0.hasPrefix("Electron Framework") }
+        if hasYML || (!electron && frameworks.contains(where: { $0.hasPrefix("Squirrel") })) { return "Squirrel" }
+        if frameworks.contains(where: { $0.hasPrefix("KeystoneRegistration") }) || plist["KSProductID"] != nil || plist["GoogleUpdateIdentifier"] != nil { return "Keystone" }
+        if frameworks.contains(where: { $0.hasPrefix("DevMateKit") }) { return "DevMate" }
+        if let f = frameworks.first(where: { let l = $0.lowercased(); return l.contains("autoupdate") || l.contains("updater") }) {
+            return (f as NSString).deletingPathExtension
+        }
+        return nil
+    }
+
+    /// 浏览器「安装为 App」生成的壳，和 Claude 桌面端生成的页面 App：没有自己的版本，跟着网页走。
+    static func isWebApp(bundleID: String, path: String) -> Bool {
+        let id = bundleID.lowercased()
+        let browsers = ["com.google.chrome", "com.microsoft.edgemac", "com.brave.browser", "com.vivaldi.vivaldi", "org.chromium.chromium",
+                        "company.thebrowser.browser", "com.operasoftware.opera", "com.apple.safari.webapp"]
+        if browsers.contains(where: { id.hasPrefix($0) && (id.contains(".app.") || id.contains(".webapp.")) }) { return true }
+        if id.hasPrefix("com.apple.safari.webapp") || id.contains(".artifact-app.") { return true }
+        return path.contains(" Apps.localized/") || path.contains("/Claude Apps/")
     }
 
     /// 按界面语言取 App 自带的本地化名（lproj 里 InfoPlist.strings 的 CFBundleDisplayName / CFBundleName）。

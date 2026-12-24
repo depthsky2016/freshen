@@ -93,6 +93,14 @@ Task {
     case "ignored":
         let r = await core.ignoredList()
         if json { out(r) } else { for x in r { print("\(x["name"] ?? "")  \(x["rule"] ?? "")  \(x["latest"].map { "最新 \($0)" } ?? "")") } }
+    case "sources":
+        // 每个 App 归谁更新、从哪来（和窗口里「我的 App」的分栏同一个口径）
+        let r = await core.sources()
+        if json { out(r) } else {
+            var n: [String: Int] = [:]
+            for x in r { n[x["source"] as? String ?? "", default: 0] += 1 }
+            for (k, v) in n.sorted(by: { $0.value > $1.value }) { print("\(v)\t\(k)") }
+        }
     case "probe":
         let r = await core.probe(names: targets)
         if json { out(r) } else {
@@ -100,7 +108,7 @@ Task {
             print("—— \(r.filter { ($0["ok"] as? Bool) == true }.count) / \(r.count) 通过")
         }
     default:
-        print("用法：upk status [--json] | update --safe | update <App>… [--confirmed] | rollback <App> | log [--json] | mcp | guide")
+        print("用法：upk status [--json] | sources [--json] | update --safe | update <App>… [--confirmed] | rollback <App> | log [--json] | mcp | guide")
         exitCode = 2
     }
     finished = true
@@ -125,6 +133,28 @@ final class Core: @unchecked Sendable {
         let r = await checker.run()
         cache = (Date(), r)
         return r
+    }
+
+    func sources() async -> [[String: Any]] {
+        await results(fresh: false).map { r in
+            var d: [String: Any] = ["name": r.app.title, "bundle_id": r.app.bundleID, "installed": r.app.version, "path": r.app.path]
+            switch r.status {
+            case .updateAvailable(let i): d["source"] = i.source.rawValue; d["state"] = "update"; d["latest"] = i.version
+            case .manual(let i): d["source"] = i.source.rawValue; d["state"] = "update_on_site"; d["latest"] = i.version; d["homepage"] = i.homepage?.absoluteString
+            case .ignored(let i): d["source"] = i.source.rawValue; d["state"] = "ignored"; d["latest"] = i.version
+            case .upToDate(let src): d["source"] = src.rawValue; d["state"] = "current"
+            case .managedByAppStore(let i): d["source"] = "appStore"; d["state"] = i == nil ? "current" : "update"; d["latest"] = i?.version
+            case .managedBySetapp: d["source"] = "setapp"; d["state"] = "managed"
+            case .system: d["source"] = "system"; d["state"] = "managed"
+            case .failed(let m): d["source"] = "ownFeed"; d["state"] = "unreachable"; d["error"] = m
+            case .unknown: d["source"] = "developer"; d["state"] = "no_feed"
+            case .external(let o):
+                d["source"] = o.kind.rawValue; d["state"] = "no_feed"
+                d["developer"] = o.developer; d["homepage"] = o.homepage?.absoluteString; d["error"] = o.feedError
+                if o.ended == true { d["ended"] = true }
+            }
+            return d
+        }
     }
 
     func updates() async -> [(CheckResult, UpdateInfo, Verdict)] {
@@ -152,14 +182,19 @@ final class Core: @unchecked Sendable {
             if case .managedByAppStore(let i?) = r.status { return ["name": r.app.name, "installed": r.app.version, "latest": i.version, "note": L10n.t("在 App Store 里更新", "Update in the App Store")] }
             return nil
         }
+        let site = all.compactMap { r -> [String: Any]? in
+            guard case .manual(let i) = r.status else { return nil }
+            return ["name": r.app.name, "bundle_id": r.app.bundleID, "installed": r.app.version, "latest": i.version, "homepage": i.homepage?.absoluteString ?? "",
+                    "note": L10n.t("到官网下载", "Download from the developer’s site")]
+        }
         let safe = ups.filter { $0.2.kind == .safe }.count, major = ups.filter { $0.2.kind == .major }.count
         let fresh = ups.filter { $0.2.kind == .newRelease }.count
         let ignored = all.compactMap { r -> [String: Any]? in
             guard case .ignored(let i) = r.status else { return nil }
             return ["name": r.app.name, "installed": r.app.version, "latest": i.version, "rule": IgnoreStore.shared.rule(for: r.app.bundleID)?.summary ?? ""]
         }
-        return ["updates": rows, "app_store_updates": store, "ignored_by_user": ignored,
-                "summary": L10n.t("\(all.count) 个 App；可直接装 \(safe) 个，大版本 \(major) 个，新发布 \(fresh) 个，App Store \(store.count) 个", "\(all.count) apps; \(safe) safe, \(major) major, \(fresh) new, \(store.count) in App Store")]
+        return ["updates": rows, "app_store_updates": store, "site_updates": site, "ignored_by_user": ignored,
+                "summary": L10n.t("\(all.count) 个 App；可直接装 \(safe) 个，大版本 \(major) 个，新发布 \(fresh) 个，App Store \(store.count) 个，到官网下载 \(site.count) 个", "\(all.count) apps; \(safe) safe, \(major) major, \(fresh) new, \(store.count) in App Store, \(site.count) on developer sites")]
     }
 
     func match(_ name: String, in list: [(CheckResult, UpdateInfo, Verdict)]) -> [(CheckResult, UpdateInfo, Verdict)] {
@@ -190,7 +225,16 @@ final class Core: @unchecked Sendable {
         if safeOnly { todo = ups.filter { $0.2.kind == .safe } }
         for n in names {
             let m = match(n, in: ups)
-            if m.isEmpty { results.append(["name": n, "result": L10n.t("没有可装的更新（名字或 Bundle ID 对不上，或已是最新）", "No update found")]) }
+            if m.isEmpty {
+                let low = n.lowercased()
+                if let r = await self.results().first(where: { $0.app.name.lowercased() == low || $0.app.title.lowercased() == low || $0.app.bundleID.lowercased() == low }),
+                   case .manual(let i) = r.status {
+                    results.append(["name": n, "installed": false, "latest": i.version, "homepage": i.homepage?.absoluteString ?? "",
+                                    "result": L10n.t("到官网下载", "Download from the developer’s site")])
+                } else {
+                    results.append(["name": n, "result": L10n.t("没有可装的更新（名字或 Bundle ID 对不上，或已是最新）", "No update found")])
+                }
+            }
             todo += m
         }
         var runnable: [(CheckResult, UpdateInfo, Initiator)] = []
@@ -252,7 +296,14 @@ final class Core: @unchecked Sendable {
             if let d = deny(initiator, nil, confirmed: false) { return ["error": d] }
             if !settings.aiSkip { return ["error": L10n.t("用户设置为不允许 AI 跳过版本。", "AI is not allowed to skip versions.")] }
         }
-        let m = match(name, in: await updates())
+        var m = match(name, in: await updates())
+        if m.isEmpty {   // 要到官网下的那些也能跳过
+            let low = name.lowercased()
+            m = await results().compactMap { r in
+                guard case .manual(let i) = r.status, r.app.name.lowercased() == low || r.app.title.lowercased() == low || r.app.bundleID.lowercased() == low else { return nil }
+                return (r, i, Verdict.of(r.app, i))
+            }
+        }
         guard let (r, i, _) = m.first else { return ["error": L10n.t("没有 \(name) 的更新", "No update for \(name)")] }
         IgnoreStore.shared.ignoreVersion(r.app.bundleID, i.version, name: r.app.name, by: initiator.name)
         cache = nil
@@ -267,7 +318,7 @@ final class Core: @unchecked Sendable {
             return ["error": L10n.t("本机没有 \(name)", "\(name) is not installed")]
         }
         let latest: String? = {
-            switch r.status { case .updateAvailable(let i), .ignored(let i): return i.version; default: return nil }
+            switch r.status { case .updateAvailable(let i), .ignored(let i), .manual(let i): return i.version; default: return nil }
         }()
         switch kind {
         case .version:

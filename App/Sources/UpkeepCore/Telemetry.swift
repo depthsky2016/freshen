@@ -19,6 +19,7 @@ public enum TelemetryEvent {
         case confirm_major, keep_major, open_detail, open_release_notes, open_rules, open_ignored, open_ai, open_all_apps
         case copy_guide, copy_mcp, copy_cli, retry, open_download_page, allow_team_change, quit_and_install, open_app_store
         case search_history, dismiss_result
+        case open_site, search_site, open_group, ask_source
         case tab_picks, open_uninstall, cancel_uninstall, open_pick, open_pick_detail, open_library_get, open_similar
         case open_settings, open_about, send_feedback, copy_diagnostic, open_website, open_privacy_policy
         case enter_select, uninstall_many, ask_ai, get_group, hero_page
@@ -30,7 +31,7 @@ public enum TelemetryEvent {
     public enum AIClient: String { case claude_code, claude_desktop, codex, cursor, other }
 
     case appOpen(first: Bool)
-    case checkDone(apps: Int, updates: Int, safe: Int, major: Int, fresh: Int, ignored: Int, appStore: Int, unknown: Int, failed: Int, timeouts: Int, seconds: Double, trigger: String = "cli")
+    case checkDone(apps: Int, updates: Int, safe: Int, major: Int, fresh: Int, ignored: Int, appStore: Int, unknown: Int, failed: Int, timeouts: Int, seconds: Double, trigger: String = "cli", manual: Int = 0, catalog: Int = 0, sited: Int = 0)
     case installResult(bundleID: String, toVersion: String, source: String, initiator: Initiator, verdict: String, result: InstallResult, reason: Reason, seconds: Double)
     case installBatch(count: Int, selected: Int, initiator: Initiator)
     case rollback(bundleID: String, badVersion: String, initiator: Initiator, ok: Bool, hoursSinceInstall: Double)
@@ -62,6 +63,8 @@ public enum TelemetryEvent {
     case openReady(cached: Bool, ageHours: Double, awayDays: Int, rhythm: String)
     /// 排好的提醒：几条、当时有几个待更新、通知是允许 / 静默送达 / 没有权限
     case reminderPlan(count: Int, pending: Int, auth: String)
+    /// 用户点了「请常新补上来源」：这个 App 的名字、标识、版本、签名里的开发者。只在用户点了才发，一个 App 一条
+    case sourceRequest(bundleID: String, name: String, version: String, developer: String)
 
     public var name: String {
         switch self {
@@ -87,12 +90,14 @@ public enum TelemetryEvent {
         case .permissionRevoke: return "permission_revoke"
         case .openReady: return "open_ready"
         case .reminderPlan: return "reminder_plan"
+        case .sourceRequest: return "source_request"
         }
     }
 
     public static let allowedKeys: [String: Set<String>] = [
         "app_open": ["first"],
-        "check_done": ["apps", "updates", "safe", "major", "fresh", "ignored", "app_store", "unknown", "failed", "timeouts", "seconds", "trigger"],
+        "check_done": ["apps", "updates", "safe", "major", "fresh", "ignored", "app_store", "unknown", "failed", "timeouts", "seconds", "trigger", "manual", "catalog", "sited"],
+        "source_request": ["bundle_id", "name", "version", "developer"],
         "install_result": ["bundle_id", "to_version", "source", "initiator", "verdict", "result", "reason", "seconds"],
         "install_batch": ["count", "selected", "initiator"],
         "rollback": ["bundle_id", "bad_version", "initiator", "ok", "hours_since_install"],
@@ -118,10 +123,13 @@ public enum TelemetryEvent {
     public var properties: [String: Any] {
         switch self {
         case .appOpen(let f): return ["first": f]
-        case let .checkDone(apps, updates, safe, major, fresh, ignored, appStore, unknown, failed, timeouts, seconds, trigger):
+        case let .checkDone(apps, updates, safe, major, fresh, ignored, appStore, unknown, failed, timeouts, seconds, trigger, manual, catalog, sited):
             return ["apps": Bucket.count(apps), "updates": Bucket.count(updates), "safe": Bucket.count(safe), "major": Bucket.count(major),
                     "fresh": Bucket.count(fresh), "ignored": Bucket.count(ignored), "app_store": Bucket.count(appStore),
-                    "unknown": Bucket.count(unknown), "failed": Bucket.count(failed), "timeouts": Bucket.count(timeouts), "seconds": Bucket.seconds(seconds), "trigger": trigger]
+                    "unknown": Bucket.count(unknown), "failed": Bucket.count(failed), "timeouts": Bucket.count(timeouts), "seconds": Bucket.seconds(seconds), "trigger": trigger,
+                    "manual": Bucket.count(manual), "catalog": Bucket.count(catalog), "sited": Bucket.count(sited)]
+        case let .sourceRequest(b, n, v, d):
+            return ["bundle_id": Self.safeID(b), "name": String(n.prefix(60)), "version": Self.safeVersion(v), "developer": String(d.prefix(80))]
         case let .installResult(b, v, src, ini, verdict, result, reason, seconds):
             return ["bundle_id": Self.safeID(b), "to_version": Self.safeVersion(v), "source": src, "initiator": ini.rawValue,
                     "verdict": verdict, "result": result.rawValue, "reason": reason.rawValue, "seconds": Bucket.seconds(seconds)]
@@ -266,6 +274,10 @@ public enum Bucket {
 
 public protocol TelemetrySink: AnyObject, Sendable {
     func send(event: String, properties: [String: Any])
+    func deliver(event: String, properties: [String: Any]) async -> Bool
+}
+public extension TelemetrySink {
+    func deliver(event: String, properties: [String: Any]) async -> Bool { send(event: event, properties: properties); return true }
 }
 
 public final class Telemetry: @unchecked Sendable {
@@ -282,6 +294,11 @@ public final class Telemetry: @unchecked Sendable {
     public func track(_ e: TelemetryEvent) {
         guard enabled, let s = sink else { return }
         s.send(event: e.name, properties: e.properties)
+    }
+    /// 用户自己点了要发的（请常新补上来源）：不看匿名统计开关，等到对方收下才算数
+    public func deliver(_ e: TelemetryEvent) async -> Bool {
+        guard let s = sink else { return false }
+        return await s.deliver(event: e.name, properties: e.properties)
     }
 
     /// 统计地址和写入 key 由构建时写进 Info.plist（FreshenTelemetryHost / FreshenTelemetryKey）。
@@ -327,7 +344,11 @@ public final class PostHogSink: TelemetrySink, @unchecked Sendable {
     /// 诊断 ID：安装 ID 前 8 位，反馈时对得上遥测。
     public static var diagnosticID: String { String(installID().prefix(8)) }
 
-    public func send(event: String, properties: [String: Any]) {
+    public func deliver(event: String, properties: [String: Any]) async -> Bool {
+        guard let req = request(event: event, properties: properties), let (_, resp) = try? await URLSession.shared.data(for: req) else { return false }
+        return ((resp as? HTTPURLResponse)?.statusCode).map { (200..<300).contains($0) } ?? false
+    }
+    func request(event: String, properties: [String: Any]) -> URLRequest? {
         var p = properties
         p["$lib"] = lib; p["$lib_version"] = appVersion; p["app_version"] = appVersion; p["app_build"] = buildKind
         p["$app_namespace"] = "dev.local.freshen"
@@ -335,11 +356,15 @@ public final class PostHogSink: TelemetrySink, @unchecked Sendable {
         let body: [String: Any] = ["api_key": apiKey,
                                    "batch": [["event": event, "distinct_id": distinctId, "properties": p,
                                               "timestamp": ISO8601DateFormatter().string(from: Date())] as [String: Any]]]
-        guard let url = URL(string: host + "/batch/"), let data = try? JSONSerialization.data(withJSONObject: body) else { return }
+        guard let url = URL(string: host + "/batch/"), let data = try? JSONSerialization.data(withJSONObject: body) else { return nil }
         var req = URLRequest(url: url, timeoutInterval: 15)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = data
+        return req
+    }
+    public func send(event: String, properties: [String: Any]) {
+        guard let req = request(event: event, properties: properties) else { return }
         let sem = DispatchSemaphore(value: 0)
         URLSession.shared.dataTask(with: req) { _, _, _ in sem.signal() }.resume()
         // 命令行进程很快退出：最多等 2 秒让请求发出去；App 里在后台线程调用，不卡界面

@@ -16,6 +16,8 @@ public final class HomebrewCatalog: @unchecked Sendable {
         public var leftovers: [String] = []
         /// 下载文件的 sha256（小写十六进制）；cask 写 no_check 时为空
         public var sha256: String? = nil
+        /// cask 的 name（给人看的名字，可以有几个）；只有安装包类的 cask 填
+        public var displayNames: [String] = []
 
         /// 同名 App 是否真的是这个 cask：cask 里写了标识的，必须包含本机 Bundle ID。
         public func matches(bundleID: String) -> Bool {
@@ -51,6 +53,8 @@ public final class HomebrewCatalog: @unchecked Sendable {
 
     public private(set) var byAppName: [String: [Cask]] = [:]
     public private(set) var byToken: [String: Cask] = [:]
+    /// 用安装包装的 cask：卸载段里的标识 → cask
+    public private(set) var byPkgID: [String: [Cask]] = [:]
 
     /// zap / uninstall 里写明要清的路径
     static func leftovers(in artifacts: [[String: Any]]) -> [String] {
@@ -133,6 +137,7 @@ public final class HomebrewCatalog: @unchecked Sendable {
         guard let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return }
         var map: [String: [Cask]] = [:]
         var tokens: [String: Cask] = [:]
+        var pkgs: [String: [Cask]] = [:]
         for c in arr {
             guard let token = c["token"] as? String, let version = c["version"] as? String else { continue }
             if c["disabled"] as? Bool == true || c["deprecated"] as? Bool == true { continue }
@@ -144,7 +149,18 @@ public final class HomebrewCatalog: @unchecked Sendable {
                     else if let d = x as? [String: Any], let t = d["target"] as? String { names.append((t as NSString).lastPathComponent) }
                 }
             }
-            guard !names.isEmpty else { continue }
+            if names.isEmpty {
+                // 用安装包装的 App（Zoom、Tailscale、Google Drive、OneDrive）：cask 里没有 .app 这一项，只能按卸载段里写的 Bundle ID 对上
+                let arts = (c["artifacts"] as? [[String: Any]]) ?? []
+                guard arts.contains(where: { $0["pkg"] != nil }), let u = (c["url"] as? String).flatMap(URL.init(string:)) else { continue }
+                var cask = Cask(token: token, version: version, url: u, appNames: [], autoUpdates: c["auto_updates"] as? Bool ?? false,
+                                identifiers: HomebrewCatalog.identifiers(in: arts))
+                cask.homepage = (c["homepage"] as? String).flatMap(URL.init(string:))
+                cask.displayNames = (c["name"] as? [String]) ?? []
+                if let s = (c["sha256"] as? String)?.lowercased(), s.count == 64, s.allSatisfy(\.isHexDigit) { cask.sha256 = s }
+                for i in cask.identifiers { pkgs[i, default: []].append(cask) }
+                continue
+            }
             var cask = Cask(token: token, version: version, url: (c["url"] as? String).flatMap(URL.init(string:)),
                             appNames: names, autoUpdates: c["auto_updates"] as? Bool ?? false,
                             identifiers: HomebrewCatalog.identifiers(in: (c["artifacts"] as? [[String: Any]]) ?? []))
@@ -159,6 +175,7 @@ public final class HomebrewCatalog: @unchecked Sendable {
         }
         byAppName = map
         byToken = tokens
+        byPkgID = pkgs
         count = arr.count
     }
 
@@ -177,6 +194,51 @@ public final class HomebrewCatalog: @unchecked Sendable {
         if let cur = list2.first(where: { Self.sameVersion(app, caskVersion: $0.version) }) { return cur }
         if let newer = list2.first(where: { Self.isOutdated(app, caskVersion: $0.version) == true }) { return newer }
         return list2.first
+    }
+
+    /// 用安装包装的 App 对应的 cask：Bundle ID 必须和卸载段里的标识一字不差。
+    /// 一个标识会出现在几条 cask 里（OneDrive 也写在 microsoft-office 的卸载段里），所以还要名字像或者主版本号相同；
+    /// 版本号不是同一套的不认（坚果云本机写 1.0，cask 是 6.4.8）。
+    public func pkgCask(for app: InstalledApp) -> Cask? {
+        guard let all = byPkgID[app.bundleID.lowercased()] else { return nil }
+        let iv = Version.components(app.version)
+        guard let im = iv.first else { return nil }
+        func norm(_ s: String) -> String { String(s.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }) }
+        let names = [norm(app.name), norm(app.title)].filter { $0.count >= 3 }
+        func alike(_ c: Cask) -> Bool {
+            ([c.token] + c.displayNames).map(norm).filter { $0.count >= 3 }.contains { t in names.contains { $0.hasPrefix(t) || t.hasPrefix($0) } }
+        }
+        func major(_ c: Cask) -> Int? {
+            c.version.split(separator: ",").compactMap { Version.components(String($0)).first }.first
+        }
+        func sameLine(_ c: Cask) -> Bool { guard let m = major(c) else { return false }; return m >= im && m <= im * 2 + 2 }
+        // 同一产品的卸载程序、安装器、小帮手也写在 cask 的卸载段里（Chrome 远程桌面的卸载程序）：cask 名字里没有这个词就不是它
+        let role = ["uninstall", "installer", "helper", "updater", "卸载"]
+        let me = (app.bundleID + " " + app.name + " " + app.title).lowercased()
+        func sameRole(_ c: Cask) -> Bool {
+            let cn = ([c.token] + c.displayNames).joined(separator: " ").lowercased()
+            return role.allSatisfy { !me.contains($0) || cn.contains($0) }
+        }
+        let stable = all.filter { !$0.token.contains("@") && sameLine($0) && sameRole($0) }
+        let like = stable.filter(alike)
+        if like.count == 1 { return like[0] }
+        if like.isEmpty, stable.count == 1, major(stable[0]) == im { return stable[0] }
+        return nil
+    }
+
+    /// 安装包类 cask 的版本比较：本机版本号比 cask 的短、且是它的开头（Google Earth 本机 7.3，cask 7.3.7.1463），分不出新旧，当作没有新版本。
+    public static func isPkgOutdated(_ app: InstalledApp, caskVersion: String) -> Bool? {
+        let iv = Version.components(app.version)
+        for p in caskVersion.split(separator: ",") {
+            let pc = Version.components(String(p))
+            if pc.count > iv.count, !iv.isEmpty, Array(pc.prefix(iv.count)) == iv {
+                // build 写的是完整的那一套（Google Earth：版本 7.3，build 7.3.7.1327）就拿它比
+                let ib = Version.components(app.build)
+                if ib.count == pc.count, Array(ib.prefix(iv.count)) == iv { return Version.compare(ib, pc) == .orderedAscending }
+                return false
+            }
+        }
+        return isOutdated(app, caskVersion: caskVersion)
     }
 
     /// cask 版本串里有一段和本机版本（或 build）相同

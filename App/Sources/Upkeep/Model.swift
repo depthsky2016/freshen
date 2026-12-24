@@ -235,6 +235,46 @@ final class Model: ObservableObject {
     var appStoreUpdates: [(CheckResult, UpdateInfo)] {
         results.compactMap { r in if case .managedByAppStore(let i?) = r.status { return (r, i) }; return nil }
     }
+    // MARK: 请常新补上来源（12-24 作者「如果其他用户遇到了这个问题，他们怎么解决」）
+    // 开放目录里还没有的 App，用户点一下就把名字和标识发给我们；后台每天搜好官网和最新版本补进目录，所有人下次检查都能看到。
+    static let sourceAskKey = "sourceRequests"
+    @Published var sourceAsked: Set<String> = {
+        let m = UserDefaults.standard.dictionary(forKey: Model.sourceAskKey) as? [String: Double] ?? [:]
+        let cutoff = Date().addingTimeInterval(-30 * 86400).timeIntervalSince1970
+        return Set(m.filter { $0.value > cutoff }.keys)
+    }()
+    /// 目录里没有、可以请常新补的（没有开发者签名的不在内：多半是自己构建的）
+    func canAskSource(_ r: CheckResult) -> Bool {
+        guard case .external(let o) = r.status, o.listed != true, o.kind == .site || o.kind == .developer else { return false }
+        return !sourceAsked.contains(r.app.bundleID)
+    }
+    @Published var sourceSending = false
+    @Published var sourceSendFailed = false
+    func askSources(_ rs: [CheckResult]) {
+        let todo = rs.filter(canAskSource)
+        guard !todo.isEmpty, !sourceSending else { return }
+        sourceSending = true; sourceSendFailed = false
+        ui(.ask_source)
+        Task {
+            var ok: [String] = []
+            for r in todo {
+                guard case .external(let o) = r.status else { continue }
+                if await Telemetry.shared.deliver(.sourceRequest(bundleID: r.app.bundleID, name: r.app.name, version: r.app.version, developer: o.developer ?? "")) {
+                    ok.append(r.app.bundleID)
+                } else { break }   // 一条没送到（多半没联网）就停，剩下的留着下次点
+            }
+            var m = UserDefaults.standard.dictionary(forKey: Model.sourceAskKey) as? [String: Double] ?? [:]
+            for b in ok { m[b] = Date().timeIntervalSince1970; sourceAsked.insert(b) }
+            UserDefaults.standard.set(m, forKey: Model.sourceAskKey)
+            sourceSendFailed = ok.count < todo.count
+            sourceSending = false
+        }
+    }
+
+    /// 官网出了新版本、要到官网下的。不计入标签上的数字和提醒（版本号是从官网读来的，不如更新源准）
+    var siteUpdates: [(CheckResult, UpdateInfo)] {
+        results.compactMap { r in if case .manual(let i) = r.status { return (r, i) }; return nil }
+    }
     /// 打开 App Store：给了某个 App 的页面就开那一页，否则开「更新」页（那里有「全部更新」）。
     func openAppStore(_ page: URL?) {
         let store = page.flatMap { URL(string: $0.absoluteString.replacingOccurrences(of: "https://", with: "macappstore://")) }
@@ -246,7 +286,7 @@ final class Model: ObservableObject {
                 try? await Task.sleep(nanoseconds: 15_000_000_000)
                 guard let self, !Task.isCancelled else { return }
                 self.refreshAppStore()
-                if self.appStoreUpdates.isEmpty { return }
+                if self.appStoreUpdates.isEmpty && self.siteUpdates.isEmpty { return }
             }
         }
     }
@@ -254,9 +294,14 @@ final class Model: ObservableObject {
 
     /// 重新读一遍磁盘上的版本，App Store 已经装好的改成「已是最新」。
     func refreshAppStore() {
-        guard !checking, !appStoreUpdates.isEmpty else { return }
+        guard !checking, !(appStoreUpdates.isEmpty && siteUpdates.isEmpty) else { return }
         var n = 0
         results = results.map { r in
+            // 到官网装好的：本机版本跟上了就改成已是最新
+            if case .manual(let i) = r.status, let now = Inventory.read(r.app.url), now.version != r.app.version || now.build != r.app.build,
+               !Checker.openOutdated(now, remote: i.version) {
+                return CheckResult(app: now, status: .upToDate(i.source))
+            }
             guard case .managedByAppStore(let i?) = r.status, let now = Inventory.read(r.app.url) else { return r }
             guard !Version.isOutdated(installedVersion: now.version, installedBuild: now.build, remoteVersion: i.version, remoteBuild: nil) else { return r }
             n += 1
@@ -271,8 +316,9 @@ final class Model: ObservableObject {
 
     func group(_ match: (AppStatus) -> Bool) -> [CheckResult] { results.filter { match($0.status) } }
     var upToDate: [CheckResult] { group { if case .upToDate = $0 { return true }; if case .managedByAppStore(nil) = $0 { return true }; return false } }
-    var unknown: [CheckResult] { group { $0 == .unknown } }
-    var failed: [CheckResult] { group { if case .failed = $0 { return true }; return false } }
+    var unknown: [CheckResult] { group { if case .external = $0 { return true }; return $0 == .unknown } }
+    /// 自带的更新地址这次没连上的（断网那一轮会多出一大截，check() 靠它判断这轮结果能不能留）
+    var failed: [CheckResult] { group { if case .failed = $0 { return true }; if case .external(let o) = $0 { return o.feedError != nil }; return false } }
     var setapp: [CheckResult] { group { $0 == .managedBySetapp } }
 
     // MARK: 忽略
@@ -295,6 +341,16 @@ final class Model: ObservableObject {
         results = results.map { $0.id == u.result.id ? CheckResult(app: $0.app, status: .ignored(u.info)) : $0 }
     }
 
+    /// 「到官网更新」的那些也能跳过这一版、不再更新
+    func ignoreManual(_ r: CheckResult, _ i: UpdateInfo, _ kind: IgnoreRule.Kind) {
+        switch kind {
+        case .version: IgnoreStore.shared.ignoreVersion(r.app.bundleID, i.version, name: r.app.title)
+        case .majorHold: IgnoreStore.shared.holdMajor(r.app)
+        case .app: IgnoreStore.shared.ignoreApp(r.app.bundleID, name: r.app.title, version: r.app.version)
+        }
+        results = results.map { $0.id == r.id ? CheckResult(app: $0.app, status: .ignored(i)) : $0 }
+    }
+
     /// 全部 App 里「不再更新」（可能当下没有更新）
     // 代理（设置 › 网络）
     var proxyApps: [String] { Settings.shared.proxyApps.sorted { appName(bundleID: $0).localizedStandardCompare(appName(bundleID: $1)) == .orderedAscending } }
@@ -315,8 +371,10 @@ final class Model: ObservableObject {
 
     func ignoreApp(_ r: CheckResult) {
         IgnoreStore.shared.ignoreApp(r.app.bundleID, name: r.app.title, version: r.app.version)
-        if case .updateAvailable(let i) = r.status {
+        switch r.status {
+        case .updateAvailable(let i), .manual(let i):
             results = results.map { $0.id == r.id ? CheckResult(app: $0.app, status: .ignored(i)) : $0 }
+        default: break
         }
         objectWillChange.send()
     }
@@ -325,14 +383,16 @@ final class Model: ObservableObject {
         IgnoreStore.shared.remove(rule.id)
         results = results.map { r in
             guard r.app.bundleID == rule.bundleID, case .ignored(let i) = r.status else { return r }
-            return IgnoreStore.shared.blocking(app: r.app, version: i.version) == nil ? CheckResult(app: r.app, status: .updateAvailable(i)) : r
+            guard IgnoreStore.shared.blocking(app: r.app, version: i.version) == nil else { return r }
+            // 要到官网下的（没有安装包地址）回到「到官网更新」，不变成能一键装的
+            return CheckResult(app: r.app, status: i.source == .catalog && i.downloadURL == nil ? .manual(i) : .updateAvailable(i))
         }
         objectWillChange.send()
     }
 
     var coverage: (covered: Int, total: Int) {
         let base = results.filter { $0.status != .system && $0.status != .managedBySetapp }
-        return (base.filter { $0.status != .unknown }.count, base.count)
+        return (base.filter { if case .external = $0.status { return false }; return $0.status != .unknown }.count, base.count)
     }
 
     /// 同名多份（装在不同位置）时带上所在文件夹。
@@ -371,7 +431,9 @@ final class Model: ObservableObject {
             let age = Date().timeIntervalSince(self.lastChecked ?? .distantPast)
             Telemetry.shared.track(.openReady(cached: true, ageHours: age / 3600, awayDays: Visit.awayDays ?? 0, rhythm: Visit.rhythm.rawValue))
             // 常新刚给自己换了新版重开的：上一个进程把自动规则留给了这一个，要走整轮
-            if age > CheckCache.freshFor || LaunchKind.selfUpdatedFrom != nil { await self.check(trigger: trigger) } else { await self.quickRefresh() }
+            // 0.9.2 以前留下的结果里有「没找到来源」「这次没查成」两种，新版每个 App 都归到来处，要整轮重查一遍才对得上
+            let legacy = self.results.contains { if case .failed = $0.status { return true }; return $0.status == .unknown }
+            if age > CheckCache.freshFor || LaunchKind.selfUpdatedFrom != nil || legacy { await self.check(trigger: trigger) } else { await self.quickRefresh() }
         }
     }
 
@@ -504,7 +566,7 @@ final class Model: ObservableObject {
     /// 新发布的满 3 天后，按自动规则装上。
     func installDueNewReleases() async {
         guard allowAuto && settings.autoInstallSafe else { return }
-        let due = allUpdates.filter { $0.verdict.kind == .newRelease && ($0.verdict.holdUntil ?? .distantFuture) <= Date() && open($0) }
+        let due = allUpdates.filter { $0.verdict.kind == .newRelease && ($0.verdict.holdUntil ?? .distantFuture) <= Date() && open($0) && $0.1.viaInstaller != true }
         for u in due where !failedRecently(u) { await install(u, initiator: .auto(Settings.autoRuleText)) }
     }
 
@@ -604,6 +666,8 @@ final class Model: ObservableObject {
             if case .working = rowStates[u.result.id] { return false }
             // 自动更新：同一版本 24 小时内没装上过就不再反复下载（Hve Notes、Warp 一晚上重试了好几次）
             if initiator.rule != nil, failedRecently(u) { return false }
+            // 要过系统安装器的只在用户自己点的时候装
+            if initiator.rule != nil, u.1.viaInstaller == true { return false }
             return true
         }
         let mine = initiator.rule == nil ? todoAll.first { $0.result.app.bundleID == Bundle.main.bundleIdentifier } : nil

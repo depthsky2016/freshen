@@ -45,6 +45,8 @@ public struct InstalledApp: Identifiable, Hashable, Codable, Sendable {
         public var electronUpdateYML: String?   // app-update.yml 原文
         public var isElectron = false
         public var brewCask: String?            // 通过 brew 安装的 cask token
+        public var ownUpdater: String?          // App 自带的更新器（Sparkle / Squirrel / Keystone…），地址读不到时用来说明它归谁更新
+        public var isWebApp: Bool?              // 浏览器装的网页 App
         public init() {}
     }
 
@@ -67,7 +69,7 @@ public enum UpdateSource: String, Codable, Sendable, CaseIterable {
         case .sparkle: return "Sparkle"
         case .electron: return "Electron"
         case .homebrew: return "Homebrew"
-        case .catalog: return L10n.t("开放目录", "Open catalog")
+        case .catalog: return L10n.t("开发者官网", "Developer’s site")
         }
     }
 }
@@ -86,14 +88,15 @@ public struct UpdateInfo: Hashable, Codable, Sendable {
     public let releaseDate: Date?       // 发布时间（Sparkle pubDate / Electron releaseDate / App Store）；Homebrew 没有
     public let homepage: URL?           // 开发者的下载页 / 官网（自动装不上时给用户的去处）
     public let notes: String?           // 更新说明正文（纯文本；Sparkle 的 description、App Store 的 releaseNotes），没有就是 nil
+    public var viaInstaller: Bool? = nil // 要过系统安装器（用安装包装的 App）：只在用户自己点的时候装，自动规则不碰
 
     public init(source: UpdateSource, version: String, build: String? = nil, downloadURL: URL? = nil, storeURL: URL? = nil,
                 edSignature: String? = nil, sha512: String? = nil, releaseNotesURL: URL? = nil, brewToken: String? = nil,
-                releaseDate: Date? = nil, homepage: URL? = nil, notes: String? = nil) {
+                releaseDate: Date? = nil, homepage: URL? = nil, notes: String? = nil, viaInstaller: Bool? = nil) {
         self.source = source; self.version = version; self.build = build; self.downloadURL = downloadURL
         self.storeURL = storeURL; self.edSignature = edSignature; self.sha512 = sha512
         self.releaseNotesURL = releaseNotesURL; self.brewToken = brewToken; self.releaseDate = releaseDate
-        self.homepage = homepage; self.notes = notes
+        self.homepage = homepage; self.notes = notes; self.viaInstaller = viaInstaller
     }
 
     /// 自动装不上时给用户的去处：来源给的主页，没有就用下载地址的站点根。
@@ -118,6 +121,28 @@ public enum AppStatus: Hashable, Sendable, Codable {
     case unknown                            // 没查到来源
     case failed(String)                     // 有来源但这次没查成
     case ignored(UpdateInfo)                // 有更新，但用户忽略了（规则见 IgnoreStore）
+    case manual(UpdateInfo)                 // 有新版本，要到官网下载（开放目录里只有官网和版本号，没有常新能核对的安装包）
+    case external(Origin)                   // 知道它从哪来、归谁更新，版本不由常新查
+}
+
+/// 一个 App 的来处：查不到公开更新地址的 App 也有来处（12-24 作者「所有 app 我们都能找到它的来源，或者它的起点」）。
+public struct Origin: Hashable, Codable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case selfUpdating   // App 自带更新器（Sparkle、Squirrel、Keystone 这类），地址写在程序里读不到
+        case browserApp     // 浏览器装的网页 App，跟着网页走
+        case localBuild     // 没有开发者签名或是开发版签名，多半是自己构建的
+        case site           // 开放目录里登记了官网，没有可核对的版本号
+        case developer      // 只知道签名里的开发者
+    }
+    public var kind: Kind
+    public var developer: String?      // 签名里的开发者名字
+    public var homepage: URL?          // 官网（开放目录）
+    public var ended: Bool?            // 开发者已停止维护（开放目录）
+    public var feedError: String?      // 自带的更新地址这次没连上时的原因
+    public var listed: Bool?           // 开放目录里有它（没有的可以请常新补上）
+    public init(kind: Kind, developer: String? = nil, homepage: URL? = nil, ended: Bool? = nil, feedError: String? = nil) {
+        self.kind = kind; self.developer = developer; self.homepage = homepage; self.ended = ended; self.feedError = feedError
+    }
 }
 
 public struct CheckResult: Identifiable, Hashable, Sendable, Codable {
