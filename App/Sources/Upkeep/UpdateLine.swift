@@ -52,7 +52,7 @@ enum UpdateAction {
 extension Model {
     /// 同名的有好几个时，给出它在哪个文件夹（单独一小段灰字，不塞进名字里）
     func location(_ app: InstalledApp) -> String? {
-        guard results.filter({ $0.app.name == app.name }).count > 1 else { return nil }
+        guard hasNamesake(app) else { return nil }
         return app.url.deletingLastPathComponent().path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
     }
 }

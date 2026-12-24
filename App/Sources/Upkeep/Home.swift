@@ -68,11 +68,14 @@ struct HomeView: View {
                         .help(L10n.t("设置（⌘,）", "Settings (⌘,)"))
                 }
             }
-            .task { if model.results.isEmpty { await model.check(trigger: "open") } }
             .onAppear {
-                if let p = model.goToPage { page = p; model.goToPage = nil }
+                model.openCheck()
+                model.wantIcons()
+                if let p = model.goToPage ?? AppDelegate.takePendingPage() { page = p; model.goToPage = nil }
                 // 刚在权限页点过「去允许」、被系统退出重开的：直接回到权限页
                 else if PermissionsPage.resumeGrant() { page = .permissions }
+                // 隔了几天才回来、手上又有攒下的更新：先看更新，不先看严选（常来的人照旧先进严选）
+                else if Visit.landOnUpdates(pending: model.pendingCount) { page = .updates }
             }
             .onChange(of: model.goToPage) { _, p in if let p { page = p; model.goToPage = nil } }
             .onChange(of: page) { _, p in
@@ -94,7 +97,7 @@ struct HomeView: View {
             }
             .overlay(alignment: .bottom) {
                 // 第一次查完问一次要不要开机照看（有提示条时让提示条先说）
-                if model.notice == nil { LoginPrompt() }
+                if model.notice == nil { VStack(spacing: 0) { LoginPrompt(); AutoPrompt() } }
             }
             .overlay(alignment: .bottom) {
                 if let n = model.notice {
@@ -201,11 +204,14 @@ struct FloatingTabs: View {
         }
         .padding(2)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.065)))
+        // 只有选中的那一块滑过去；页面内容直接换，不跟着做淡入淡出
+        .animation(.snappy(duration: 0.2), value: page)
     }
 
     func tab(_ p: HomePage, _ title: String, count: Int = 0) -> some View {
         let on = page == p
-        return Button { withAnimation(.snappy(duration: 0.2)) { page = p } } label: {
+        // 原来整句包在 withAnimation 里：新旧两页（各几百行）在 0.2 秒里同时存在、一起做过渡，建页面的重活正好压在动画帧上
+        return Button { page = p } label: {
             HStack(spacing: 5) {
                 Text(title).font(.system(size: 13, weight: on ? .semibold : .regular))
                 if count > 0 {

@@ -202,7 +202,7 @@ public struct AppPermissions: Sendable, Hashable {
     public var heldOrdered: [Capability] { Capability.ordered.filter(held.contains) }
 }
 
-public struct PermissionOverview: Sendable {
+public struct PermissionOverview: Sendable, Equatable {
     /// App 路径 → 它的权限（包括不在常新清单里的：系统自带的终端、输入法、开发目录里的构建）
     public var apps: [String: AppPermissions] = [:]
     /// 开着权限、文件还在、但不属于哪个 App 的（bash、node 这类命令行工具）：路径 → 哪几项

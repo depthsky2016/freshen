@@ -829,5 +829,18 @@
  "Waiting for these steps in System Settings": "시스템 설정에서 단계가 끝나기를 기다리는 중",
  "The same steps are in the small window next to System Settings. When they are done, Freshen reopens on this page.": "같은 단계가 시스템 설정 옆의 작은 창에도 표시됩니다. 끝나면 Freshen이 다시 열리고 이 페이지로 돌아옵니다.",
  "After you click Open Settings, do these %@ steps in System Settings. Only needed once": "‘설정 열기’를 클릭한 뒤 시스템 설정에서 이 %@단계를 진행하세요. 한 번만 하면 됩니다",
- "Freshen reads none of the mail, photos, messages or browsing history listed there": "거기에 나열된 메일, 사진, 메시지, 방문 기록을 Freshen은 읽지 않습니다"
+ "Freshen reads none of the mail, photos, messages or browsing history listed there": "거기에 나열된 메일, 사진, 메시지, 방문 기록을 Freshen은 읽지 않습니다",
+ "Checking for the latest…": "최신 정보를 확인하는 중…",
+ "Install updates like these automatically from now on?": "앞으로 이런 업데이트는 자동으로 설치할까요?",
+ "Only minor and patch releases. Old versions are still kept for 3 days, and major versions still ask first.": "마이너·패치 버전만 설치합니다. 이전 버전은 그대로 3일 보관하고, 메이저 버전은 계속 먼저 물어봅니다.",
+ "Notifications for Freshen are off in System Settings → Notifications.": "Freshen의 알림이 꺼져 있습니다. ‘시스템 설정 → 알림 → Freshen’에서 켜세요.",
+ "Remind me when updates pile up": "업데이트가 쌓이면 알려주기",
+ "About once a week, around when you usually open Freshen. Never if you open it often.": "일주일에 한 번 정도, 평소 Freshen을 여는 시간에 알려줍니다. 자주 열면 알림이 오지 않습니다",
+ "%@ days since you last opened Freshen: %@ updates waiting": "Freshen을 마지막으로 연 지 %@일, 업데이트 %@개가 쌓였습니다",
+ "Found on %@; there may be more now. Open Freshen to install them in one go.": "%@에 확인한 결과이며, 지금은 더 있을 수 있습니다. Freshen을 열어 한 번에 설치하세요.",
+ "Open Freshen to install them in one go. Old versions are kept for 3 days.": "Freshen을 열어 한 번에 설치하세요. 이전 버전은 3일 동안 보관되어 복원할 수 있습니다.",
+ "See what updated in the last %@ days": "최근 %@일 동안 나온 새 버전 보기",
+ "Open Freshen to check. The safe ones install in one click.": "Freshen을 열어 확인하세요. 안전한 업데이트는 한 번에 설치됩니다.",
+ "1 app has an update": "앱 1개에 업데이트가 있습니다",
+ "See what updated since yesterday": "어제부터 나온 새 버전 보기"
 }

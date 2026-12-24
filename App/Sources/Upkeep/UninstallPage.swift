@@ -20,7 +20,10 @@ struct UninstallPage: View {
     var candidates: [CheckResult] {
         model.libraryApps.filter { Installer.canUninstall($0.app) }
     }
-    var shown: [CheckResult] { candidates.filter { $0.app.matches(query) || model.displayName($0.app).lowercased().contains(query.trimmingCharacters(in: .whitespaces).lowercased()) } }
+    func shown(_ candidates: [CheckResult]) -> [CheckResult] {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return q.isEmpty ? candidates : candidates.filter { $0.app.matches(query) || model.displayName($0.app).lowercased().contains(q) }
+    }
 
     func fp(_ r: CheckResult) -> AppFootprint? { model.footprints[r.app.path] }
     func bytes(_ r: CheckResult) -> Int64 { fp(r)?.bytes ?? 0 }
@@ -28,8 +31,14 @@ struct UninstallPage: View {
 
     struct Group: Identifiable { let id: String; let title: String?; let items: [CheckResult] }
 
-    var groups: [Group] {
-        let bySize: (CheckResult, CheckResult) -> Bool = { bytes($0) == bytes($1) ? model.displayName($0.app).localizedStandardCompare(model.displayName($1.app)) == .orderedAscending : bytes($0) > bytes($1) }
+    /// shown 已经按名字排好（libraryApps 的顺序）。大小还没算出来时都是 0，稳定排序下就是按名字，不用再比名字
+    func groups(_ shown: [CheckResult]) -> [Group] {
+        let size = Dictionary(shown.map { ($0.id, bytes($0)) }, uniquingKeysWith: { a, _ in a })
+        let rank = Dictionary(shown.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let bySize: (CheckResult, CheckResult) -> Bool = { a, b in
+            let x = size[a.id] ?? 0, y = size[b.id] ?? 0
+            return x == y ? (rank[a.id] ?? 0) < (rank[b.id] ?? 0) : x > y
+        }
         switch order {
         case .suggested:
             let old = shown.filter(idle).sorted(by: bySize)
@@ -46,12 +55,11 @@ struct UninstallPage: View {
                 default: return bytes($0) > bytes($1)
                 }
             })]
-        case .name: return [Group(id: "all", title: nil, items: shown.sorted { model.displayName($0.app).localizedStandardCompare(model.displayName($1.app)) == .orderedAscending })]
+        case .name: return [Group(id: "all", title: nil, items: shown)]
         }
     }
 
-    var summary: String {
-        let all = candidates
+    func summary(_ all: [CheckResult]) -> String {
         let total = all.reduce(Int64(0)) { $0 + bytes($1) }
         let old = all.filter(idle)
         let oldBytes = old.reduce(Int64(0)) { $0 + bytes($1) }
@@ -62,8 +70,13 @@ struct UninstallPage: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+        // 一次重画各算一遍（原来候选清单在一次重画里要排 5 遍）
+        let candidates = self.candidates
+        let shown = shown(candidates)
+        let groups = groups(shown)
+        // 几百行只建看得见的那一屏（原来一进这页就把每一行都建出来）
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(L10n.t("卸载", "Uninstall")).font(UP.pageTitle)
                     Spacer(minLength: 16)
@@ -75,7 +88,7 @@ struct UninstallPage: View {
                     }
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
                 }
-                Text(summary).font(UP.small).foregroundStyle(.secondary).padding(.top, 4)
+                Text(summary(candidates)).font(UP.small).foregroundStyle(.secondary).padding(.top, 4)
                 Text(L10n.t("App 连同它的设置、缓存一起移走，先放进常新的备份，3 天内能在「更新」页撤销。文稿和你自己的文件不动。",
                             "Apps go with their settings and caches into Freshen’s backup first; undo in Updates within 3 days. Your documents are not touched."))
                     .font(UP.small).foregroundStyle(.secondary).padding(.top, 2)
@@ -112,7 +125,7 @@ struct UninstallPage: View {
             .padding(.horizontal, 36).padding(.top, 26).padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { bar }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bar(candidates) }
         .sheet(item: $model.uninstallBatch) { b in
             BatchUninstallSheet(batch: b, onDone: { gone in picked.subtract(gone) }).environmentObject(model)
         }
@@ -179,7 +192,7 @@ struct UninstallPage: View {
         }
     }
 
-    var bar: some View {
+    func bar(_ candidates: [CheckResult]) -> some View {
         let sel = candidates.filter { picked.contains($0.id) }
         let selBytes = sel.reduce(Int64(0)) { $0 + bytes($1) }
         return HStack(spacing: 14) {

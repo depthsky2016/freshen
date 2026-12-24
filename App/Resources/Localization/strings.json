@@ -225,6 +225,21 @@
   "file": "CategoryPage.swift"
  },
  {
+  "zh": "正在查最新的…",
+  "en": "Checking for the latest…",
+  "file": "Components.swift"
+ },
+ {
+  "zh": "上次检查 %@",
+  "en": "Checked %@",
+  "file": "Components.swift"
+ },
+ {
+  "zh": "上次检查是 %@",
+  "en": "Checked %@",
+  "file": "Components.swift"
+ },
+ {
   "zh": "M 月 d 日 HH:mm",
   "en": "MMM d, HH:mm",
   "file": "Components.swift"
@@ -1220,11 +1235,6 @@
   "file": "Library.swift"
  },
  {
-  "zh": "上次检查 %@",
-  "en": "Checked %@",
-  "file": "Library.swift"
- },
- {
   "zh": "%@ 个 App",
   "en": "%@ apps",
   "file": "Library.swift"
@@ -1697,11 +1707,6 @@
  {
   "zh": "都是最新的 · %@查过",
   "en": "All up to date · checked %@",
-  "file": "MenuBar.swift"
- },
- {
-  "zh": "点开看看，放心的可以一键装上。",
-  "en": "Open to review; safe ones install in one click.",
   "file": "MenuBar.swift"
  },
  {
@@ -2395,6 +2400,16 @@
   "file": "PermissionsPage.swift"
  },
  {
+  "zh": "以后这类更新，常新直接装上？",
+  "en": "Install updates like these automatically from now on?",
+  "file": "Reminders.swift"
+ },
+ {
+  "zh": "只装修复版和小版本，旧版本照样留 3 天；大版本还是先问你。",
+  "en": "Only minor and patch releases. Old versions are still kept for 3 days, and major versions still ask first.",
+  "file": "Reminders.swift"
+ },
+ {
   "zh": "通用",
   "en": "General",
   "file": "SettingsWindow.swift"
@@ -2437,6 +2452,21 @@
  {
   "zh": "登录时打开常新",
   "en": "Open Freshen at login",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "系统里关着常新的通知。到「系统设置 → 通知 → 常新」里打开。",
+  "en": "Notifications for Freshen are off in System Settings → Notifications.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "攒了更新时提醒我",
+  "en": "Remind me when updates pile up",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "大约一周一次，按你平时打开常新的时间；常打开就不会收到",
+  "en": "About once a week, around when you usually open Freshen. Never if you open it often.",
   "file": "SettingsWindow.swift"
  },
  {
@@ -3080,6 +3110,11 @@
   "file": "Timeline.swift"
  },
  {
+  "zh": "离上次打开 %@ 天，攒了 %@ 个更新",
+  "en": "%@ days since you last opened Freshen: %@ updates waiting",
+  "file": "Timeline.swift"
+ },
+ {
   "zh": "%@ 个 App 可以直接更新",
   "en": "%@ apps are ready to update",
   "file": "Timeline.swift"
@@ -3463,6 +3498,36 @@
   "zh": "下载中 %@%",
   "en": "Downloading %@%",
   "file": "BatchLine.swift"
+ },
+ {
+  "zh": "1 个 App 有新版本",
+  "en": "1 app has an update",
+  "file": "Cadence.swift"
+ },
+ {
+  "zh": "这是 %@ 查到的，现在可能更多。点开常新，一次装完。",
+  "en": "Found on %@; there may be more now. Open Freshen to install them in one go.",
+  "file": "Cadence.swift"
+ },
+ {
+  "zh": "点开常新，一次装完。旧版本留 3 天，可以还原。",
+  "en": "Open Freshen to install them in one go. Old versions are kept for 3 days.",
+  "file": "Cadence.swift"
+ },
+ {
+  "zh": "昨天到现在出了哪些新版本",
+  "en": "See what updated since yesterday",
+  "file": "Cadence.swift"
+ },
+ {
+  "zh": "这 %@ 天出了哪些新版本",
+  "en": "See what updated in the last %@ days",
+  "file": "Cadence.swift"
+ },
+ {
+  "zh": "点开常新查一遍，放心的可以一次装完。",
+  "en": "Open Freshen to check. The safe ones install in one click.",
+  "file": "Cadence.swift"
  },
  {
   "zh": "跳过 %@，有更新的版本时再提示",

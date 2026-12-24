@@ -107,7 +107,11 @@ struct TimelineView: View {
     /// 和标签上的数字同一个口径
     var subtitle: String {
         let n = model.pendingCount
-        let when = model.lastChecked.map { L10n.t("上次检查 \(Fmt.time($0))", "Checked \(Fmt.time($0))") }
+        let when = Fmt.checked(model.lastChecked, checking: model.checking)
+        // 隔了几天回来：先说这几天攒了多少
+        if n > 0, Visit.returning, let d = Visit.awayDays {
+            return [L10n.t("离上次打开 \(d) 天，攒了 \(n) 个更新", "\(d) days since you last opened Freshen: \(n) updates waiting"), when].compactMap { $0 }.joined(separator: " · ")
+        }
         return [n > 0 ? L10n.t("\(n) 个 App 有新版本", "\(n) apps have updates") : nil, when].compactMap { $0 }.joined(separator: " · ")
     }
 

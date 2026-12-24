@@ -52,12 +52,6 @@ extension Model {
         }
     }
 
-    /// 库里列出的 App（Apple 自带的不列）
-    var libraryApps: [CheckResult] {
-        results.filter { $0.status != .system }
-            .sorted { displayName($0.app).localizedCaseInsensitiveCompare(displayName($1.app)) == .orderedAscending }
-    }
-
     /// 这个 App 最近一次由常新换上的记录
     func lastUpdate(_ bundleID: String) -> Record? {
         records.filter { $0.bundleID == bundleID && $0.kind == .update && $0.outcome == .installed }.max { $0.date < $1.date }
@@ -83,7 +77,8 @@ struct LibraryView: View {
     @State private var picked: Set<String> = []
 
     var body: some View {
-        ScrollView {
+        let sections = self.sections   // 一次重画只分一遍组
+        return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if showHeader { header }
                 if let r = model.lastRun { ResultCard(run: r).padding(.top, 18) }
@@ -220,7 +215,7 @@ struct LibraryView: View {
     }
 
     var subtitle: String {
-        let when = model.lastChecked.map { L10n.t("上次检查 \(Fmt.time($0))", "Checked \(Fmt.time($0))") }
+        let when = Fmt.checked(model.lastChecked, checking: model.checking)
         let parts: [String?]
         switch scope {
         case .all: parts = [L10n.t("\(model.libraryApps.count) 个 App", "\(model.libraryApps.count) apps"),

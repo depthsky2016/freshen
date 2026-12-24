@@ -212,6 +212,7 @@ final class TelemetryTests: XCTestCase {
             .libraryOpen(group: "dev"), .libraryInstall(target: "docker-desktop", ok: false, reason: .checksum),
             .uiHang(seconds: 1.4, checking: true, installing: false),
             .permissionsSeen(access: "ready", holding: 85, idle: 7, gone: 11), .permissionRevoke(apps: 3, caps: 5, refused: 0, idleLeft: 4),
+            .openReady(cached: true, ageHours: 30, awayDays: 6, rhythm: "weekly"), .reminderPlan(count: 4, pending: 12, auth: "quiet"),
         ]
         for e in events {
             let allowed = TelemetryEvent.allowedKeys[e.name]

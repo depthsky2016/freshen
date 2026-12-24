@@ -42,6 +42,8 @@ struct DiscoverItem: Identifiable {
 }
 
 enum DiscoverCatalog {
+    /// 登记表随包，运行中不会变：读一次留着（原来每建一次严选页都读盘解码一次）
+    static let cached = load()
     /// 登记表里在售的产品，按登记顺序（JSON 对象无序，用固定顺序表兜底）
     static func load() -> [DiscoverItem] {
         guard let data = try? Data(contentsOf: FamilyCard.resourceDir.appendingPathComponent("family-v1.json")),
@@ -428,7 +430,7 @@ final class AppJobs: ObservableObject {
 struct DiscoverView: View {
     private var model: Model { Model.current! }   // 只发动作，不订阅（见 Model.current）
     @ObservedObject private var lib = PickLibrary.shared
-    @State private var items = DiscoverCatalog.load()
+    @State private var items = DiscoverCatalog.cached
     @State private var reported = false
     @State private var featuredIDs: [String]? = nil
     @State private var detail: ShelfApp?

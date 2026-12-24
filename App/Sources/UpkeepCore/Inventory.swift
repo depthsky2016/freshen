@@ -1,5 +1,14 @@
 import Foundation
 
+/// 并行填的定长格子（每个下标只写一次）
+final class Slots<T>: @unchecked Sendable {
+    private var items: [T?]
+    private let lock = NSLock()
+    init(count: Int) { items = Array(repeating: nil, count: count) }
+    func set(_ i: Int, _ v: T) { lock.lock(); items[i] = v; lock.unlock() }
+    var values: [T] { lock.lock(); defer { lock.unlock() }; return items.compactMap { $0 } }
+}
+
 /// B1 清点：枚举本机 App，读出版本和更新来源标记。只读，不改任何东西。
 public enum Inventory {
     public static var defaultRoots: [URL] {
@@ -9,15 +18,16 @@ public enum Inventory {
 
     public static func scan(roots: [URL] = defaultRoots, brewCasks: [String: String] = [:]) -> [InstalledApp] {
         var seen = Set<String>()
-        var out: [InstalledApp] = []
+        var urls: [URL] = []
         for root in roots {
-            for url in appBundles(in: root, depth: 2) {
-                let path = url.resolvingSymlinksInPath().path
-                guard seen.insert(path).inserted, let app = read(url, brewCasks: brewCasks) else { continue }
-                out.append(app)
-            }
+            for url in appBundles(in: root, depth: 2) where seen.insert(url.resolvingSymlinksInPath().path).inserted { urls.append(url) }
         }
-        return out.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        // 每个 App 要读 Info.plist、Frameworks 目录和本地化名，几百个 App 冷读要几秒（12-24 实测 2.4～7.5 秒）：分到各个核上同时读
+        let slots = Slots<InstalledApp>(count: urls.count)
+        DispatchQueue.concurrentPerform(iterations: urls.count) { i in
+            if let app = read(urls[i], brewCasks: brewCasks) { slots.set(i, app) }
+        }
+        return slots.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     /// /Applications 下一层 .app，再进一层普通文件夹（如 /Applications/Setapp、/Applications/Utilities）。

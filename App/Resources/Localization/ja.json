@@ -829,5 +829,18 @@
  "Waiting for these steps in System Settings": "システム設定での操作が終わるのを待っています",
  "The same steps are in the small window next to System Settings. When they are done, Freshen reopens on this page.": "同じ手順がシステム設定の横の小さなウインドウにも表示されています。終わるとFreshenが開き直り、このページに戻ります。",
  "After you click Open Settings, do these %@ steps in System Settings. Only needed once": "「設定を開く」をクリックしたあと、システム設定でこの %@ ステップを行います。一度だけで済みます",
- "Freshen reads none of the mail, photos, messages or browsing history listed there": "そこに挙げられるメール、写真、メッセージ、閲覧履歴を、Freshenは読みません"
+ "Freshen reads none of the mail, photos, messages or browsing history listed there": "そこに挙げられるメール、写真、メッセージ、閲覧履歴を、Freshenは読みません",
+ "Checking for the latest…": "最新の情報を確認中…",
+ "Install updates like these automatically from now on?": "今後、このようなアップデートは自動でインストールしますか？",
+ "Only minor and patch releases. Old versions are still kept for 3 days, and major versions still ask first.": "対象はマイナー・パッチのアップデートだけです。旧バージョンはこれまでどおり3日間保持し、メジャーバージョンは引き続き事前に確認します。",
+ "Notifications for Freshen are off in System Settings → Notifications.": "Freshenの通知がオフになっています。「システム設定 → 通知 → Freshen」でオンにしてください。",
+ "Remind me when updates pile up": "アップデートがたまったら知らせる",
+ "About once a week, around when you usually open Freshen. Never if you open it often.": "週に1回ほど、ふだんFreshenを開く時間帯に通知します。よく開いていれば通知は届きません",
+ "%@ days since you last opened Freshen: %@ updates waiting": "前回Freshenを開いてから%@日、アップデートが%@件たまっています",
+ "Found on %@; there may be more now. Open Freshen to install them in one go.": "%@に確認した結果です。今はもっと増えているかもしれません。Freshenを開くと、まとめてインストールできます。",
+ "Open Freshen to install them in one go. Old versions are kept for 3 days.": "Freshenを開くと、まとめてインストールできます。旧バージョンは3日間保持され、復元できます。",
+ "See what updated in the last %@ days": "この%@日間に出た新バージョン",
+ "Open Freshen to check. The safe ones install in one click.": "Freshenを開いて確認してください。安全なものはワンクリックでインストールできます。",
+ "1 app has an update": "1個のアプリにアップデートがあります",
+ "See what updated since yesterday": "昨日から出た新バージョン"
 }

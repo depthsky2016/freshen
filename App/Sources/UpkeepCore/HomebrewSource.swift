@@ -90,15 +90,39 @@ public final class HomebrewCatalog: @unchecked Sendable {
         downloadFixes[token].flatMap { URL(string: $0.replacingOccurrences(of: "{version}", with: version)) }
     }
 
-    public static func load(maxAge: TimeInterval = 12 * 3600) async -> HomebrewCatalog {
+    static let staleLimit: TimeInterval = 3 * 86400
+    private static let refreshLock = NSLock()
+    nonisolated(unsafe) private static var refreshing = false
+    static func refreshInBackground(to cache: URL) {
+        refreshLock.lock()
+        if refreshing { refreshLock.unlock(); return }
+        refreshing = true
+        refreshLock.unlock()
+        Task.detached(priority: .utility) {
+            if let d = try? await HTTP.getFirst(sources, timeout: 60), (try? JSONSerialization.jsonObject(with: d)) is [Any] {
+                try? d.write(to: cache, options: .atomic)
+            }
+            refreshLock.withLock { refreshing = false }
+        }
+    }
+
+    /// allowStale：常新 App 打开时用，过期不到 3 天的目录先用着；upk 查完就退出，后台那次下载来不及写完，所以它照旧等下完。
+    public static func load(maxAge: TimeInterval = 12 * 3600, allowStale: Bool = false) async -> HomebrewCatalog {
         let cat = HomebrewCatalog()
         let fm = FileManager.default
         let cache = cacheURL
         let age = (try? fm.attributesOfItem(atPath: cache.path)[.modificationDate] as? Date).map { Date().timeIntervalSince($0) } ?? .infinity
         var data: Data? = nil
         if age > maxAge {
-            data = try? await HTTP.getFirst(sources, timeout: 60)
-            if let d = data { try? d.write(to: cache, options: .atomic) }
+            // 目录 20 MB，重新下载要好几秒，原来整个检查都等在它后面（12-24 实测 7.7 秒）。
+            // 过期不到 3 天的先用手上这份，新的在后台下，下一次检查用上；更旧的或没有缓存才等它下完。
+            if allowStale, age < staleLimit, let old = try? Data(contentsOf: cache) {
+                data = old
+                refreshInBackground(to: cache)
+            } else {
+                data = try? await HTTP.getFirst(sources, timeout: 60)
+                if let d = data { try? d.write(to: cache, options: .atomic) }
+            }
         }
         if data == nil { data = try? Data(contentsOf: cache) }
         if let d = data { cat.ingest(d) }

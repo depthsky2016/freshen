@@ -79,18 +79,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         // 登录时被拉起的：不弹窗口，在菜单栏里查一遍
         if LaunchKind.asLoginItem {
+            LaunchKind.atLogin = true
             DispatchQueue.main.async {
                 for w in NSApp.windows where w.canBecomeMain { w.close() }
                 NSApp.setActivationPolicy(.accessory)
-                Task { @MainActor in await Model.current?.check(trigger: "login") }
+                // 走和开窗口同一条路：上次查过不久就只对照现状，久了才整轮查（原来这里和窗口那次抢，开机检查从没记上过）
+                Task { @MainActor in Model.current?.openCheck() }
             }
+        } else if LaunchKind.selfUpdatedFrom == nil {
+            // 常新给自己换版本后的重开不算他来过（窗口真到了面前，下面 applicationDidBecomeActive 会记）
+            Visit.note()
         }
+    }
+
+    /// 常驻的人窗口一直开着，点程序坞、切回来都不经过 showMain：到了面前且有窗口就算来过一次（4 小时内的算同一次）
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard NSApp.activationPolicy() == .regular, NSApp.windows.contains(where: { w in
+            guard w.isVisible, let id = w.identifier?.rawValue else { return false }
+            return id == "main" || id.hasPrefix("main-")
+        }) else { return }
+        Visit.note()
     }
 
     /// 点了通知：打开窗口到「更新」页
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
         Task { @MainActor [self] in
-            model?.ui(.open_from_notification)
+            Telemetry.shared.track(.ui(.open_from_notification))
             showMain(page: .updates)
         }
         done()
@@ -106,9 +120,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if !visible { showMain() } else { NSApp.activate(ignoringOtherApps: true) }
     }
 
+    /// 点通知冷启动时，窗口可能还没建好、没人接这一页：先放这里，窗口出现时取走
+    private static var pendingPage: HomePage?
+    static func takePendingPage() -> HomePage? { defer { pendingPage = nil }; return pendingPage }
+
     func showMain(page: HomePage? = nil) {
         NSApp.setActivationPolicy(.regular)
-        if let page { (model ?? Model.current)?.goToPage = page }
+        Visit.note()
+        if let page {
+            if let m = model ?? Model.current { m.goToPage = page } else { AppDelegate.pendingPage = page }
+        }
         let main = NSApp.windows.first { w in
             guard let id = w.identifier?.rawValue else { return false }
             return id == "main" || id.hasPrefix("main-")

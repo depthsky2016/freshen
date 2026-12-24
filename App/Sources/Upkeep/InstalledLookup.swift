@@ -51,7 +51,7 @@ enum MemImage {
 /// 原来在「装没装」里每个 App 每次重画都读，是 12-11 卡顿里最大的一块。
 enum Env {
     private static let all = ProcessInfo.processInfo.environment
-    static let snapshot = all["UPKEEP_SNAPSHOT"] != nil
+    static let snapshot = all["UPKEEP_SNAPSHOT"] != nil || CommandLine.arguments.contains("--snapshot-selftest")
     static let snapshotFresh = all["UPKEEP_SNAPSHOT_FRESH"] != nil
     static let familyPreview = all["UPKEEP_FAMILY_PREVIEW"] != nil
     /// 出图核对「还没授权常新」的权限页

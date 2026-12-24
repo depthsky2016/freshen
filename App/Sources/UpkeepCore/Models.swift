@@ -109,7 +109,7 @@ public struct UpdateInfo: Hashable, Codable, Sendable {
 }
 
 /// 一个 App 检查后的状态（M1 分组的依据）。
-public enum AppStatus: Hashable, Sendable {
+public enum AppStatus: Hashable, Sendable, Codable {
     case updateAvailable(UpdateInfo)
     case upToDate(UpdateSource)
     case managedBySetapp
@@ -120,7 +120,7 @@ public enum AppStatus: Hashable, Sendable {
     case ignored(UpdateInfo)                // 有更新，但用户忽略了（规则见 IgnoreStore）
 }
 
-public struct CheckResult: Identifiable, Hashable, Sendable {
+public struct CheckResult: Identifiable, Hashable, Sendable, Codable {
     public var id: String { app.id }
     public let app: InstalledApp
     public let status: AppStatus

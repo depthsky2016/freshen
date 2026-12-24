@@ -46,6 +46,8 @@ struct GeneralPane: View {
     @State private var loginOn = LoginItem.isOn
     @State private var loginError: String?
     @State private var copied = false
+    @State private var remindOn = Reminders.enabled
+    @State private var remindBlocked = false
 
     var body: some View {
         Pane {
@@ -71,6 +73,21 @@ struct GeneralPane: View {
                     })).toggleStyle(.switch).labelsHidden()
                 }
             }
+            FormGroup(note: remindBlocked ? L10n.t("系统里关着常新的通知。到「系统设置 → 通知 → 常新」里打开。", "Notifications for Freshen are off in System Settings → Notifications.") : nil) {
+                SettingRow(label: L10n.t("攒了更新时提醒我", "Remind me when updates pile up"),
+                           detail: L10n.t("大约一周一次，按你平时打开常新的时间；常打开就不会收到", "About once a week, around when you usually open Freshen. Never if you open it often."), first: true) {
+                    Toggle("", isOn: Binding(get: { remindOn }, set: { on in
+                        remindOn = on
+                        model.ui(on ? .reminder_on : .reminder_off)
+                        if on {
+                            Task { remindBlocked = !(await Reminders.turnOn()); Reminders.reschedule(model) }
+                        } else {
+                            Reminders.enabled = false; remindBlocked = false; Reminders.reschedule(model)
+                        }
+                    })).toggleStyle(.switch).labelsHidden()
+                }
+            }
+            .task { if remindOn { remindBlocked = await Reminders.blocked() } }
             if PasswordFree.bundled { PasswordFreeGroup() }
             FormGroup(title: L10n.t("关于与反馈", "About & Feedback")) {
                 SettingRow(label: L10n.t("反馈问题", "Report a problem"),

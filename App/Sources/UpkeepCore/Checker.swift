@@ -9,28 +9,74 @@ public final class Checker: @unchecked Sendable {
         self.roots = roots; self.ignore = ignore
     }
 
+    /// 目录过期不到 3 天时先用旧的、后台下新的（常新 App 设成 true；upk 不设）
+    public var useStaleCatalog = false
+
     public struct Progress: Sendable { public let done: Int; public let total: Int; public var last: CheckResult? = nil }
 
-    /// trigger：open（打开窗口时）/ timer（开着时定时查，多半窗口没开）/ manual（点了重新检查）/ cli
+    /// 同时查多少个 App。大多数时间在等对方服务器回话，不占本机：12-24 本机 164 个要联网的 App 分在 125 个主机上，
+    /// 16 个一起查 15.9 秒，64 个一起 8.4 秒。取 40。
+    public static let parallel = 40
+
+    /// trigger：open（打开窗口时）/ timer（开着时定时查，多半窗口没开）/ login（开机拉起）/ manual（点了重新检查）/ cli
     public func run(trigger: String = "cli", progress: (@Sendable (Progress) -> Void)? = nil) async -> [CheckResult] {
-        let catalog = await HomebrewCatalog.load()
+        let catalog = await HomebrewCatalog.load(allowStale: useStaleCatalog)
         let brewTokens = Brew.installedCasks()
         let apps = Inventory.scan(roots: roots, brewCasks: catalog.installedCaskApps(tokens: brewTokens))
+        let start = Date()
+        FeedHealth.shared.beginRun()
+        let results = await check(apps, catalog: catalog, progress: progress)
+        report(results, seconds: Date().timeIntervalSince(start), trigger: trigger)
+        return results
+    }
 
+    /// 只查变了的（打开时用）：上次的结果对照本机现状，没变的沿用，新装的、换了版本的才联网查。
+    /// 什么都没变返回 nil。不发 check_done（那个事件记的是整轮检查）。
+    /// 只交回变了的那几个和没了的那几个，由调用方并进手上的结果：查的这几秒里用户可能忽略、卸载、装了别的，整张表换掉会把这些冲回去。
+    public struct Delta: Sendable {
+        public var changed: [CheckResult] = []
+        public var gone: Set<String> = []
+    }
+    public func refresh(cached: [CheckResult]) async -> Delta? {
+        let quick = Inventory.scan(roots: roots)
+        let d = CheckCache.diff(cached: cached, now: quick)
+        guard d.changed else { return nil }
+        var out = Delta(gone: d.gone)
+        if !d.recheck.isEmpty {
+            // 这几个要完整的来源标记（是不是 Homebrew 装的），带着目录重读一遍
+            let catalog = await HomebrewCatalog.load(allowStale: useStaleCatalog)
+            let casks = catalog.installedCaskApps(tokens: Brew.installedCasks())
+            let apps = d.recheck.map { Inventory.read($0.url, brewCasks: casks) ?? $0 }
+            out.changed = await check(apps, catalog: catalog, progress: nil)
+        }
+        return out
+    }
+
+    /// 上次留下的结果过一遍本机的规则（不联网）：常新关着时 upk / AI 加的忽略、取消的忽略、下载后发现和本机同版的
+    public func relocal(_ results: [CheckResult]) -> [CheckResult] {
+        results.map { r in
+            switch r.status {
+            case .updateAvailable(let i), .ignored(let i): return finish(r.app, i, outdated: true)
+            default: return r
+            }
+        }
+    }
+
+    func check(_ apps: [InstalledApp], catalog: HomebrewCatalog, progress: (@Sendable (Progress) -> Void)?) async -> [CheckResult] {
         // App Store 一次批量查完
         let masIDs = apps.filter { $0.hints.isAppStore }.map(\.bundleID)
         let mas = await AppStoreSource.lookup(masIDs)
-
         let counter = Counter()
         let total = apps.count
-        let start = Date()
-        FeedHealth.shared.beginRun()
-        let results = await concurrentMap(apps, limit: 16) { app in
+        return await concurrentMap(apps, limit: Checker.parallel) { app in
             let r = await self.check(app, catalog: catalog, mas: mas)
             let n = counter.increment()
             progress?(Progress(done: n, total: total, last: r))
             return r
         }
+    }
+
+    func report(_ results: [CheckResult], seconds: TimeInterval, trigger: String) {
         var safe = 0, major = 0, fresh = 0, ignored = 0, store = 0, unknown = 0, failed = 0
         for r in results {
             switch r.status {
@@ -46,8 +92,7 @@ public final class Checker: @unchecked Sendable {
         let timeouts = FeedHealth.shared.endRun()
         Telemetry.shared.track(.checkDone(apps: results.count, updates: safe + major + fresh, safe: safe, major: major, fresh: fresh,
                                           ignored: ignored, appStore: store, unknown: unknown, failed: failed, timeouts: timeouts,
-                                          seconds: Date().timeIntervalSince(start), trigger: trigger))
-        return results
+                                          seconds: seconds, trigger: trigger))
     }
 
     public func check(_ app: InstalledApp, catalog: HomebrewCatalog, mas: [String: AppStoreSource.Hit]) async -> CheckResult {

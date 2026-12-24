@@ -6,7 +6,7 @@ import UpkeepCore
 // 0.8.16：照看这条链接上（12-11 首周留存分析，docs/research/2026-12-11-首周留存分析.md）。
 // 原来关窗就退出、没有菜单栏、开机启动没人开，常新在两次打开之间不存在，用户装完一次就再没理由想起它。
 // 现在：关窗后留在菜单栏继续查（Dock 里不占位）；有新版本时图标旁出数字；第一次查完问一句要不要开机时在菜单栏照看；
-// 答应的同时请求通知，开着时定时查到新版本发一条（一天最多一条），点了直接到「更新」页。
+// 答应的同时请求通知。通知怎么发 0.9.1 起改了，见 Reminders.swift。
 
 /// 菜单栏图标旁的菜单
 struct MenuBarMenu: View {
@@ -65,35 +65,11 @@ struct MenuBarLabel: View {
     }
 }
 
-/// 定时查到新版本时的系统通知（只在用户答应过开机照看、系统也允许通知时发；一天最多一条，数字没变不重复发）
+/// 通知许可。提醒怎么排、写什么见 Reminders（0.9.1 起不再是查到就当场发，改成大约一周一条）
 enum Notify {
-    static let lastKey = "notifyLastDate", countKey = "notifyLastCount"
-    static let categoryUpdates = "updates"
-
     static func request() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge]) { _, _ in }
-    }
-
-    @MainActor
-    static func updatesFound(count: Int) {
-        guard count > 0, !Env.snapshot else { return }
-        // 窗口开着、用户看得见的时候不发
-        if NSApp.isActive || NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain && $0.occlusionState.contains(.visible) }) { return }
-        let d = UserDefaults.standard
-        let last = d.object(forKey: lastKey) as? Date ?? .distantPast
-        if Date().timeIntervalSince(last) < 20 * 3600 { return }
-        if d.integer(forKey: countKey) == count, Date().timeIntervalSince(last) < 72 * 3600 { return }
-        let c = UNMutableNotificationContent()
-        c.title = L10n.t("\(count) 个 App 有新版本", "\(count) apps have updates")
-        c.body = L10n.t("点开看看，放心的可以一键装上。", "Open to review; safe ones install in one click.")
-        c.categoryIdentifier = categoryUpdates
-        UNUserNotificationCenter.current().getNotificationSettings { s in
-            guard s.authorizationStatus == .authorized || s.authorizationStatus == .provisional else { return }
-            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "updates", content: c, trigger: nil))
-            DispatchQueue.main.async {
-                d.set(Date(), forKey: lastKey)
-                d.set(count, forKey: countKey)
-            }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge]) { _, _ in
+            Task { @MainActor in if let m = Model.current { Reminders.reschedule(m) } }
         }
     }
 }
@@ -120,7 +96,7 @@ struct LoginPrompt: View {
                         .font(UP.small).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button(L10n.t("不用", "No Thanks")) { model.ui(.login_prompt_no); asked = true }
+                Button(L10n.t("不用", "No Thanks")) { model.ui(.login_prompt_no); asked = true; Reminders.touch(model) }
                 Button(L10n.t("好", "Turn On")) {
                     model.ui(.login_prompt_yes)
                     if let e = LoginItem.set(true) { error = e } else { asked = true }
@@ -140,6 +116,10 @@ struct LoginPrompt: View {
 
 enum LaunchKind {
     /// 是不是被「登录时打开」拉起来的（这时只待在菜单栏，不弹窗口）
+    /// 这次是不是开机拉起的（启动时定下来，之后的检查用它标 trigger）
+    @MainActor static var atLogin = false
+    /// 这次是常新给自己换了新版后重开的（值是换之前的版本）。启动时读一次，Model 读完才清掉那个键
+    @MainActor static let selfUpdatedFrom = UserDefaults.standard.string(forKey: Model.justUpdatedKey)
     static var asLoginItem: Bool {
         guard let e = NSAppleEventManager.shared().currentAppleEvent else { return false }
         return e.eventID == kAEOpenApplication && e.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem

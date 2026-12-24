@@ -829,5 +829,18 @@
  "Waiting for these steps in System Settings": "En attente de ces étapes dans Réglages Système",
  "The same steps are in the small window next to System Settings. When they are done, Freshen reopens on this page.": "Les mêmes étapes figurent dans la petite fenêtre à côté de Réglages Système. Une fois terminées, Freshen se rouvre sur cette page.",
  "After you click Open Settings, do these %@ steps in System Settings. Only needed once": "Après avoir cliqué sur « Ouvrir les réglages », suivez ces %@ étapes dans Réglages Système. Une seule fois suffit",
- "Freshen reads none of the mail, photos, messages or browsing history listed there": "Freshen ne lit ni les e-mails, ni les photos, ni les messages, ni l’historique cités ici"
+ "Freshen reads none of the mail, photos, messages or browsing history listed there": "Freshen ne lit ni les e-mails, ni les photos, ni les messages, ni l’historique cités ici",
+ "Checking for the latest…": "Recherche des dernières versions…",
+ "Install updates like these automatically from now on?": "Installer désormais ce type de mise à jour automatiquement ?",
+ "Only minor and patch releases. Old versions are still kept for 3 days, and major versions still ask first.": "Uniquement les versions mineures et les correctifs. Les anciennes versions restent conservées 3 jours, et les versions majeures attendent toujours votre accord.",
+ "Notifications for Freshen are off in System Settings → Notifications.": "Les notifications de Freshen sont désactivées dans Réglages Système → Notifications.",
+ "Remind me when updates pile up": "Me prévenir quand les mises à jour s’accumulent",
+ "About once a week, around when you usually open Freshen. Never if you open it often.": "Environ une fois par semaine, à l’heure où vous ouvrez habituellement Freshen. Jamais si vous l’ouvrez souvent.",
+ "%@ days since you last opened Freshen: %@ updates waiting": "%@ jours depuis votre dernière ouverture de Freshen : %@ mises à jour en attente",
+ "Found on %@; there may be more now. Open Freshen to install them in one go.": "Trouvées le %@ ; il y en a peut-être davantage aujourd’hui. Ouvrez Freshen pour les installer en une fois.",
+ "Open Freshen to install them in one go. Old versions are kept for 3 days.": "Ouvrez Freshen pour les installer en une fois. Les anciennes versions sont conservées 3 jours.",
+ "See what updated in the last %@ days": "Voir les nouveautés des %@ derniers jours",
+ "Open Freshen to check. The safe ones install in one click.": "Ouvrez Freshen pour vérifier. Les mises à jour sûres s’installent en un clic.",
+ "1 app has an update": "1 app a une mise à jour",
+ "See what updated since yesterday": "Voir les nouveautés depuis hier"
 }

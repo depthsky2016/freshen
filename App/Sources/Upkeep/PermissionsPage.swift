@@ -118,7 +118,7 @@ struct PermissionsPage: View {
         let gate = !ready && model.permissionAccess != .unknown && filter == nil
         return GeometryReader { geo in
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 0) {   // 整张表一行一个 App，只建看得见的
                     Text(L10n.t("权限", "Permissions")).font(UP.pageTitle)
                     if gate {
                         hero.frame(maxWidth: .infinity).frame(minHeight: max(0, geo.size.height - 190), alignment: .center)

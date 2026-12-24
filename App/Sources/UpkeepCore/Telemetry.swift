@@ -24,6 +24,7 @@ public enum TelemetryEvent {
         case enter_select, uninstall_many, ask_ai, get_group, hero_page
         case tab_permissions, permission_filter, permission_grant_access, permission_open_settings, permission_overview, permission_table, permission_relaunch, permission_grant_drag, permission_grant_reopen
         case menubar_open_main, menubar_update_all, menubar_check, menubar_quit, open_from_notification, login_prompt_yes, login_prompt_no
+        case auto_prompt_yes, auto_prompt_no, reminder_on, reminder_off
         case password_free_on, password_free_off, intro_skip, intro_done, intro_replay, app_store_all, app_store_one
     }
     public enum AIClient: String { case claude_code, claude_desktop, codex, cursor, other }
@@ -56,6 +57,12 @@ public enum TelemetryEvent {
     /// 一次收回：几个 App、收回了几项、系统没让收回的几项、收回后还剩几个很久没打开的
     case permissionRevoke(apps: Int, caps: Int, refused: Int, idleLeft: Int)
 
+    /// 打开窗口时第一屏内容从哪来：cached 上次的结果直接摆出来 / fresh 没有可用的上次结果、等整轮查完；
+    /// age 是上次检查离现在多久，away 是离上次打开隔了几天，rhythm 是常来 / 每周 / 隔很久（2026-12-24 起）
+    case openReady(cached: Bool, ageHours: Double, awayDays: Int, rhythm: String)
+    /// 排好的提醒：几条、当时有几个待更新、通知是允许 / 静默送达 / 没有权限
+    case reminderPlan(count: Int, pending: Int, auth: String)
+
     public var name: String {
         switch self {
         case .appOpen: return "app_open"
@@ -78,6 +85,8 @@ public enum TelemetryEvent {
         case .uiHang: return "ui_hang"
         case .permissionsSeen: return "permissions_seen"
         case .permissionRevoke: return "permission_revoke"
+        case .openReady: return "open_ready"
+        case .reminderPlan: return "reminder_plan"
         }
     }
 
@@ -102,6 +111,8 @@ public enum TelemetryEvent {
         "ui_hang": ["ms", "checking", "installing"],
         "permissions_seen": ["access", "holding", "idle", "gone"],
         "permission_revoke": ["apps", "caps", "refused", "idle_left"],
+        "open_ready": ["cached", "age", "away", "rhythm"],
+        "reminder_plan": ["count", "pending", "auth"],
     ]
 
     public var properties: [String: Any] {
@@ -132,6 +143,8 @@ public enum TelemetryEvent {
         case let .uiHang(sec, c, i): return ["ms": Bucket.hang(sec), "checking": c, "installing": i]
         case let .permissionsSeen(a, h, i, g): return ["access": Self.safeKey(a), "holding": Bucket.count(h), "idle": Bucket.count(i), "gone": Bucket.count(g)]
         case let .permissionRevoke(a, c, r, l): return ["apps": Bucket.count(a), "caps": Bucket.count(c), "refused": Bucket.count(r), "idle_left": Bucket.count(l)]
+        case let .openReady(c, age, away, rhythm): return ["cached": c, "age": Bucket.hours(age), "away": Bucket.count(away), "rhythm": Self.safeKey(rhythm)]
+        case let .reminderPlan(n, p, auth): return ["count": Bucket.count(n), "pending": Bucket.count(p), "auth": Self.safeKey(auth)]
         }
     }
 

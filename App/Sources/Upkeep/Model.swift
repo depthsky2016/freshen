@@ -15,7 +15,40 @@ typealias Update = (result: CheckResult, info: UpdateInfo, verdict: Verdict)
 
 @MainActor
 final class Model: ObservableObject {
-    @Published var results: [CheckResult] = []
+    @Published var results: [CheckResult] = [] { didSet { reindex() } }
+    /// 库里列出的 App（Apple 自带的不列），按给人看的名字排好。results 一变就重排一次存着：
+    /// 原来是算出来的属性，排序时每比较一次都把全部 App 扫一遍找同名的，650 个 App 排一次 100 多毫秒，
+    /// 「我的 App」一次重画排 3 遍、卸载页 5 遍，切标签卡的就是它（12-24）。
+    private(set) var libraryApps: [CheckResult] = []
+    /// 同一个文件名有几份（装在不同位置的同名 App 要带上文件夹）
+    private var nameCounts: [String: Int] = [:]
+    private func reindex() {
+        var n: [String: Int] = [:]
+        for r in results { n[r.app.name, default: 0] += 1 }
+        nameCounts = n
+        libraryApps = results.filter { $0.status != .system }.map { ($0, displayName($0.app)) }
+            .sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending }.map(\.0)
+        if iconsWanted { IconCache.shared.prewarm(results.map(\.app.path)) }
+        queueSave()
+        Reminders.touch(self)
+    }
+    /// 主窗口开过才预热图标：开机拉起只待在菜单栏的，不为几百个图标占内存
+    private var iconsWanted = false
+    func wantIcons() {
+        guard !iconsWanted else { return }
+        iconsWanted = true
+        IconCache.shared.prewarm(results.map(\.app.path))
+    }
+    func hasNamesake(_ app: InstalledApp) -> Bool { (nameCounts[app.name] ?? 0) > 1 }
+    /// 第一屏的内容是上次检查留下的（打开时直接摆出来，后台再对照现状）
+    private(set) var restoredFromCache = false
+    private var openHandled = false
+    private var openTask: Task<Void, Never>?
+    private var checkGeneration = 0
+    /// 落盘用的时间：只有一轮像样的整轮检查才往前挪（断网、被打断的那一轮不算，见 check 末尾）
+    private var cacheDate: Date?
+    private var cacheOK = false
+    private var saveQueued = false
     @Published var checking = false
     /// 检查进度和「边查边亮」拆到单独的 CheckTick（12-11 卡顿）：原来挂在 Model 上，每跳一次整个窗口都要重新比对，
     /// 现在只有显示进度的地方（开场动画、扫描中那一行）订阅它。这里留读写入口，旧代码不用改。
@@ -93,18 +126,34 @@ final class Model: ObservableObject {
     init() {
         defer { Model.current = self }
         // 上次是自己更新后重新打开的：告诉用户一声
-        if let from = UserDefaults.standard.string(forKey: Model.justUpdatedKey) {
+        if let from = LaunchKind.selfUpdatedFrom {
             UserDefaults.standard.removeObject(forKey: Model.justUpdatedKey)
             let now = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
             if !now.isEmpty, now != from { notice = L10n.t("常新已自动更新到 \(now)。", "Freshen updated itself to \(now).") }
         }
         installer.privilegedRunner = { ops in PasswordFree.run(ops) }
+        checker.useStaleCatalog = true
         if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil { installer.restorePending() }
+        // 上次检查的结果先摆出来（见 CheckCache）。出图自检不用，它每次都现查
+        if !Env.snapshot, let snap = CheckCache.load() {
+            // 常新关着时本机的规则可能变了（upk / AI 加的忽略、下载后发现和本机同版的），不联网过一遍
+            results = checker.relocal(snap.results)
+            reindex()   // 构造时赋值不触发 didSet
+            lastChecked = snap.date
+            cacheDate = snap.date
+            cacheOK = true
+            restoredFromCache = true
+            HangWatch.log.notice("mark cache_shown \(snap.results.count, privacy: .public)")
+            let pending = installer.pendingIDs
+            for x in snap.results where pending.contains(x.app.bundleID) { rowStates[x.id] = .waitingForQuit }
+        }
         installer.onPendingFinished = { [weak self] app, result in
             Task { @MainActor in
                 guard let self else { return }
                 switch result {
-                case .success(let v): self.rowStates[app.id] = .done(L10n.t("已更新到 \(v)", "Updated to \(v)"))
+                case .success(let v):
+                    self.rowStates[app.id] = .done(L10n.t("已更新到 \(v)", "Updated to \(v)"))
+                    IconCache.shared.forget(app.path)   // 等它退出才真正换上，新图标这时才有
                 case .failure(let e): self.setFailed(app.id, e)
                 }
                 self.reloadRecords()
@@ -288,8 +337,7 @@ final class Model: ObservableObject {
 
     /// 同名多份（装在不同位置）时带上所在文件夹。
     func displayName(_ app: InstalledApp) -> String {
-        let same = results.filter { $0.app.name == app.name }.count
-        guard same > 1 else { return app.title }
+        guard hasNamesake(app) else { return app.title }
         let folder = app.url.deletingLastPathComponent().path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
         return "\(app.title)（\(folder)）"
     }
@@ -301,9 +349,78 @@ final class Model: ObservableObject {
 
     // MARK: 检查
 
+    /// 打开窗口时走这里（原来是「没有结果就整轮查」）：
+    /// 没有上次的结果（第一次用、隔了一个多月）才整轮查、等它查完；有的话内容已经在屏幕上了，
+    /// 上次检查在 6 小时以内只对照本机现状、查变了的那几个，更久的整轮在后台重查，查完换上。
+    /// 检查挂在 Model 自己的任务上，不跟着窗口：内容秒出以后看一眼就关窗很常见，跟着窗口的话查到一半的请求会被取消，留下一份残缺的结果。
+    func openCheck() {
+        let trigger = LaunchKind.atLogin ? "login" : "open"
+        if openHandled {
+            // 第一轮没查出东西（断网）之后再开窗口：照旧再查一次
+            if results.isEmpty, !checking { Task { await self.check(trigger: trigger) } }
+            return
+        }
+        openHandled = true
+        openTask = Task {
+            if self.results.isEmpty {
+                Telemetry.shared.track(.openReady(cached: false, ageHours: 0, awayDays: Visit.awayDays ?? 0, rhythm: Visit.rhythm.rawValue))
+                await self.check(trigger: trigger)
+                return
+            }
+            guard self.restoredFromCache else { return }
+            let age = Date().timeIntervalSince(self.lastChecked ?? .distantPast)
+            Telemetry.shared.track(.openReady(cached: true, ageHours: age / 3600, awayDays: Visit.awayDays ?? 0, rhythm: Visit.rhythm.rawValue))
+            // 常新刚给自己换了新版重开的：上一个进程把自动规则留给了这一个，要走整轮
+            if age > CheckCache.freshFor || LaunchKind.selfUpdatedFrom != nil { await self.check(trigger: trigger) } else { await self.quickRefresh() }
+        }
+    }
+
+    /// 只对照本机现状：新装的、换了版本的重新查，删掉的拿走。不转圈、不动进度，查完悄悄换上。
+    func quickRefresh() async {
+        guard !checking, !results.isEmpty else { return }
+        let gen = checkGeneration
+        guard let d = await checker.refresh(cached: results), gen == checkGeneration, !checking else {
+            HangWatch.log.notice("mark quick_same")
+            return
+        }
+        InstalledLookup.shared.reset()
+        // 并进现在手上的结果，不整张换：查的这几秒里用户忽略的、卸载的、正在装的都留着
+        var cur = results.filter { !d.gone.contains($0.id) }
+        var at: [String: Int] = [:]
+        for (i, r) in cur.enumerated() { at[r.id] = i }
+        for c in d.changed {
+            if case .working = rowStates[c.id] { continue }
+            if let i = at[c.id] { cur[i] = c; rowStates[c.id] = nil } else { cur.append(c) }
+        }
+        cur.sort { $0.app.name.localizedStandardCompare($1.app.name) == .orderedAscending }
+        results = cur
+        HangWatch.log.notice("mark quick_done \(d.changed.count, privacy: .public) \(d.gone.count, privacy: .public)")
+        rowStates = rowStates.filter { k, _ in !d.gone.contains(k) }
+    }
+
+    /// results 每次变（查完、忽略、卸载、App Store 那几行刷新）都会走到这里，攒 1 秒写一次
+    private func queueSave() {
+        guard !saveQueued, cacheOK else { return }
+        saveQueued = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self else { return }
+            self.saveQueued = false
+            self.saveCache()
+        }
+    }
+
+    private func saveCache() {
+        guard !Env.snapshot, cacheOK, let when = cacheDate else { return }
+        let r = results
+        Task.detached(priority: .utility) { CheckCache.save(r, date: when) }
+    }
+
     func check(trigger: String = "manual") async {
         guard !checking else { return }
         checking = true
+        checkGeneration += 1
+        let rowsBefore = rowStates
+        let failedBefore = results.isEmpty ? nil : failed.count
         lastRun = nil
         progress = (0, 0)
         live = [:]
@@ -326,16 +443,29 @@ final class Model: ObservableObject {
         results = r
         HangWatch.log.notice("mark results_set")
         let pending = installer.pendingIDs
+        // 有了上次的结果以后，用户不等查完就会点更新：正在装的、这一轮查的过程中装完或没装上的行留着，
+        // 不然它们变回可点（同一个 App 能再装一遍），常新给自己更新时也看不到手上还有活。其余照旧清掉。
         rowStates = rowStates.filter { k, v in
-            if case .waitingForQuit = v, let x = r.first(where: { $0.id == k }) { return pending.contains(x.app.bundleID) }
-            return false
+            switch v {
+            case .working: return true
+            case .waitingForQuit: return r.first(where: { $0.id == k }).map { pending.contains($0.app.bundleID) } ?? false
+            case .done, .failed: return rowsBefore[k] != v
+            case .idle: return false
+            }
         }
         // 上次没换上、常新重启后读回来的
         for x in r where pending.contains(x.app.bundleID) { rowStates[x.id] = .waitingForQuit }
         lastChecked = Date()
         checking = false
+        // 断网或被打断的一轮查不出东西的会多出一大截：这样的结果不落盘、不算「刚查过」，下次打开照样整轮查。
+        // 12-24 本机正常一轮 653 个里查不出的 33 个。
+        let failedNow = failed.count
+        let broken = Task.isCancelled || failedNow > (failedBefore.map { $0 * 2 + 20 } ?? max(40, r.count / 5))
+        cacheOK = !broken
+        if !broken { cacheDate = lastChecked; saveCache() }
         refreshBackupSize()
-        if trigger == "timer" { Notify.updatesFound(count: allUpdates.count + appStoreUpdates.count) }
+        // 提醒按现在查到的数重排（原来是开着时查到就发、一天最多一条；现在一周一条，见 Reminders）
+        Reminders.touch(self)
         // 常新自己先更新（装好会重新打开，新版接着跑下面的自动规则）
         if await updateSelfIfDue() { return }
         if allowAuto && settings.autoInstallSafe { await installSafe(initiator: .auto(Settings.autoRuleText)) }
@@ -389,7 +519,7 @@ final class Model: ObservableObject {
         let isSelf = u.result.app.bundleID == Bundle.main.bundleIdentifier
         if isSelf && initiator.rule != nil && initiator.rule != Model.selfRule { return rowStates[id] ?? .idle }
         rowStates[id] = .working(.downloading, 0)
-        defer { reloadRecords() }
+        defer { reloadRecords(); Reminders.touch(self) }
         do {
             let outcome = try await installer.install(u.result.app, u.info, initiator: initiator, allowTeamChange: allowTeamChange,
                                                       allowUnnotarized: allowUnnotarized, replaceRunning: isSelf) { p in
@@ -408,6 +538,7 @@ final class Model: ObservableObject {
                 }
             default: rowStates[id] = .done(outcome.description)
             }
+            IconCache.shared.forget(u.result.app.path)   // 新版图标可能换了
             if isSelf, case .installed = outcome { relaunchSelf() }
         } catch Installer.InstallError.alreadyCurrent {
             rowStates[id] = .done(L10n.t("本机已是这一版", "Already this version"))
@@ -598,10 +729,13 @@ final class Model: ObservableObject {
         let apps = results.map(\.app).filter { Installer.canUninstall($0) && !$0.hints.isApple }
         Task.detached(priority: .utility) {
             let all = AppFootprint.measure(apps) { part in
-                Task { @MainActor in self.footprints.merge(part) { _, new in new } }
+                Task { @MainActor in
+                    // 和手上一样就不动：每发布一次整页几百行都要重算（12-24 切到卸载页卡）
+                    if part.contains(where: { self.footprints[$0.key] != $0.value }) { self.footprints.merge(part) { _, new in new } }
+                }
             }
             await MainActor.run {
-                self.footprints = all
+                if self.footprints != all { self.footprints = all }
                 self.measuring = false
             }
         }
@@ -634,10 +768,12 @@ final class Model: ObservableObject {
             for p in o.apps.keys { if let t = AppFootprint.lastUsed(URL(fileURLWithPath: p)) { opened[p] = t } }
             return (o, opened, snap.needsAccess)
         }.value
-        permissions = o
-        lastOpened = used
-        runningApps = runningNow
-        permissionAccess = Capability.systemLevel.isSubset(of: o.readable) ? .ready : needs ? .needsAccess : .unavailable
+        // 每进一次权限页、每切回一次常新都会重读；读到的和手上一样就不发布，不让整页白算一遍
+        if o != permissions { permissions = o }
+        if lastOpened != used { lastOpened = used }
+        if runningApps != runningNow { runningApps = runningNow }
+        let access: PermissionAccess = Capability.systemLevel.isSubset(of: o.readable) ? .ready : needs ? .needsAccess : .unavailable
+        if permissionAccess != access { permissionAccess = access }
         loadingPermissions = false
         // 授权过的，下次不用进权限页，App 简介里也能直接写它有哪些权限
         UserDefaults.standard.set(permissionAccess == .ready, forKey: Model.permissionsReadyKey)

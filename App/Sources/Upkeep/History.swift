@@ -59,7 +59,7 @@ struct HistoryPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            LazyVStack(alignment: .leading, spacing: 22) {   // 一天一组，只建看得见的那几天
                 header
                 if model.records.isEmpty && model.revokes.isEmpty {
                     empty(L10n.t("还没有记录。之后每次更新和还原都记在这里：谁做的、从哪下载、核对结果；更新后 3 天内可以还原。", "Nothing yet. Every update and rollback is recorded here: who did it, where it came from, what was checked. Updates can be restored for 3 days."))

@@ -22,18 +22,70 @@ struct AppIcon: View {
     let path: String
     var size: CGFloat = 28
     var body: some View {
-        Image(nsImage: IconCache.shared.icon(path)).resizable().interpolation(.high).frame(width: size, height: size)
+        Image(nsImage: IconCache.shared.icon(path, size: size)).resizable().interpolation(.high).frame(width: size, height: size)
     }
 }
 
-final class IconCache {
+/// App 图标。原来第一次用到时在主线程向系统要（每个约 1 毫秒），拿到的是带 1024 像素大图的整套图标，
+/// 画的时候再缩，几百行的页面第一次出现时主线程要顶好几秒（12-24 切标签卡）。
+/// 现在检查结果一到就在后台把所有 App 的图标取好、缩成 128 像素存着；界面上 64 点以内的都用这张小图，
+/// 更大的（简介、介绍页，一次一两个）才用原图。还没预热到的照旧现取。
+final class IconCache: @unchecked Sendable {
     static let shared = IconCache()
-    private var cache: [String: NSImage] = [:]
-    func icon(_ path: String) -> NSImage {
-        if let i = cache[path] { return i }
+    static let smallPoints: CGFloat = 64
+    private let lock = NSLock()
+    private var full: [String: NSImage] = [:]
+    private var small: [String: NSImage] = [:]
+    private var queued = Set<String>()
+    private let queue = DispatchQueue(label: "freshen.icons", qos: .utility)
+
+    func icon(_ path: String, size: CGFloat = 28) -> NSImage {
+        lock.lock()
+        if size <= IconCache.smallPoints, let s = small[path] { lock.unlock(); return s }
+        if let f = full[path] { lock.unlock(); return f }
+        lock.unlock()
         let i = NSWorkspace.shared.icon(forFile: path)
-        cache[path] = i
+        lock.lock(); full[path] = i; lock.unlock()
         return i
+    }
+
+    func prewarm(_ paths: [String]) {
+        lock.lock()
+        let todo = paths.filter { queued.insert($0).inserted }
+        lock.unlock()
+        guard !todo.isEmpty, !Env.snapshot else { return }
+        queue.async {
+            for p in todo {
+                // 一个一放：系统给的原图有好几兆，几百个攒到最后一起放内存会冲很高
+                autoreleasepool {
+                    let big = NSWorkspace.shared.icon(forFile: p)
+                    guard let s = IconCache.shrink(big) else { return }
+                    self.lock.lock()
+                    if self.queued.contains(p) { self.small[p] = s }   // 取的过程中被 forget 了（换了版本）就不写回旧图
+                    self.lock.unlock()
+                }
+            }
+        }
+    }
+
+    /// App 换了版本、图标可能变了：忘掉重取
+    func forget(_ path: String) {
+        lock.lock(); full[path] = nil; small[path] = nil; queued.remove(path); lock.unlock()
+    }
+
+    static func shrink(_ image: NSImage) -> NSImage? {
+        let px = Int(smallPoints * 2)
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4,
+                                         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let ctx = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ctx
+        ctx.imageInterpolation = .high
+        image.draw(in: NSRect(x: 0, y: 0, width: px, height: px), from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        let out = NSImage(size: NSSize(width: smallPoints, height: smallPoints))
+        out.addRepresentation(rep)
+        return out
     }
 }
 
@@ -120,6 +172,13 @@ struct SettingRow<T: View>: View {
 enum Fmt {
     static func bytes(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
     static func time(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened) }
+    /// 页头那句「上次检查…」。打开时摆出来的可能是几天前的结果：今天查的写钟点，更早的写几天前；正在后台重查时说一声
+    static func checked(_ d: Date?, checking: Bool) -> String? {
+        if checking, d != nil { return L10n.t("正在查最新的…", "Checking for the latest…") }
+        guard let d else { return nil }
+        if Calendar.current.isDateInToday(d) { return L10n.t("上次检查 \(time(d))", "Checked \(time(d))") }
+        return L10n.t("上次检查是 \(relative(d))", "Checked \(relative(d))")
+    }
     static func dateTime(_ d: Date) -> String {
         let f = DateFormatter(); f.dateFormat = L10n.t("M 月 d 日 HH:mm", "MMM d, HH:mm"); return f.string(from: d)
     }
