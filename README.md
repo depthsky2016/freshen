@@ -14,20 +14,23 @@
 
 Freshen is an app updater for the Mac. It scans the apps in your Applications folder, finds the ones with a newer version, installs them in one click, and can roll back to the previous version if something goes wrong. It also ships a command-line tool, `upk`, which can double as an MCP server for AI assistants.
 
-![Freshen's This Mac page: your own Mac in the middle, with updates, startup, permissions and uninstall around it](assets/shot-mac-en.webp)
+![Freshen's This Mac page: your own Mac in the middle, and a sidebar showing how each area stands](assets/shot-mac-en.webp)
 
 ![Freshen's Picks page: hand-checked apps grouped by use, each one a click to install](assets/shot-picks-en.webp)
 
 ## What it does
 
-- This Mac: your own Mac with updates, startup apps, permissions and uninstall around it. One click installs the waiting updates and turns off the startup apps that are fine to turn off.
+- This Mac: your own Mac, and a sidebar with a line on how each area stands. One click installs the waiting updates, turns off the startup apps that are fine to turn off and clears caches that rebuild themselves.
 - Reads each app's name, version and developer signature and compares them on your Mac.
 - To check for updates it asks each app's own update feed (Sparkle, Electron), the public Homebrew catalog, GitHub and the App Store directly. Each request carries only the identifier of the app being checked, never your list of apps.
 - Verifies the download checksum and the developer signature before installing; an update signed by a different developer asks you first.
-- Every install keeps a record plus the old version and a data backup, so it can be rolled back.
+- Every install keeps a record plus the old version and a data backup, so it can be rolled back for 3 days (14 for a major version).
 - Uninstall: an app and its settings and caches move into a backup, and can be undone within 3 days.
 - Permissions: lists which apps can see the screen, control the Mac, read all files or record keystrokes, with apps not opened in over a month first, and lets you take those permissions back. Uninstalling an app takes back its system permissions too. You turn Freshen on once under Full Disk Access in System Settings first.
 - Startup: lists which apps start by themselves, with the ones that are fine to turn off apart from those with side effects. Turn them off together, and back on any time. Uninstalling an app takes its startup files along.
+- Storage: caches that are safe to clear, leftovers from deleted apps, old installers, large files and duplicates, sized and picked by you.
+- Activity: which app keeps the processor busy, and Speed Up, which quits unused apps and slows down busy background ones.
+- Quick Tools in the menu bar: mute the mic, stay awake, quit all and reopen, speed test, IP address, network check, eject disks, clean screen, battery.
 - "Picks": 200 apps whose developers we checked by hand, plus a Library of 1,500 popular Mac apps from Homebrew. Browse 12 categories or search both, see similar apps next to each one, and install from inside Freshen. Library apps are installed only if they carry a developer signature, pass Apple notarization, and match the checksum Homebrew publishes. "Open source" is shown only when the project's license on GitHub was checked.
 
 ## Download
