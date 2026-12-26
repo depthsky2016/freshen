@@ -153,7 +153,7 @@ extension Installer {
         if permissionsReset { rec.note = (rec.note ?? "") + L10n.t("；系统权限已一并收回", "; its permissions were taken back") }
         records.upsert(rec)
         Telemetry.shared.track(.uninstall(leftovers: moved - 1, fromCatalog: plan.fromCatalog, initiator: TelemetryEvent.initiator(initiator)))
-        pruneBackups()
+        pruneBackups(sparing: [box.path])
         return rec
     }
 
@@ -168,7 +168,7 @@ extension Installer {
               let manifest = try? JSONSerialization.jsonObject(with: d) as? [String: String] else {
             throw InstallError.shell(L10n.t("备份清单读不到，无法还原", "Backup manifest is unreadable"))
         }
-        if fm.fileExists(atPath: orig.path) {
+        if orig.leftover != true, fm.fileExists(atPath: orig.path) {
             throw InstallError.shell(L10n.t("「应用程序」里已经有 \(URL(fileURLWithPath: orig.path).lastPathComponent)，先删掉它再还原", "\(orig.appName) is already installed"))
         }
         for (name, original) in manifest.sorted(by: { $0.value.hasSuffix(".app") && !$1.value.hasSuffix(".app") }) {
@@ -186,12 +186,16 @@ extension Installer {
                 if original == orig.path { throw InstallError.permissionDenied(dst.path) }
             }
         }
-        Shell.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", orig.path], timeout: 30)
+        if orig.leftover == true {
+            // 原处已经有新的、没放回去的：备份留着，不替用户丢掉
+            let day = (orig.keptUntil ?? Date()).formatted(date: .abbreviated, time: .omitted)
+            if manifest.keys.contains(where: { fm.fileExists(atPath: box.appendingPathComponent($0).path) }) { throw InstallError.shell(L10n.t("有几项没放回：原来的位置已经有新的文件。备份留到 \(day)，在「记录」里可以打开它。", "Some items weren’t put back because newer files are in their place. The backup is kept until \(day); you can open it from History.")) }
+        } else { Shell.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", orig.path], timeout: 30) }
         try? fm.removeItem(at: box)
         var rec = orig
         rec.id = UUID(); rec.date = Date(); rec.kind = .rollback; rec.rollbackOf = orig.id
         rec.initiator = initiator; rec.backupPath = nil; rec.keptUntil = nil; rec.dataSnapshotBytes = nil
-        rec.fromVersion = "—"; rec.note = L10n.t("撤销卸载，App 和设置放回原处", "Uninstall undone")
+        rec.fromVersion = "—"; rec.note = orig.leftover == true ? L10n.t("留下的文件放回原处", "Leftover files put back") : L10n.t("撤销卸载，App 和设置放回原处", "Uninstall undone")
         records.upsert(rec)
         orig.rolledBackAt = Date()
         records.upsert(orig)

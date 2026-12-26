@@ -2,8 +2,10 @@ import SwiftUI
 import AppKit
 import UpkeepCore
 
+// 第四十轮起：App 自己写的更新地址、GitHub 发布页、官网下载页都试过了还拿不到的，才到这里。
 // 官网出了新版本、但常新拿不到能核对的安装包的 App（12-24 作者「所有 App 我们都能找到它的来源」）。
-// 版本号来自开放目录或开发者公开的发布页；常新不替它装，在「更新」页单独列出来，一个按钮带去它的下载页。
+// 版本号来自开放目录或开发者公开的发布页。发布页上有安装包、本机这份有开发者签名的，常新直接取来装（Checker）；
+// 剩下的在这里：常新里打开它的官网，点一下下载，后面由常新接手（SiteWindow，第三十一轮）。
 // 装好回到常新时会重新对一遍本机版本，装好的从这里消失。不计入标签上的数字和每周提醒。
 
 struct SiteBlock: View {
@@ -20,8 +22,10 @@ struct SiteBlock: View {
     var body: some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                UpdateGroupHeader(title: L10n.t("到官网更新", "Update from the Developer’s Site"), count: items.count,
-                                  note: L10n.t("官网出了新版本。常新拿不到能核对的安装包，所以不替你装，带你去它的下载页。", "The developer’s site has a newer version. Freshen can’t get a package it can verify, so it takes you to the download page instead."))
+                UpdateGroupHeader(title: L10n.t("手动更新", "Update by Hand"), count: items.count,
+                                  note: L10n.t("常新拿不到它们的安装包。自己会更新的，打开它让它自己来；其余的在常新里打开官网，你点下载，核对和替换由常新来。", "Freshen can’t get these installers. Apps that update themselves can be opened to do it. For the rest, Freshen opens the site, you click the download, and Freshen checks it and swaps it in.")) {
+                    EmptyView()
+                }
                 TwoColumnPanel(items: items.map { AppStoreItem(r: $0.0, info: $0.1) }, id: \.id) { SiteRow(r: $0.r, info: $0.info) }
             }
         }
@@ -37,7 +41,7 @@ struct SiteRow: View {
         HStack(spacing: 12) {
             AppIcon(path: r.app.path, size: 34)
                 .onTapGesture { open() }
-                .help(L10n.t("点一下到官网下载 \(info.version)", "Click to get \(info.version) from the developer’s site"))
+                .help(model.handHint(r, info))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(r.app.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
@@ -46,8 +50,9 @@ struct SiteRow: View {
                 Text(meta).monospacedDigit().font(UP.small).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 12)
-            PillButton(title: L10n.t("打开官网", "Open Its Site")) { open() }
+            PillButton(title: model.handHint(r, info)) { open() }
                 .contextMenu {
+                    if info.selfUpdates == true { Button(L10n.t("从官网装…", "Install from Its Site…")) { model.openSite([(r, info)]) }; Divider() }
                     Button(L10n.t("跳过这一版", "Skip This Version")) { model.ignoreManual(r, info, .version) }
                     Button(L10n.t("不再更新这个 App", "Never Update This App")) { model.ignoreManual(r, info, .app) }
                 }
@@ -58,12 +63,13 @@ struct SiteRow: View {
     var meta: String {
         var p = ["\(r.app.version) → \(info.version)"]
         if let d = info.releaseDate { p.append(Fmt.day(d)) }
+        if model.openedToUpdate.contains(r.id) { p.append(L10n.t("已打开，在它里面点更新", "Opened, update it there")) }
         return p.joined(separator: " · ")
     }
 
-    func open() {
-        guard let u = info.homepage else { return }
-        model.ui(.open_site)
-        NSWorkspace.shared.open(u)
-    }
+    func open() { model.handSite(r, info) }
+}
+
+extension CheckResult {
+    func isStorePage(_ i: UpdateInfo) -> Bool { i.fallbackPage?.host == "apps.apple.com" }
 }

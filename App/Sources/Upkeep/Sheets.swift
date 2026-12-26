@@ -79,7 +79,7 @@ struct RulesPane: View {
             }
             FormGroup(title: L10n.t("还原", "Restore"),
                       note: L10n.t("应用数据备份包括偏好设置和 Application Support 里的文件夹；超过 2 GB 的文件夹和沙盒容器不备份。", "Data backup covers preferences and Application Support folders; folders over 2 GB and sandbox containers are skipped.")) {
-                KV(k: L10n.t("旧版本和应用数据", "Old version and data"), v: L10n.t("保留 3 天", "Kept 3 days"), first: true)
+                KV(k: L10n.t("旧版本和应用数据", "Old version and data"), v: L10n.t("保留 3 天，大版本 14 天", "Kept 3 days, major versions 14 days"), first: true)
                 KV(k: L10n.t("总量上限", "Limit"), v: L10n.t("5 GB，磁盘快满时更少；超过时先删最旧的", "5 GB, less when the disk is nearly full; oldest removed first"))
                 SettingRow(label: L10n.t("现在占用 \(Fmt.bytes(model.backupBytes))", "Using \(Fmt.bytes(model.backupBytes)) now")) {
                     Button(L10n.t("现在清掉…", "Clear Now…")) { askClear = true }.disabled(model.backupBytes < 1_000_000)
@@ -87,7 +87,7 @@ struct RulesPane: View {
                 .confirmationDialog(L10n.t("清掉全部旧版本和数据备份？", "Clear all old versions and data backups?"), isPresented: $askClear) {
                     Button(L10n.t("清掉，腾出 \(Fmt.bytes(model.backupBytes))", "Clear and Free \(Fmt.bytes(model.backupBytes))"), role: .destructive) { model.clearBackups() }
                 } message: {
-                    Text(L10n.t("清掉之后，最近 3 天装的更新就不能还原了。不清的话，它们到期会自己删掉。", "After clearing, updates from the last 3 days can no longer be restored. If you leave them, they’re removed on their own when they expire."))
+                    Text(L10n.t("清掉之后，之前装的更新就不能还原了。不清的话，它们到期会自己删掉。", "After clearing, past updates can no longer be restored. If you leave them, they’re removed on their own when they expire."))
                 }
             }
             FormGroup(title: L10n.t("忽略", "Ignored"),
@@ -265,7 +265,7 @@ struct AllAppsView: View {
 
     func status(_ s: AppStatus) -> (String, Int) {
         switch s {
-        case .updateAvailable(let i): return (L10n.t("有更新 \(i.version)", "Update \(i.version)"), 0)
+        case .updateAvailable(let i): return (L10n.t("有更新 \(i.version)", "Update available: \(i.version)"), 0)
         case .managedByAppStore(let i?): return (L10n.t("App Store 有更新 \(i.version)", "App Store update \(i.version)"), 1)
         case .failed(let m): return (L10n.t("检查失败：\(m)", "Check failed: \(m)"), 2)
         case .manual(let i): return (L10n.t("官网有新版本 \(i.version)", "New on the site: \(i.version)"), 1)

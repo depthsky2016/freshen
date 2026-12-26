@@ -69,6 +69,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             DispatchQueue.global(qos: .utility).async { Telemetry.shared.track(.appOpen(first: first)) }
         }
         UNUserNotificationCenter.current().delegate = self
+        // 一键加速时让了路的 App：上次没来得及放回去的先放回去；切到谁，谁就恢复全速（窗口关着也要管）
+        if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil {
+            let left = AppAside.saved
+            if !left.isEmpty { AppAside.saved = []; DispatchQueue.global(qos: .userInitiated).async { _ = AppAside.move(left, aside: false) } }
+            NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { n in
+                guard let p = (n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleURL?.path else { return }
+                MainActor.assumeIsolated { if let m = Model.current { m.touched[p] = Date(); if m.aside.contains(p) { m.restoreAside([p]) } } }
+            }
+        }
+        if !Env.snapshot { ToolBox.shared.begin() }
         // 窗口都关了就从 Dock 里退下去，只留菜单栏；再打开窗口时回来
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
             let closing = note.object as? NSWindow
@@ -145,6 +155,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             openMain?()
         }
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// 常新退出后没人再放它们回来，走之前先放
+    func applicationWillTerminate(_ notification: Notification) {
+        KeepAwake.shared.stop(); Mic.leave()
+        let left = AppAside.saved
+        if !left.isEmpty { _ = AppAside.move(left, aside: false); AppAside.saved = [] }
     }
 
     /// 关窗不退出：留在菜单栏继续照看（0.8.16 起；之前只有还有 App 在等退出时才不退）

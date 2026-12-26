@@ -86,6 +86,8 @@ public struct StartupOwner: Hashable, Sendable {
     public var startsAtLogin: Bool { items.contains { $0.isOn && $0.when == .login } }
     public var scheduled: Bool { items.contains { $0.isOn && $0.when == .scheduled } }
     public var isOn: Bool { items.contains(where: \.isOn) }
+    /// App 已经删了，留下的启动文件也早就关着：不会再跑，不用摆出来给用户看
+    public var dormant: Bool { kind == .gone && !isOn }
     public var closable: [StartupItem] { items.filter(\.closable) }
     public var reopenable: [StartupItem] { items.filter(\.reopenable) }
     /// 还开着、但只能去系统设置里关的
@@ -373,7 +375,11 @@ public enum StartupStore {
                 if let a = r.app, paths.contains(a), !i.broken { addApp(a, i); continue }
                 if let a = r.ids.lazy.compactMap({ byID[$0] }).first { addApp(a, i); continue }
                 if let a = idsLongestFirst.first(where: { i.label == $0 || i.label.hasPrefix($0 + ".") || i.label.hasPrefix($0 + "-") }).flatMap({ byID[$0] }) { addApp(a, i); continue }
-                if i.broken { add("gone:" + i.label, .gone, nil, goneTitle(r), i); continue }
+                if i.broken {
+                    // 同一个删掉的 App 常留下好几个启动文件（小米互联 6 个），按名字合成一个
+                    let t = goneTitle(r)
+                    add("gone:" + t.lowercased(), .gone, nil, t, i); continue
+                }
                 if let a = r.ids.lazy.compactMap({ probe.locate($0).flatMap(PermissionStore.topApp) }).first, probe.exists(a), !a.hasPrefix(NSHomeDirectory() + "/Library/"), !a.hasPrefix("/Library/") { addApp(a, i); continue }
                 let program = i.program ?? ""
                 if program.isEmpty || isInterpreter(program) {
@@ -381,9 +387,10 @@ public enum StartupStore {
                     continue
                 }
                 let team = probe.team(program)
+                let file = (program as NSString).lastPathComponent
                 if let t = team, let a = onlyApp(ofTeam: t) { addApp(a, i); continue }
                 if let a = r.app { add("program:" + fileTitle(a), .program, a, fileTitle(a), i) }
-                else if team != nil { add(program, .program, nil, (program as NSString).lastPathComponent, i) }
+                else if let t = team { add("program:\(t):\(file)", .program, nil, file, i) }   // 同一个开发者装在两处的同一个程序（蒲公英 2 份）合成一个
                 else { add("script:" + i.label, .script, nil, scriptTitle(i.label), i) }
             }
         }
@@ -427,8 +434,27 @@ public enum StartupStore {
         let n = (path as NSString).lastPathComponent
         return n.hasSuffix(".app") ? String(n.dropLast(4)) : n
     }
-    /// 已经不在了的：程序原来在某个 App 里就用那个 App 的名字，否则用标签
-    static func goneTitle(_ r: Raw) -> String { r.app.map(fileTitle) ?? scriptTitle(r.item.label) }
+    /// 已经不在了的：程序原来在某个 App 里就用那个 App 的名字，否则从标签里认
+    static func goneTitle(_ r: Raw) -> String { r.app.map(fileTitle) ?? readable(r.item.label) }
+
+    private static let domains: Set<String> = ["com", "cn", "org", "net", "io", "us", "co", "app", "me", "dev", "ai", "de", "uk", "jp", "fr", "tv", "pro", "fm", "at", "ch", "eu", "ru", "kr", "ws", "im", "cc", "xyz", "github"]
+    private static let parts: Set<String> = ["helper", "daemon", "agent", "launcher", "launch", "launchd", "launchagent", "launchdaemon", "updater", "update", "service", "services", "login", "loginitem", "startup", "autostart", "autolaunch", "plist", "wake", "system", "xpc", "xpcservice", "mac", "macos", "osx", "app", "main", "privileged", "privilegedhelper", "background", "server", "monitor", "watchdog", "scheduler", "check"]
+    /// 从启动项的标签里认出人能读的名字：com.xiaomi.pcsuite.launcher → Xiaomi pcsuite。认不出就原样
+    public static func readable(_ label: String) -> String {
+        var l = (label as NSString).lastPathComponent
+        if l.hasSuffix(".plist") { l = String(l.dropLast(6)) }
+        var c = l.split(separator: ".").map(String.init)
+        guard c.count > 1 else { return l.isEmpty ? label : l }
+        // 开头的开发者编号（10 位大写字母数字）和域名
+        if let f = c.first, f.count == 10, f.allSatisfy({ $0.isASCII && ($0.isUppercase || $0.isNumber) }) { c.removeFirst() }
+        while c.count > 1, domains.contains(c[0].lowercased()) { c.removeFirst() }
+        while c.count > 1, let e = c.last, parts.contains(e.lowercased()) || e.allSatisfy(\.isNumber) { c.removeLast() }
+        guard let vendor = c.first, let name = c.last else { return label }
+        let head = vendor.prefix(1).uppercased() + vendor.dropFirst()
+        // 公司名就是一句广告、以产品名收尾的（com.browsewithnook.nook），只说产品名
+        if c.count > 1, name.count >= 3, vendor.count > name.count, vendor.lowercased().hasSuffix(name.lowercased()) { return name.prefix(1).uppercased() + name.dropFirst() }
+        return c.count == 1 || name.lowercased().hasPrefix(vendor.lowercased()) ? (c.count == 1 ? head : name) : "\(head) \(name)"
+    }
     static func scriptTitle(_ label: String) -> String {
         for p in ["homebrew.mxcl."] where label.hasPrefix(p) { return String(label.dropFirst(p.count)) }
         return label
@@ -442,7 +468,7 @@ public enum StartupStore {
         (.input, ["com.logi.", "com.logitech.", "org.pqrs.", "com.naotanhaocan.BetterMouse", "com.hegenberg.BetterTouchTool", "com.nuebling.mac-mouse-fix", "com.caldis.Mos", "com.lujjjh.LinearMouse", "com.wacom.", "com.razer", "com.steelseries.", "com.corsair.", "com.elgato.", "com.kensington.", "com.runjuu.Input-Source-Pro", "com.sogou.inputmethod", "com.tencent.inputmethod", "com.baidu.inputmethod", "im.rime.", "com.iflytek.inputmethod"]),
         (.sync, ["com.getdropbox.", "com.dropbox.", "com.microsoft.OneDrive", "com.google.drivefs", "com.box.", "ch.protonmail.drive", "com.synology.", "com.nextcloud.", "com.owncloud.", "com.resilio.", "com.syncthing", "com.github.xor-gate.syncthing", "com.backblaze.", "com.baidu.netdisk", "com.jianguoyun.", "com.alicloud.", "com.adobe.accmac", "com.adobe.acc."]),
     ]
-    static func caution(bundleID id: String, path: String) -> StartupCaution? {
+    public static func caution(bundleID id: String, path: String) -> StartupCaution? {
         if path.contains("/Input Methods/") { return .input }
         for (c, prefixes) in cautious where prefixes.contains(where: { id.lowercased().hasPrefix($0.lowercased()) }) { return c }
         if let l = try? FileManager.default.contentsOfDirectory(atPath: path + "/Contents/Library/SystemExtensions"), l.contains(where: { $0.hasSuffix(".systemextension") || $0.hasSuffix(".dext") }) { return .systemExtension }

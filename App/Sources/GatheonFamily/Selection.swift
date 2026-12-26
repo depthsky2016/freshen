@@ -105,7 +105,7 @@ public enum FamilyPicker {
             if key == context.host { return false }                                   // 规则 1：自己
             if !p.onSale { return false }
             if host.platform != .mac && (p.storeId ?? "").isEmpty { return false }    // 规则 1：ios / mas 宿主只指向商店里的产品
-            if let langs = p.languages, !langs.contains(langClass) { return false }   // 规则 1：语言（Liminon 不进中文界面）
+            if let langs = p.languages, !langs.contains(langClass) { return false }   // 规则 1：语言
             if let r = context.region, p.regionsExclude.contains(r) { return false }  // 规则 1：商店不在该区上架
             if host.platform != .mac && familyIsSimplifiedChinese(context.uiLanguage) && p.regionsExclude.contains("CN") { return false }  // 简体中文界面链接走 /cn/，中国区查不到的产品不展示
             if installed.isInstalled(p) { return false }                              // 规则 2

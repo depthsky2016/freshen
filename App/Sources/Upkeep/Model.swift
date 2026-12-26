@@ -15,6 +15,7 @@ typealias Update = (result: CheckResult, info: UpdateInfo, verdict: Verdict)
 
 @MainActor
 final class Model: ObservableObject {
+    @Published var openedToUpdate: Set<String> = []
     @Published var results: [CheckResult] = [] { didSet { reindex() } }
     /// 库里列出的 App（Apple 自带的不列），按给人看的名字排好。results 一变就重排一次存着：
     /// 原来是算出来的属性，排序时每比较一次都把全部 App 扫一遍找同名的，650 个 App 排一次 100 多毫秒，
@@ -125,7 +126,10 @@ final class Model: ObservableObject {
     var loadingStartup = false, startupReported = false, startupStale = false
     private var reportedAccess: PermissionAccess?
     private var loadingPermissions = false, permissionFor: Set<String> = []
-    private var measuring = false, measureStale = false, permissionStale = false
+    private(set) var measuring = false
+    /// 权限页里用户去掉勾的 App：这次打开期间不再替他勾回来
+    var capsKept: Set<String> = []
+    private var measureStale = false, permissionStale = false
     /// 开场动画（第一次打开放一次，帮助菜单里能再看）
     @Published var showIntro = false
     /// 这一次打开是不是头一回（开场放过的那次）：标题说清要做什么，开机照看等焕新做完再问
@@ -148,6 +152,7 @@ final class Model: ObservableObject {
     let installer = Installer.shared
     let settings = Settings.shared
     private var timer: Timer?
+    private var idleTimer: Timer?
     /// 离屏出图时关掉自动安装
     var allowAuto = true
 
@@ -173,6 +178,7 @@ final class Model: ObservableObject {
             reindex()   // 构造时赋值不触发 didSet
             lastChecked = snap.date
             cacheDate = snap.date
+            staleRules = snap.by != CheckCache.build
             cacheOK = true
             restoredFromCache = true
             HangWatch.log.notice("mark cache_shown \(snap.results.count, privacy: .public)")
@@ -221,6 +227,9 @@ final class Model: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.check(trigger: "timer") }
         }
+        idleTimer = Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.quitUnused() }
+        }
     }
 
     // MARK: 分组
@@ -262,6 +271,67 @@ final class Model: ObservableObject {
     func selectAll(_ on: Bool) {
         deselected = on ? [] : Set(safeUpdates.map(\.result.id))
         Telemetry.shared.track(.ui(on ? .select_all : .select_none))
+    }
+    /// 「运行」那一页最近看到的、正在看、正在请它们退出、退出的结果
+    @Published var speed: SpeedReport?
+    @Published var speedLooking = false
+    @Published var speedQuitting = false
+    /// 这一次一键加速：正在做和做完的样子都从这里读
+    @Published var boost: BoostRun?
+    /// 开着没在用的，一键加速替他勾上
+    @Published var speedIdle: Set<String> = []
+    @Published var chores = ChoreList()
+    @Published var finds = Finds.Report()
+    @Published var findsBusy = false
+    @Published var findsAsk: FindsAsk?
+    @Published var autoQuit = AutoQuit.on
+    /// 自动退出用：从什么时候开始看着，看到谁在最前面
+    var watchSince = Date(), touched: [String: Date] = [:]
+    /// 看不见却忙着的，加速时请它们让路
+    @Published var speedBusy: Set<String> = []
+    /// 正让着路的，切过去就恢复
+    @Published var aside: Set<String> = []
+    /// 腾空间：找到的、用户不想清的、正在清
+    @Published var spaceItems: [Space.Item] = []
+    @Published var spaceSkip = Set(UserDefaults.standard.stringArray(forKey: Model.spaceSkipKey) ?? [])
+    @Published var spaceDownloads = UserDefaults.standard.bool(forKey: Model.spaceDownloadsKey)
+    @Published var spaceLooking = false
+    @Published var spaceBusy = false
+    /// 要用户挑的那一组也找过了
+    @Published var spaceSorted = false
+    @Published var spaceFree: Int64?
+    @Published var spaceDisk: Int64?
+    @Published var spaceResult: SpaceResult?
+    var spaceSeen: Date?
+    /// 首页那一遍还没找完就点进了空间页：找完接着找全的
+    var spaceWantsAll = false
+    /// macOS 自己要留意的几条，和用户说过不再提的
+    @Published var issues: [SystemHealth.Issue] = []
+    @Published var fine: [SystemHealth.Fine] = []
+    /// 现在的系统版本，读过一遍才有
+    @Published var macVersion: String?
+    /// 打开窗口时看一眼：现在哪个 App 占内存最多
+    @Published var speedTop: String?
+    @Published var memoryTight = false
+    var speedGlanced: Date?
+    @Published var issueSkip = Set(UserDefaults.standard.stringArray(forKey: Model.issueSkipKey) ?? [])
+    /// 大版本、刚发布默认不选，用户在图标墙上勾了的在这里
+    @Published var included: Set<String> = []
+    /// 「更新」那一页底下的按钮要装的：勾着的安全更新，加上勾了的大版本和刚发布
+    var pickedUpdates: [Update] { selectedUpdates + toConfirm.filter { included.contains($0.result.id) } }
+    func isPicked(_ u: Update) -> Bool { u.verdict.kind == .safe ? isSelected(u) : included.contains(u.result.id) }
+    func pick(_ us: [Update], _ on: Bool) {
+        for u in us {
+            if u.verdict.kind == .safe { if on { deselected.remove(u.result.id) } else { deselected.insert(u.result.id) } }
+            else if on { included.insert(u.result.id) } else { included.remove(u.result.id) }
+        }
+    }
+    func installPicked(_ us: [Update]? = nil) async {
+        let us = us ?? pickedUpdates
+        guard !us.isEmpty else { return }
+        ui(us.contains { $0.verdict.kind == .major } ? .confirm_major : .install_selected)
+        await installSafe(only: Set(us.map(\.result.id)), of: us)
+        included = included.filter { id in toConfirm.contains { $0.result.id == id } }
     }
     func ui(_ a: TelemetryEvent.UIAction) { Telemetry.shared.track(.ui(a)) }
     var toConfirm: [Update] { allUpdates.filter { $0.verdict.kind != .safe && open($0) } }
@@ -313,12 +383,20 @@ final class Model: ObservableObject {
 
     /// 官网出了新版本、要到官网下的。不计入标签上的数字和提醒（版本号是从官网读来的，不如更新源准）
     var siteUpdates: [(CheckResult, UpdateInfo)] {
-        results.compactMap { r in if case .manual(let i) = r.status { return (r, i) }; return nil }
+        results.compactMap { r in
+            guard case .manual(let i) = r.status else { return nil }
+            switch rowStates[r.id] { case .done, .waitingForQuit: return nil; default: return (r, i) }   // 刚从官网装好的、等退出的不再列
+        }
     }
     /// 打开 App Store：给了某个 App 的页面就开那一页，否则开「更新」页（那里有「全部更新」）。
+    /// 手上的结果是另一版常新查的，打开后要整轮重查
+    private var staleRules = false
     func openAppStore(_ page: URL?) {
         let store = page.flatMap { URL(string: $0.absoluteString.replacingOccurrences(of: "https://", with: "macappstore://")) }
         if let u = store ?? URL(string: "macappstore://showUpdatesPage") { NSWorkspace.shared.open(u) }
+        watchStore()
+    }
+    private func watchStore() {
         appStoreWatch?.cancel()
         // App Store 装的时候常新可能一直在前台没被切走：每 15 秒看一次，最多 15 分钟
         appStoreWatch = Task { [weak self] in
@@ -331,6 +409,22 @@ final class Model: ObservableObject {
         }
     }
     private var appStoreWatch: Task<Void, Never>?
+
+    /// 常新拿不到安装包、但它自己会更新的：打开它，让它自己来（第四十轮，12-26 作者「有没有可能比如说启动 app 自己就更新了」）。
+    /// 打开以后常新盯着磁盘上的版本，换好了这一行自己消失
+    func openToUpdate(_ r: CheckResult) {
+        ui(.open_to_update)
+        let c = NSWorkspace.OpenConfiguration()
+        c.activates = true
+        NSWorkspace.shared.openApplication(at: r.app.url, configuration: c) { _, _ in }
+        openedToUpdate.insert(r.id)
+        watchStore()
+    }
+    /// 「手动更新」那一组点下去：自己会更新的打开它，其余从官网装
+    func handSite(_ r: CheckResult, _ i: UpdateInfo) { if i.selfUpdates == true, !r.isStorePage(i) { openToUpdate(r) } else { openSite([(r, i)]) } }
+    func handHint(_ r: CheckResult, _ i: UpdateInfo) -> String {
+        r.isStorePage(i) ? L10n.t("打开 App Store", "Open App Store") : i.selfUpdates == true ? L10n.t("打开它更新", "Open to Update") : L10n.t("从官网装…", "Install from Its Site…")
+    }
 
     /// 重新读一遍磁盘上的版本，App Store 已经装好的改成「已是最新」。
     func refreshAppStore() {
@@ -473,7 +567,7 @@ final class Model: ObservableObject {
             // 常新刚给自己换了新版重开的：上一个进程把自动规则留给了这一个，要走整轮
             // 0.9.2 以前留下的结果里有「没找到来源」「这次没查成」两种，新版每个 App 都归到来处，要整轮重查一遍才对得上
             let legacy = self.results.contains { if case .failed = $0.status { return true }; return $0.status == .unknown }
-            if age > CheckCache.freshFor || LaunchKind.selfUpdatedFrom != nil || legacy { await self.check(trigger: trigger) } else { await self.quickRefresh() }
+            if age > CheckCache.freshFor || LaunchKind.selfUpdatedFrom != nil || legacy || self.staleRules { await self.check(trigger: trigger) } else { await self.quickRefresh() }
         }
     }
 
@@ -727,9 +821,9 @@ final class Model: ObservableObject {
     /// 返回这一批的结果；没装成这一批（别处正在装、没有要装的）是 nil
     @discardableResult
     /// only：只装这几个（焕新时按用户按下那一刻看到的，中途新查出来的不带上）
-    func installSafe(initiator: Initiator = .manual, only: Set<String>? = nil) async -> RunSummary? {
+    func installSafe(initiator: Initiator = .manual, only: Set<String>? = nil, of these: [Update]? = nil) async -> RunSummary? {
         guard !installingAll else { return nil }
-        let todoAll = (initiator.rule == nil ? selectedUpdates : safeUpdates).filter { u in
+        let todoAll = (these ?? (initiator.rule == nil ? selectedUpdates : safeUpdates)).filter { u in
             if case .working = rowStates[u.result.id] { return false }
             if let only, !only.contains(u.result.id) { return false }
             // 自动更新：同一版本 24 小时内没装上过就不再反复下载（Hve Notes、Warp 一晚上重试了好几次）
@@ -745,7 +839,7 @@ final class Model: ObservableObject {
         stopRequested = false
         batch = (todo.count, 0)
         batchIDs = todo.map(\.result.id)
-        Telemetry.shared.track(.installBatch(count: safeUpdates.count, selected: todo.count, initiator: TelemetryEvent.initiator(initiator)))
+        Telemetry.shared.track(.installBatch(count: max(safeUpdates.count, todo.count), selected: todo.count, initiator: TelemetryEvent.initiator(initiator)))
         var sum = RunSummary()
         await withTaskGroup(of: RowState.self) { g in
             var it = todo.makeIterator()
@@ -797,6 +891,9 @@ final class Model: ObservableObject {
     }
 
     func skipVersion(_ u: Update) { ignore(u, .version) }
+    func skipSite(_ r: CheckResult, _ i: UpdateInfo) {
+        if let u = allUpdates.first(where: { $0.result.id == r.id }) { ignore(u, .version) } else { ignoreManual(r, i, .version) }
+    }
 
     func reveal(_ path: String) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
 
@@ -882,6 +979,7 @@ final class Model: ObservableObject {
             }
             await MainActor.run {
                 if self.footprints != all { self.footprints = all }
+                self.objectWillChange.send()
                 self.measuring = false
                 if self.measureStale { self.measureStale = false; self.measureFootprints() }
             }
@@ -1043,7 +1141,7 @@ final class Model: ObservableObject {
             _ = try await Task.detached { try Installer.shared.uninstall(plan) }.value
             results.removeAll { $0.app.path == plan.app.path }
             rowStates[plan.app.path] = nil
-            notice = L10n.t("已卸载 \(plan.app.title)。3 天内可以在「更新」页底部撤销。", "\(plan.app.title) was uninstalled. You can undo it in Updates for 3 days.")
+            notice = L10n.t("已卸载 \(plan.app.title)。3 天内可以在右上角的「记录」里撤销。", "\(plan.app.title) was uninstalled. You can undo it in History for 3 days.")
             noticeToUpdates = true
             reloadRecords()
             refreshBackupSize()
@@ -1094,7 +1192,7 @@ final class Model: ObservableObject {
             uninstalling = (i + 1, batch.plans.count)
         }
         uninstalling = nil
-        var parts = [L10n.t("已卸载 \(done.count) 个 App，3 天内可以在「更新」页底部逐个撤销。", "Uninstalled \(done.count) apps. Undo any of them in Updates for 3 days.")]
+        var parts = [L10n.t("已卸载 \(done.count) 个 App，3 天内可以在右上角的「记录」里逐个撤销。", "Uninstalled \(done.count) apps. Undo any of them in History for 3 days.")]
         if !skipped.isEmpty { parts.append(L10n.t("\(skipped.joined(separator: "、")) 没有退出，没卸载。", "\(skipped.joined(separator: ", ")) did not quit.")) }
         if !failed.isEmpty { parts.append(L10n.t("\(failed.joined(separator: "、")) 没卸载成。", "\(failed.joined(separator: ", ")) could not be uninstalled.")) }
         notice = parts.joined(separator: " ")

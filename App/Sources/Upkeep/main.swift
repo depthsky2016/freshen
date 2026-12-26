@@ -6,4 +6,7 @@ import UpkeepCore
 if CommandLine.arguments.dropFirst().first == PasswordRun.flag { exit(PasswordRun.childMain()) }
 
 let snapshotMode = MainActor.assumeIsolated { Snapshot.runIfRequested() || TabBench.runIfRequested() || StartupDump.runIfRequested() }
+#if DEBUG
+let siteTest = MainActor.assumeIsolated { SiteSelftest.runIfRequested() }
+#endif
 if !snapshotMode { UpkeepApp.main() }

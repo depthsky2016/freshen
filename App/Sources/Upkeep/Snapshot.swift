@@ -34,19 +34,32 @@ enum Snapshot {
                 model.setFailed(u.result.id, Installer.InstallError.extractFailed("dmg：image not recognized"))
             }
             if env["UPKEEP_SNAPSHOT_TAB"] == "mac" {
-                model.macPart = ["updates": .updates, "startup": .startup, "permissions": .permissions, "uninstall": .uninstall][env["UPKEEP_SNAPSHOT_PART"] ?? ""]
+                // UPKEEP_SNAPSHOT_PARTS=home,updates,…：查一遍，一次把几页都出了，文件名带上是哪一页
+                let every = env["UPKEEP_SNAPSHOT_PARTS"] != nil
+                model.macPart = SnapshotFixture.parts[env["UPKEEP_SNAPSHOT_PART"] ?? ""]
+                await model.glanceSpeed()
+                if every || env["UPKEEP_SNAPSHOT_SPACE"] != nil || model.macPart == .space || model.macPart == .system {
+                    model.spaceDownloads = false
+                    await model.loadIssues(); await model.loadSpace(all: every || model.macPart == .space)
+                    if env["UPKEEP_SNAPSHOT_FINDS"] != nil { model.finds = SnapshotFixture.finds }
+                    if env["UPKEEP_SNAPSHOT_SPACE"] == "done" { model.spaceResult = SpaceResult(freed: 8_200_000_000, later: 640_000_000, trashed: 2, failed: 1) }
+                }
+                if every || model.macPart == .speed { await model.lookSpeed(); if env["UPKEEP_SNAPSHOT_INTEL"] != nil { model.chores.intel = [.init(path: "/Applications/Notion.app", name: "Notion", site: nil), .init(path: "/Applications/Joplin.app", name: "Joplin", site: nil)] }; await SnapshotFixture.liveBoost(model, env["UPKEEP_SNAPSHOT_BOOST_ONLY"]); SnapshotFixture.boost(model, env["UPKEEP_SNAPSHOT_SPEED"] ?? "") }
                 await model.refreshPermissions(seen: false)
                 model.measureFootprints()
-                try? await Task.sleep(nanoseconds: 8_000_000_000)
+                // 出整套时等大小都量完
+                for _ in 0..<(every ? 120 : 0) where model.footprints.isEmpty { try? await Task.sleep(nanoseconds: 500_000_000) }
+                if !every { try? await Task.sleep(nanoseconds: 8_000_000_000) }
             }
             // 「这台 Mac」页一次出几种样子：UPKEEP_SNAPSHOT_MAC=ready,working,freed,fresh（按这个先后），文件名带上样子
             // 开场出图：UPKEEP_SNAPSHOT_INTRO=0.8,2.5,5.4（秒；第 5 秒开始落定），一个时刻两张
             let intro = (env["UPKEEP_SNAPSHOT_INTRO"] ?? "").split(separator: ",").map { "t\($0)" }
-            let states = intro.isEmpty ? (env["UPKEEP_SNAPSHOT_MAC"] ?? "").split(separator: ",").map(String.init) : intro
+            let states = intro.isEmpty ? (env["UPKEEP_SNAPSHOT_PARTS"] ?? env["UPKEEP_SNAPSHOT_MAC"] ?? "").split(separator: ",").map(String.init) : intro
             var shots: [(String, NSAppearance.Name, String)] = []
-            for st in states.isEmpty ? [""] : states { for (n, a) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] { shots.append((st.isEmpty ? n : "\(st)-\(n)", a, st)) } }
+            for st in states.isEmpty ? [""] : states { for (n, a) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] where env["UPKEEP_SNAPSHOT_ONLY"] ?? n == n { shots.append((st.isEmpty ? n : "\(st)-\(n)", a, st)) } }
             for (name, appearance, state) in shots {
                 if !intro.isEmpty { model.firstVisit = true; FirstLook.fixedT = Double(state.dropFirst()) ?? 0; model.showIntro = FirstLook.fixedT! < 5 + FirstLook.landFor }
+                else if env["UPKEEP_SNAPSHOT_PARTS"] != nil { ToolBox.shared.sample(env["UPKEEP_SNAPSHOT_TOOLS"] ?? ""); model.macPart = SnapshotFixture.parts[state] }
                 else if appearance == .aqua { SnapshotFixture.mac(model, state) }
                 let view: AnyView
                 switch env["UPKEEP_SNAPSHOT_SHEET"] {
@@ -77,6 +90,11 @@ enum Snapshot {
                     let apps = model.libraryApps.filter { Installer.canUninstall($0.app) }.prefix(5).map(\.app)
                     let b = UninstallBatch(plans: apps.map { Installer.shared.planUninstall($0, cask: c.cask(for: $0), others: model.bundleIDs) })
                     view = AnyView(BatchUninstallSheet(batch: b).environmentObject(model).background(UP.panel))
+                case "site":        // 从官网装的窗口（网页本身不出图）：UPKEEP_SNAPSHOT_SITE 填 done / failed / checking / unreachable
+                    model.openSite(model.siteUpdates)
+                    let st: SiteStep.Stage = ["done": .done("9.1"), "failed": .failed("\(Installer.InstallError.unsigned(by: nil))", .unsigned), "checking": .checking, "unreachable": .unreachable, "downloading": .downloading(0.4)][env["UPKEEP_SNAPSHOT_SITE"] ?? ""] ?? .page
+                    SiteFlow.shared.step?.stage = st
+                    view = AnyView(SiteFlowView().environmentObject(SiteFlow.shared).environmentObject(model))
                 case "detail":      // 严选介绍页：UPKEEP_SNAPSHOT_APP 填目录 id，ours. 开头是我们自己的 App
                     let want = env["UPKEEP_SNAPSHOT_APP"] ?? "raycast"
                     let c = PickLibrary.shared.catalog!
@@ -89,6 +107,7 @@ enum Snapshot {
                     view = AnyView(AppDetailView(app: app, groupTitle: g).environmentObject(model))
                 case "menubar":     // 菜单栏面板：UPKEEP_SNAPSHOT_MENU 填 ready / working / done / part / clean
                     SnapshotFixture.menu(model, env["UPKEEP_SNAPSHOT_MENU"] ?? "ready")
+                    ToolBox.shared.sample(env["UPKEEP_SNAPSHOT_TOOLS"] ?? "")
                     view = AnyView(MenuBarPanel(delegate: AppDelegate()).environmentObject(model).background(Color(nsColor: .windowBackgroundColor)).frame(maxHeight: .infinity, alignment: .top))
                 case "inspector":   // 简介浮窗的内容
                     let failedID = env["UPKEEP_SNAPSHOT_FAIL"] != nil ? model.rowStates.first(where: { if case .failed = $0.value { return true }; return false })?.key : nil
@@ -116,18 +135,22 @@ enum Snapshot {
                 host.appearance = NSAppearance(named: appearance)
                 let h = Double(ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_H"] ?? "") ?? 820
                 let sheet = env["UPKEEP_SNAPSHOT_SHEET"] ?? ""
-                let size = sheet == "grant-panel" ? NSSize(width: 356, height: CGFloat(Double(env["UPKEEP_SNAPSHOT_H"] ?? "") ?? 330)) : sheet == "menubar" ? NSSize(width: 288, height: 380) : sheet == "about" ? NSSize(width: 320, height: 380) : sheet == "uninstall" ? NSSize(width: 480, height: 470) : sheet == "uninstall-many" ? NSSize(width: 480, height: 560) : sheet == "inspector" ? NSSize(width: 300, height: 520) : sheet == "detail" ? NSSize(width: 640, height: 680)
+                let size = sheet == "grant-panel" ? NSSize(width: 356, height: CGFloat(Double(env["UPKEEP_SNAPSHOT_H"] ?? "") ?? 330)) : sheet == "menubar" ? NSSize(width: 288, height: CGFloat(Double(env["UPKEEP_SNAPSHOT_H"] ?? "") ?? 640)) : sheet == "about" ? NSSize(width: 320, height: 380) : sheet == "site" ? NSSize(width: 1080, height: 760) : sheet == "uninstall" ? NSSize(width: 480, height: 470) : sheet == "uninstall-many" ? NSSize(width: 480, height: 560) : sheet == "inspector" ? NSSize(width: 300, height: 520) : sheet == "detail" ? NSSize(width: 640, height: 680)
                     : sheet.hasPrefix("settings-") ? NSSize(width: 600, height: model.settingsTab.height)
                     : !sheet.isEmpty ? NSSize(width: 600, height: 640) : NSSize(width: CGFloat(Double(env["UPKEEP_SNAPSHOT_W"] ?? "") ?? 1280), height: h)
                 let win = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
                 win.appearance = NSAppearance(named: appearance)
+                // UPKEEP_SNAPSHOT_FRAME=1：连标题栏、红绿灯、工具栏一起出，看它们和内容压不压
+                let framed = env["UPKEEP_SNAPSHOT_FRAME"] != nil
+                if framed { win.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]; win.toolbarStyle = .unified; host.sceneBridgingOptions = [.toolbars, .title]; win.title = L10n.t("常新", "Freshen") }
                 win.contentView = host
                 host.frame = NSRect(origin: .zero, size: size)
                 host.layoutSubtreeIfNeeded()
                 try? await Task.sleep(nanoseconds: UInt64((Double(env["UPKEEP_SNAPSHOT_WAIT"] ?? "") ?? 1.5) * 1_000_000_000))
                 host.layoutSubtreeIfNeeded()
-                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
-                host.cacheDisplay(in: host.bounds, to: rep)
+                let shot: NSView = framed ? host.superview ?? host : host
+                guard let rep = shot.bitmapImageRepForCachingDisplay(in: shot.bounds) else { continue }
+                shot.cacheDisplay(in: shot.bounds, to: rep)
                 let url = URL(fileURLWithPath: dir).appendingPathComponent("main-\(name).png")
                 try? rep.representation(using: .png, properties: [:])?.write(to: url)
                 print("wrote \(url.path)")
@@ -141,6 +164,45 @@ enum Snapshot {
 
 @MainActor
 enum SnapshotFixture {
+    /// 出图用的样例：不把这台 Mac 上真实的文件名画进去
+    static var finds: Finds.Report {
+        let h = NSHomeDirectory(), old = { (m: Double) in Date().addingTimeInterval(-m * 30.6 * 86400) }
+        var r = Finds.Report()
+        r.big = [.init(path: h + "/Movies/家庭聚会 4K.mov", bytes: 6_420_000_000, last: old(14)), .init(path: h + "/Downloads/毕业照原图.zip", bytes: 2_180_000_000, last: old(9)), .init(path: h + "/Documents/装修/全景扫描.key", bytes: 640_000_000, last: old(7))]
+        r.shots = (0..<214).map { .init(path: h + "/Desktop/截屏 \($0).png", bytes: 2_300_000, last: old(8)) }
+        r.twice = (0..<6).map { .init(path: h + "/Downloads/合同 (\($0)).pdf", bytes: 31_000_000, last: old(2)) }
+        r.trash = .init(names: ["a"], bytes: 3_870_000_000)
+        r.twins = [.init(name: "Flux", paths: ["/Applications/Flux.app", h + "/Applications/Flux.app"])]
+        return r
+    }
+    /// 真跑一遍一键加速，只动名字以 only 开头的测试 App：带 Busy 的让路，其余的退出
+    @MainActor static func liveBoost(_ m: Model, _ only: String?) async {
+        guard let only, !only.isEmpty else { return }
+        let l = m.speedItems.filter { $0.path.contains("/" + only) }
+        print("live before", l.map { "\($0.path.split(separator: "/").last ?? "") cores=\(String(format: "%.1f", $0.cores)) bytes=\($0.bytes)" })
+        let busy = l.filter { $0.path.contains("Busy") }
+        await m.runBoost(l.filter { !$0.path.contains("Busy") }, busy: busy, off: [], room: [])
+        print("live run", m.boost as Any, "saved", AppAside.saved)
+        try? await Task.sleep(nanoseconds: 6_000_000_000)
+        m.restoreAside()
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        print("live restored", m.aside, AppAside.saved)
+    }
+    /// 一键加速的几种样子：ready 勾上几个，working 做到一半，done 做完
+    @MainActor static func boost(_ m: Model, _ s: String) {
+        guard !s.isEmpty else { return }
+        let l = m.speedItems.filter { $0.quits && $0.caution == nil }.sorted { $0.bytes > $1.bytes }.dropFirst().prefix(5).map { $0 }
+        m.speedIdle = Set(l.map(\.path))
+        let hot = m.speedItems.filter { $0.quits && !m.speedIdle.contains($0.path) }.sorted { $0.bytes > $1.bytes }.dropFirst().prefix(1).map { $0 }
+        m.speedBusy = Set(hot.map(\.path))
+        guard s != "ready" else { return }
+        var r = BoostRun(apps: l.map { .init(path: $0.path, name: $0.name, bytes: $0.bytes) }, startup: 3, room: 324_700_000, wasTight: true)
+        r.busy = hot.map(\.path); r.cores = 1.4; r.moved = true; m.aside = Set(r.busy)
+        r.gone = Set(l.prefix(s == "done" ? 4 : 2).map(\.path)); r.startupDone = 3
+        if s == "done" { r.working = false; r.roomDone = 324_700_000; r.stuck = l.suffix(1).map(\.name); r.eased = true } else { m.speedQuitting = true }
+        m.boost = r
+    }
+    static let parts: [String: HomePage] = ["updates": .updates, "startup": .startup, "permissions": .permissions, "uninstall": .uninstall, "speed": .speed, "space": .space, "system": .system, "tools": .tools]
     /// 启动页：done 刚关完、freed 退出以后；其余照本机
     static func startup(_ model: Model, _ state: String) {
         guard ["done", "freed"].contains(state) else { return }

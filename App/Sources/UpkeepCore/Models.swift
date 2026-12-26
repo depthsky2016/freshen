@@ -88,6 +88,14 @@ public struct UpdateInfo: Hashable, Codable, Sendable {
     public let releaseDate: Date?       // 发布时间（Sparkle pubDate / Electron releaseDate / App Store）；Homebrew 没有
     public let homepage: URL?           // 开发者的下载页 / 官网（自动装不上时给用户的去处）
     public let notes: String?           // 更新说明正文（纯文本；Sparkle 的 description、App Store 的 releaseNotes），没有就是 nil
+    /// 开发者公布的安装包 sha256（十六进制，GitHub 发布页和 latest.json 里有）
+    public var sha256: String? = nil
+    /// 本机这份没有开发者签名：安装包取自哪里，这个地方是 App 自己程序里写明的（github.com/owner/repo 或官网域名）
+    public var trace: String? = nil
+    /// 安装包是从哪个网站的下载页上找到的：取的时候带上，有的站不带来源不给下（闪电说）
+    public var referer: String? = nil
+    /// 这个 App 自己会更新：常新拿不到安装包时，可以打开它让它自己来
+    public var selfUpdates: Bool? = nil
     public var viaInstaller: Bool? = nil // 要过系统安装器（用安装包装的 App）：只在用户自己点的时候装，自动规则不碰
 
     public init(source: UpdateSource, version: String, build: String? = nil, downloadURL: URL? = nil, storeURL: URL? = nil,
@@ -97,6 +105,14 @@ public struct UpdateInfo: Hashable, Codable, Sendable {
         self.storeURL = storeURL; self.edSignature = edSignature; self.sha512 = sha512
         self.releaseNotesURL = releaseNotesURL; self.brewToken = brewToken; self.releaseDate = releaseDate
         self.homepage = homepage; self.notes = notes; self.viaInstaller = viaInstaller
+    }
+
+    /// 补上安装包的地址
+    func with(version v: String? = nil, file: URL, sha256: String? = nil, trace: String? = nil) -> UpdateInfo {
+        var i = UpdateInfo(source: source, version: v ?? version, build: build, downloadURL: file, storeURL: storeURL, edSignature: edSignature, sha512: nil,
+                           releaseNotesURL: releaseNotesURL, brewToken: brewToken, releaseDate: releaseDate, homepage: homepage, notes: notes, viaInstaller: viaInstaller)
+        i.sha256 = sha256; i.trace = trace; i.selfUpdates = selfUpdates
+        return i
     }
 
     /// 自动装不上时给用户的去处：来源给的主页，没有就用下载地址的站点根。

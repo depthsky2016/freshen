@@ -25,8 +25,11 @@ public enum TelemetryEvent {
         case enter_select, uninstall_many, ask_ai, get_group, hero_page
         case tab_permissions, permission_filter, permission_grant_access, permission_open_settings, permission_overview, permission_table, permission_relaunch, permission_grant_drag, permission_grant_reopen
         case tab_mac, fresh_all, mac_idle_apps, mac_permissions
+        case open_to_update
+        case tab_speed, speed_quit, speed_startup_off, speed_boost, speed_reopen, speed_eject, speed_awake_quit, speed_intel_site, speed_autoquit_on, speed_autoquit_off, space_big, space_shots, space_twice, space_trash_empty, space_twins, space_mac_installer, select_group, site_window, site_browser, site_install, site_skip, tab_space, space_clear, space_sort, space_downloads, tab_system, system_fix
         case tab_startup, startup_open_settings, startup_show_scripts, startup_grant, startup_clean, startup_quit_now, startup_undo_all
         case menubar_open_main, menubar_update_all, menubar_check, menubar_quit, open_from_notification, login_prompt_yes, login_prompt_no
+        case tab_tools, menubar_show, tool_awake, tool_mic, tool_wrap, tool_wrap_reopen, tool_drives, tool_wipe, tool_net, tool_ip, tool_check, tool_battery, tool_color, tool_copy, tool_recent, tool_recent_open
         case auto_prompt_yes, auto_prompt_no, reminder_on, reminder_off
         case password_free_on, password_free_off, intro_start, intro_skip, intro_done, intro_replay, app_store_all, app_store_one
     }
@@ -201,7 +204,7 @@ public enum TelemetryEvent {
         guard let i = e as? Installer.InstallError else { return .failed }
         switch i {
         // 和更新页「要你决定」一组同口径：常新有意拦下的（含 Apple 那边没核对上公证、安装包里换成了别的 App）
-        case .signatureInvalid, .notNotarized, .notarizationUnchecked, .teamMismatch, .renamed, .bundleMismatch: return .blocked
+        case .signatureInvalid, .notNotarized, .notarizationUnchecked, .teamMismatch, .renamed, .bundleMismatch, .unsigned: return .blocked
         default: return .failed
         }
     }
@@ -213,7 +216,7 @@ public enum TelemetryEvent {
             case .unsupportedArchive, .appNotFoundInArchive: return .unsupported
             case .bundleMismatch, .renamed: return .bundle_changed
             case .pkgInside, .needsInstaller, .handedToInstaller: return .unsupported
-            case .signatureInvalid: return .signature
+            case .signatureInvalid, .unsigned: return .signature
             case .notNotarized: return .notarization
             case .notarizationUnchecked: return .notarization_unchecked
             case .teamMismatch: return .team_changed

@@ -21,9 +21,12 @@ struct MenuBarPanel: View {
     var waiting: Int { model.waitingForQuit.count }
     var tiles: [String] { phase == .ready ? model.safeUpdates.map(\.result.id) : phase == .clean ? [] : model.batchIDs }
 
+    /// 没有要更新的：更新缩成一行，地方留给随手用的
+    var calm: Bool { phase == .clean && waiting == 0 }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(spacing: 14) {
+            if calm { calmLine } else { VStack(spacing: 14) {
                 if phase == .clean || (phase == .finished && tiles.isEmpty) { CheckSeal(ok: failed == 0) } else { MenuTiles(ids: tiles) }
                 VStack(spacing: 3) {
                     Text(title).font(.system(size: 17, weight: .semibold)).monospacedDigit().contentTransition(.numericText())
@@ -54,7 +57,7 @@ struct MenuBarPanel: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 14)
-            .animation(.snappy(duration: 0.3), value: phase)
+            .animation(.snappy(duration: 0.3), value: phase) }
 
             if let rest {
                 MenuLine(title: rest, quiet: true) { openMain(.updates) }.padding(.horizontal, 6)
@@ -62,6 +65,7 @@ struct MenuBarPanel: View {
             if phase != .working, model.startupKnown != nil, model.startupNewCount > 0 {
                 MenuLine(title: L10n.t("还有 \(model.startupNewCount) 个 App 跟着开机启动", "\(model.startupNewCount) more apps start with this Mac"), quiet: true) { openMain(.startup) }.padding(.horizontal, 6)
             }
+            ToolPanel().padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 6)
             Divider().padding(.horizontal, 14).padding(.vertical, 5)
             VStack(spacing: 0) {
                 MenuLine(title: L10n.t("打开常新", "Open Freshen")) { openMain(model.pendingCount > 0 ? .mac : nil) }
@@ -77,6 +81,10 @@ struct MenuBarPanel: View {
             .padding(.horizontal, 6).padding(.bottom, 6)
         }
         .frame(width: 288)
+        .onAppear { shown() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { n in
+            if let w = n.object as? NSWindow, Self.isPanel(w) { shown() }
+        }
         // 看完收起来了，下次打开就是清爽的样子，不再重复上一次的结果
         .onDisappear { seen() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { n in
@@ -84,6 +92,25 @@ struct MenuBarPanel: View {
         }
     }
 
+    /// 一次打开可能来两声，只算一次
+    func shown() {
+        guard !Env.snapshot, Date().timeIntervalSince(ToolBox.shared.shownAt) > 2 else { return }
+        ToolBox.shared.shownAt = Date()
+        model.ui(.menubar_show)
+        ToolBox.shared.refresh()
+    }
+    var calmLine: some View {
+        HStack(spacing: 10) {
+            Image(systemName: failed == 0 ? "checkmark" : "exclamationmark").font(.system(size: 12, weight: .bold)).foregroundStyle(failed == 0 ? UP.accent : UP.warning)
+                .frame(width: 28, height: 28).background(Circle().fill(failed == 0 ? UP.accentSoft : UP.warning.opacity(0.12)))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.system(size: 14, weight: .semibold)).monospacedDigit()
+                if let sub { Text(sub).font(UP.small).foregroundStyle(.secondary) }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 6)
+    }
     func seen() { if !Env.snapshot, phase == .finished { model.batchIDs = [] } }
 
     static func isPanel(_ w: NSWindow) -> Bool { w.className.contains("MenuBarExtraWindow") }
@@ -142,10 +169,11 @@ struct MenuBarPanel: View {
     /// 不归「一次更新完」管的，说一声各在等什么
     var rest: String? {
         guard phase != .working else { return nil }
-        let major = model.toConfirm.filter { $0.verdict.kind == .major }.count, fresh = model.toConfirm.count - major, store = model.appStoreUpdates.count
+        let major = model.toConfirm.filter { $0.verdict.kind == .major }.count, fresh = model.toConfirm.filter { $0.verdict.kind == .newRelease }.count, bare = model.toConfirm.count - major - fresh, store = model.appStoreUpdates.count
         var out: [String] = []
         if major > 0 { out.append(L10n.t("\(major) 个大版本等你看", "\(major) major to review")) }
         if fresh > 0 { out.append(L10n.t("\(fresh) 个刚发布", "\(fresh) just released")) }
+        if bare > 0 { out.append(L10n.t("\(bare) 个没有签名", "\(bare) unsigned")) }
         if store > 0 { out.append(L10n.t("\(store) 个归 App Store 更新", "\(store) in the App Store")) }
         return out.isEmpty ? nil : L10n.t("另有 ", "Also: ") + out.joined(separator: L10n.t("，", ", "))
     }
@@ -248,11 +276,15 @@ struct MenuLine: View {
 /// 菜单栏图标：哪种样子由 MenuGlance.icon 定
 struct MenuBarLabel: View {
     @EnvironmentObject var model: Model
+    @ObservedObject private var box = ToolBox.shared
     var body: some View {
         let i = MenuGlance.icon(phase: model.menuPhase, pending: model.pendingCount, done: model.batch?.done ?? 0, total: model.batch?.total ?? 0, modern: Self.modern)
         HStack(spacing: 2) {
             Image(systemName: i.symbol)
             if let t = i.text { Text(t) }
+            // 静音和不睡开着的时候，不用点开也看得到
+            if box.muted { Image(systemName: "mic.slash.fill") }
+            if box.awake { Image(systemName: "cup.and.saucer.fill") }
         }
     }
     static let modern: Bool = { if #available(macOS 26, *) { return true }; return false }()

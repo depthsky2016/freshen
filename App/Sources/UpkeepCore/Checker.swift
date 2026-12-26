@@ -104,7 +104,7 @@ public final class Checker: @unchecked Sendable {
         for r in results {
             switch r.status {
             case .updateAvailable(let i):
-                switch Verdict.of(r.app, i).kind { case .safe: safe += 1; case .major: major += 1; case .newRelease: fresh += 1 }
+                switch Verdict.of(r.app, i).kind { case .safe: safe += 1; case .major, .unsigned: major += 1; case .newRelease: fresh += 1 }
             case .ignored: ignored += 1
             case .managedByAppStore(let i): if i != nil { store += 1 }
             case .unknown: unknown += 1
@@ -179,6 +179,8 @@ public final class Checker: @unchecked Sendable {
 
         // 开放目录：有机读地址的现查，没有的用目录里核对过的版本号
         let entry = open.entry(for: app)
+        // 目录没给能机读的地址：先看 App 自己程序里写的更新地址
+        if entry?.feed == nil, !h.isApple, h.isWebApp != true, h.sparkleFeed == nil, h.electronUpdateYML == nil, let r = await checkOwn(app, entry) { return r }
         if let e = entry, let r = await checkOpen(app, e) { return r }
 
         var o = origin(app, entry: entry, feedError: lastError)
@@ -195,8 +197,13 @@ public final class Checker: @unchecked Sendable {
         // 本机版本号是工程默认值（1.0 / build 1）的分不出新旧，只给官网
         if Self.placeholderVersion(app) { return nil }
         // 目录给的地址只用来读版本号；安装包不是从 App 自己写明的地址来的，常新不替它装，带去官网（.manual）
-        func site(_ version: String, _ date: Date?, page: URL? = nil) -> UpdateInfo {
-            UpdateInfo(source: .catalog, version: version, releaseDate: date ?? e.date.flatMap(OpenCatalog.day), homepage: page ?? e.downloadPage)
+        // 本机这份有开发者签名的例外：把包取来，和本机这份是同一个开发者签的才换（Installer.verify），地址本身不当依据
+        let signed = Signature.read(app.url).released
+        func site(_ version: String, _ date: Date?, page: URL? = nil, from i: UpdateInfo? = nil) -> UpdateInfo {
+            var x = UpdateInfo(source: .catalog, version: version, build: i?.build, downloadURL: signed ? i?.downloadURL : nil, edSignature: i?.edSignature, sha512: i?.sha512,
+                               releaseNotesURL: i?.releaseNotesURL, releaseDate: date ?? e.date.flatMap(OpenCatalog.day), homepage: page ?? e.downloadPage, notes: i?.notes)
+            x.selfUpdates = e.selfUpdates == true || app.hints.ownUpdater != nil ? true : nil
+            return x
         }
         if let f = e.feed {
             // 读到了、但没有这台 Mac 能装的版本：不拿目录里手填的版本号顶上，归到官网那栏。只有没连上才退回手填的
@@ -208,21 +215,97 @@ public final class Checker: @unchecked Sendable {
                     item.pubDate = info.releaseDate
                     // 只有 build 不同、版本号一样的不报：到官网手动下的人分不出 1.0 和 1.0
                     guard let o = Self.openVerdict(app, remote: info.version) else { return nil }
-                    return finish(app, site(info.version, info.releaseDate), outdated: SparkleSource.isOutdated(app, item) && o)
+                    return await reach(app, site(info.version, info.releaseDate, from: info), outdated: SparkleSource.isOutdated(app, item) && o, page: true)
                 case "electron":
                     guard let info = try await ElectronSource.check(app, appUpdateYML: "provider: generic\nurl: \(f.url)\n") else { return nil }
                     guard let o = Self.openVerdict(app, remote: info.version) else { return nil }
-                    return finish(app, site(info.version, info.releaseDate), outdated: o)
+                    return await reach(app, site(info.version, info.releaseDate, from: info), outdated: o, page: true)
                 case "github":
                     guard let hit = try await GitHubSource.latest(repo: f.url) else { return nil }
                     guard let o = Self.openVerdict(app, remote: hit.version) else { return nil }
-                    return finish(app, site(hit.version, nil, page: hit.page), outdated: o)
+                    var i = site(hit.version, nil, page: hit.page)
+                    if o, let f = await GitHubSource.package(hit.page) {
+                        if signed { i = i.with(file: f.url, sha256: f.sha256) }
+                        else if let t = await trace(app, repo: f.url) { i = i.with(file: f.url, sha256: f.sha256, trace: t) }
+                    }
+                    return finish(app, i, outdated: o)
                 default: break
                 }
             } catch {}
         }
         guard let v = OpenCatalog.usableVersion(e), let o = Self.openVerdict(app, remote: v) else { return nil }
-        return finish(app, site(v, nil), outdated: o)
+        return await reach(app, site(v, nil), outdated: o, page: true)
+    }
+
+    /// 知道有新版本、还没有安装包的：去它的下载页上找（第四十轮，原来要用户自己到网页上点）。
+    /// 有开发者签名的，下回来核对是同一个开发者；没有签名的，下载页的域名要写在 App 自己的程序里才取
+    func reach(_ app: InstalledApp, _ info: UpdateInfo, outdated: Bool, page: Bool) async -> CheckResult {
+        guard page, outdated, info.downloadURL == nil, let p = info.homepage, p.host != "github.com", p.host != "apps.apple.com",
+              ignore.blocking(app: app, version: info.version) == nil else { return finish(app, info, outdated: outdated) }
+        var t: String? = nil
+        if !Signature.read(app.url).released {
+            guard let h = p.host, OwnFeed.mentions(app.url, host: h) else { return finish(app, info, outdated: outdated) }
+            t = h
+        }
+        guard let f = await PageSource.find(app, page: p) else { return finish(app, info, outdated: outdated) }
+        // 页面上的版本号比目录里手填的新，用页面上的；比本机还旧的不要
+        var v = info.version
+        if let pv = PageSource.version(f) {
+            guard Self.openVerdict(app, remote: pv) == true else { return finish(app, info, outdated: outdated) }
+            v = pv
+        }
+        var i = info.with(version: v, file: f, trace: t)
+        i.referer = p.host.map { "https://\($0)/" }
+        return finish(app, i, outdated: true)
+    }
+
+    /// 没有开发者签名的 App，这个 GitHub 仓库是不是它自己写明的：程序里写着这个仓库，或写着旧名字、GitHub 自己会转到这里（FlClash 换过主人），
+    /// 或写着这个主人的 github.io 网站。都不是就不替用户取
+    func trace(_ app: InstalledApp, repo file: URL) async -> String? {
+        let p = file.pathComponents
+        guard file.host == "github.com", p.count > 3 else { return nil }
+        let repo = "\(p[1])/\(p[2])"
+        if OwnFeed.mentions(app.url, repo: repo) || OwnFeed.mentions(app.url, host: "\(p[1].lowercased()).github.io") { return "github.com/\(repo)" }
+        for r in OwnFeed.Cache.shared.clues(app).repos.prefix(2) {
+            if let hit = try? await GitHubSource.latest(repo: r), hit.page.pathComponents.count > 3,
+               "\(hit.page.pathComponents[1])/\(hit.page.pathComponents[2])".lowercased() == repo.lowercased() { return "github.com/\(repo)" }
+        }
+        return nil
+    }
+
+    /// 照 App 自己程序里写的更新地址查。读不懂、连不上、版本号对不上的一律当没有，回到原来的路
+    func checkOwn(_ app: InstalledApp, _ e: OpenCatalog.Entry?) async -> CheckResult? {
+        if Self.placeholderVersion(app) { return nil }
+        let c = OwnFeed.Cache.shared.clues(app), signed = Signature.read(app.url).released
+        func done(_ v: String, _ date: Date?, _ notes: String?, home: URL?, file: URL?, sha256: String?, ed: String? = nil, from: String) -> CheckResult? {
+            guard let o = Self.openVerdict(app, remote: v) else { return nil }
+            // 清单里的比本机还旧：这个地址早就不更新了，不能据此说「已是最新」
+            if !o, Version.components(v) != Version.components(app.version) { return nil }
+            let info = UpdateInfo(source: .catalog, version: v, edSignature: ed, releaseDate: date, homepage: e?.downloadPage ?? home, notes: notes)
+            return finish(app, file.map { info.with(file: $0, sha256: sha256, trace: signed ? nil : from) } ?? info, outdated: o)
+        }
+        for f in c.feeds.prefix(2) {
+            guard let u = URL(string: f), let host = u.host else { continue }
+            let root = URL(string: "https://\(SiteFinder.root(host))")
+            if f.hasSuffix(".xml") {
+                guard let i = try? await SparkleSource.check(app, feed: f, maxMajor: ignore.heldMajor(app.bundleID)), i.downloadURL?.scheme == "https" else { continue }
+                if let r = done(i.version, i.releaseDate, i.notes, home: root, file: i.downloadURL, sha256: nil, ed: i.edSignature, from: host) { return r }
+            } else if let d = try? await HTTP.get(u, timeout: 12), let m = OwnFeed.manifest(d) {
+                // 有的只许它自己的更新器来取（闪电说，403）：版本号照用，安装包去它的下载页找
+                var file = m.file
+                if let x = file, Self.openVerdict(app, remote: m.version) == true, !(await ElectronSource.reachable(x)) { file = nil }
+                let from = m.file.flatMap { $0.host == "github.com" && $0.pathComponents.count > 3 ? "github.com/\($0.pathComponents[1])/\($0.pathComponents[2])" : nil } ?? host
+                guard let r = done(m.version, m.date, m.notes, home: root, file: file, sha256: m.sha256, from: from) else { continue }
+                if file == nil, case .manual(let i) = r.status { return await reach(app, i, outdated: true, page: e?.download != nil) }
+                return r
+            }
+        }
+        for repo in c.repos.prefix(1) {
+            guard let hit = try? await GitHubSource.latest(repo: repo), let o = Self.openVerdict(app, remote: hit.version) else { continue }
+            let f = o ? await GitHubSource.package(hit.page) : nil
+            if let r = done(hit.version, nil, nil, home: hit.page, file: f?.url, sha256: f?.sha256, from: "github.com/\(repo)") { return r }
+        }
+        return nil
     }
 
     static func placeholderVersion(_ app: InstalledApp) -> Bool {
@@ -423,8 +506,9 @@ public enum Shell {
         // 先读完管道再等退出，避免输出大时卡死
         var o = Data(), e = Data()
         let g = DispatchGroup()
-        g.enter(); DispatchQueue.global().async { o = out.fileHandleForReading.readDataToEndOfFile(); g.leave() }
-        g.enter(); DispatchQueue.global().async { e = err.fileHandleForReading.readDataToEndOfFile(); g.leave() }
+        // 用自己的线程读：几处同时跑命令会把系统的工作线程占满，再问系统要线程来读就互相等死
+        g.enter(); Thread.detachNewThread { o = out.fileHandleForReading.readDataToEndOfFile(); g.leave() }
+        g.enter(); Thread.detachNewThread { e = err.fileHandleForReading.readDataToEndOfFile(); g.leave() }
         let deadline = Date().addingTimeInterval(timeout)
         while p.isRunning && Date() < deadline { usleep(50_000) }
         if p.isRunning { p.terminate() }

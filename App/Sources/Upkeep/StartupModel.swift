@@ -87,9 +87,11 @@ extension Model {
     /// 点「关掉」要关的是哪几项。很久没打开的和 App 已经不在的：开机起的、定时跑的都关；
     /// 还在用的只关开机启动，定时跑的（多半是检查更新）留着；本来就只有定时的，关定时的。
     func startupTodo(_ w: StartupOwner) -> [StartupItem] {
-        let can = w.closable.filter { $0.when != .onDemand || w.kind == .gone }
+        // App 已经删了的：开着的关掉；早就关着、文件在自己 Library 里的，一起挪走
+        if w.kind == .gone { return w.items.filter { $0.closable || ($0.movable() && $0.safeLabel) } }
+        let can = w.closable.filter { $0.when != .onDemand }
         // 很久没打开的顺手关掉定时那几项，但不为了它们多要一次管理员密码
-        if w.kind == .gone || isStartupIdle(w) { return can.filter { $0.when == .login || !$0.system || w.kind == .gone } }
+        if isStartupIdle(w) { return can.filter { $0.when == .login || !$0.system } }
         let login = can.filter { $0.when == .login }
         return login.isEmpty && !w.startsAtLogin ? can : login
     }
@@ -113,7 +115,7 @@ extension Model {
     var startupPicks: [StartupOwner] {
         startup.owners.filter { w in
             guard w.kind != .script, !startupTodo(w).isEmpty else { return false }
-            return w.kind == .gone || w.startsAtLogin
+            return w.kind == .gone ? w.isOn : w.startsAtLogin
         }
     }
     /// 替用户先放在「关掉」那边的。安全、网络、键鼠、同步这几类和常新自己放在「留下」；挑过以后，只有新来的和又自己打开的才再提

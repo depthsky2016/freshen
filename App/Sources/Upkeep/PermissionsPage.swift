@@ -119,7 +119,7 @@ struct PermissionsPage: View {
         return GeometryReader { geo in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {   // 整张表一行一个 App，只建看得见的
-                    Text(L10n.t("权限", "Permissions")).font(UP.pageTitle)
+                    Text(L10n.t("隐私权限", "Permissions")).font(UP.pageTitle)
                     if gate {
                         hero.frame(maxWidth: .infinity).frame(minHeight: max(0, geo.size.height - 190), alignment: .center)
                     } else if onOverview {

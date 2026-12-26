@@ -175,7 +175,7 @@ final class Core: @unchecked Sendable {
                                     "running": Installer.isRunning(r.app.bundleID)]
             if let h = v.holdUntil { d["hold_until"] = ISO8601DateFormatter().string(from: h) }
             if let rd = i.releaseDate { d["released"] = ISO8601DateFormatter().string(from: rd) }
-            if v.needsPerson { d["ask"] = L10n.t("\(r.app.name) \(Verdict.versions(r.app, i)) 是大版本更新：\(v.fact)要安装吗？", "\(r.app.name) \(Verdict.versions(r.app, i)) is a major update. \(v.fact) Install it?") }
+            if v.needsPerson { d["ask"] = L10n.t("\(r.app.name) \(Verdict.versions(r.app, i)) \(v.kind == .major ? "是大版本更新" : "没有开发者签名")：\(v.fact)要安装吗？", "\(r.app.name) \(Verdict.versions(r.app, i)) is \(v.kind == .major ? "a major update" : "unsigned"). \(v.fact) Install it?") }
             return d
         }
         let store = all.compactMap { r -> [String: Any]? in
@@ -187,14 +187,14 @@ final class Core: @unchecked Sendable {
             return ["name": r.app.name, "bundle_id": r.app.bundleID, "installed": r.app.version, "latest": i.version, "homepage": i.homepage?.absoluteString ?? "",
                     "note": L10n.t("到官网下载", "Download from the developer’s site")]
         }
-        let safe = ups.filter { $0.2.kind == .safe }.count, major = ups.filter { $0.2.kind == .major }.count
+        let safe = ups.filter { $0.2.kind == .safe }.count, major = ups.filter { $0.2.kind == .major }.count, bare = ups.filter { $0.2.kind == .unsigned }.count
         let fresh = ups.filter { $0.2.kind == .newRelease }.count
         let ignored = all.compactMap { r -> [String: Any]? in
             guard case .ignored(let i) = r.status else { return nil }
             return ["name": r.app.name, "installed": r.app.version, "latest": i.version, "rule": IgnoreStore.shared.rule(for: r.app.bundleID)?.summary ?? ""]
         }
         return ["updates": rows, "app_store_updates": store, "site_updates": site, "ignored_by_user": ignored,
-                "summary": L10n.t("\(all.count) 个 App；可直接装 \(safe) 个，大版本 \(major) 个，新发布 \(fresh) 个，App Store \(store.count) 个，到官网下载 \(site.count) 个", "\(all.count) apps; \(safe) safe, \(major) major, \(fresh) new, \(store.count) in App Store, \(site.count) on developer sites")]
+                "summary": L10n.t("\(all.count) 个 App；可直接装 \(safe) 个，大版本 \(major) 个，新发布 \(fresh) 个，没有开发者签名 \(bare) 个，App Store \(store.count) 个，到官网下载 \(site.count) 个", "\(all.count) apps; \(safe) safe, \(major) major, \(fresh) new, \(bare) unsigned, \(store.count) in App Store, \(site.count) on developer sites")]
     }
 
     func match(_ name: String, in list: [(CheckResult, UpdateInfo, Verdict)]) -> [(CheckResult, UpdateInfo, Verdict)] {
@@ -208,7 +208,7 @@ final class Core: @unchecked Sendable {
         if !settings.aiEnabled { return L10n.t("用户已在常新里关闭 AI 访问。", "AI access is turned off in Freshen.") }
         if settings.isBlocked(initiator.name) { return L10n.t("用户已在常新里断开 \(initiator.name)。", "\(initiator.name) was disconnected in Freshen.") }
         guard let v else { return nil }
-        if v.kind == .major {
+        if v.needsPerson {
             if settings.aiMajor == .deny { return L10n.t("用户设置为不允许 AI 安装大版本。请让用户在常新里自己确认。", "Major updates by AI are not allowed. Ask the user to confirm in Freshen.") }
             if !confirmed { return nil }   // 由调用方返回 needs_person
             return nil
@@ -240,16 +240,16 @@ final class Core: @unchecked Sendable {
         var runnable: [(CheckResult, UpdateInfo, Initiator)] = []
         for (r, i, v) in todo {
             if let d = deny(initiator, v, confirmed: confirmed) { results.append(["name": r.app.name, "result": d, "installed": false]); continue }
-            if v.kind == .major && !confirmed {
+            if v.needsPerson && !confirmed {
                 results.append(["name": r.app.name, "installed": false, "needs_person": true, "reason": v.fact,
-                                "ask": L10n.t("\(r.app.name) \(Verdict.versions(r.app, i)) 是大版本更新：\(v.fact)要安装吗？", "\(r.app.name) is a major update. Install it?")])
+                                "ask": L10n.t("\(r.app.name) \(Verdict.versions(r.app, i)) \(v.kind == .major ? "是大版本更新" : "没有开发者签名")：\(v.fact)要安装吗？", "\(r.app.name) is \(v.kind == .major ? "a major update" : "unsigned"). Install it?")])
                 continue
             }
             if Installer.isRunning(r.app.bundleID) {
                 results.append(["name": r.app.name, "installed": false, "result": L10n.t("正在运行，没有安装。请用户退出它后再装，或在常新里点更新（会在退出时自动安装）。", "Running; not installed. Ask the user to quit it first.")])
                 continue
             }
-            let rule: String? = initiator.isAI ? (v.kind == .major ? Settings.aiMajorRuleText : Settings.aiSafeRuleText) : nil
+            let rule: String? = initiator.isAI ? (v.needsPerson ? Settings.aiMajorRuleText : Settings.aiSafeRuleText) : nil
             let ini = Initiator(name: initiator.name, via: initiator.via, rule: rule ?? initiator.rule, isAI: initiator.isAI)
             runnable.append((r, i, ini))
         }
@@ -279,7 +279,7 @@ final class Core: @unchecked Sendable {
         let t = target.lowercased()
         guard let r = recs.first(where: { $0.id.uuidString.lowercased() == t })
                 ?? recs.first(where: { ($0.appName.lowercased() == t || $0.bundleID.lowercased() == t) && $0.canRollBack }) else {
-            return ["error": L10n.t("没有 \(target) 可还原的记录（旧版本只保留 3 天）。", "Nothing to roll back for \(target).")]
+            return ["error": L10n.t("没有 \(target) 可还原的记录（旧版本保留 3 天，大版本 14 天）。", "Nothing to roll back for \(target).")]
         }
         do {
             let ini = initiator.isAI ? Initiator(name: initiator.name, via: initiator.via, rule: Settings.aiRollbackRuleText, isAI: true) : initiator

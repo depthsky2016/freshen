@@ -45,7 +45,7 @@ struct UninstallSheet: View {
             .padding(.top, 16)
 
             VStack(alignment: .leading, spacing: 6) {
-                fact(L10n.t("全部先移进常新的备份，3 天内在「更新」页底部点「撤销」，原样放回。", "Everything goes into Freshen’s backup first. Undo it at the bottom of Updates within 3 days."))
+                fact(L10n.t("全部先移进常新的备份，3 天内在右上角的「记录」里点「撤销」，原样放回。", "Everything goes into Freshen’s backup first. Undo it in History within 3 days."))
                 if !plan.fromCatalog {
                     fact(L10n.t("这个 App 没有公开的残留清单，只找了以它标识命名的设置和缓存，可能还有别的残留。", "No public leftover list for this app; only settings and caches named after it were found."))
                 }
@@ -135,7 +135,7 @@ struct BatchUninstallSheet: View {
             .padding(.top, 16)
 
             VStack(alignment: .leading, spacing: 6) {
-                fact(L10n.t("全部先移进常新的备份，3 天内在「更新」页底部逐个撤销，原样放回。", "Everything goes into Freshen’s backup first. Undo any of them at the bottom of Updates within 3 days."))
+                fact(L10n.t("全部先移进常新的备份，3 天内在右上角的「记录」里逐个撤销，原样放回。", "Everything goes into Freshen’s backup first. Undo any of them in History within 3 days."))
                 if noCatalog > 0 {
                     fact(L10n.t("其中 \(noCatalog) 个没有公开的残留清单，只找了以它标识命名的设置和缓存。", "\(noCatalog) of them have no public leftover list; only settings and caches named after them were found."))
                 }

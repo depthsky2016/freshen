@@ -121,13 +121,73 @@ public enum GitHubSource {
 
     public static func releasesPage(_ repo: String) -> URL? { URL(string: "https://github.com/\(repo)/releases") }
 
+    /// 这一版的安装包：发布页上给 Mac 的 dmg / zip。分不清该装哪一个（国内版、国际版各一份）就不替用户挑
+    public struct Asset: Sendable, Equatable { public var url: URL, sha256: String? }
+    public static func package(_ release: URL) async -> Asset? {
+        guard release.path.contains("/releases/tag/"),
+              let u = URL(string: release.absoluteString.replacingOccurrences(of: "/releases/tag/", with: "/releases/expanded_assets/")),
+              let d = try? await twice({ try await HTTP.get(u, timeout: 15) }) else { return nil }
+        let html = String(decoding: d, as: UTF8.self)
+        return pick(assets(html)).map { Asset(url: $0, sha256: digest(html, $0)) }
+    }
+
+    /// 发布页上每个文件都写着 GitHub 算好的 sha256
+    static func digest(_ html: String, _ file: URL) -> String? {
+        let name = "digest for " + (file.lastPathComponent)
+        guard let re = try? NSRegularExpression(pattern: "sha256:([0-9a-f]{64})\"[^>]*aria-label=\"[^\"]*" + NSRegularExpression.escapedPattern(for: name) + "\""),
+              let m = re.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)), let r = Range(m.range(at: 1), in: html) else { return nil }
+        return String(html[r])
+    }
+
+    static func assets(_ html: String) -> [URL] {
+        guard let re = try? NSRegularExpression(pattern: "href=\"(/[^\"]+/releases/download/[^\"]+)\"") else { return [] }
+        var out: [URL] = []
+        for m in re.matches(in: html, range: NSRange(html.startIndex..., in: html)) {
+            guard let r = Range(m.range(at: 1), in: html), let u = URL(string: "https://github.com" + html[r].replacingOccurrences(of: "&amp;", with: "&")), !out.contains(u) else { continue }
+            out.append(u)
+        }
+        return out
+    }
+
+    static func pick(_ files: [URL], arm: Bool = ElectronSource.isArm) -> URL? {
+        let arms: Set<String> = ["arm64", "aarch64", "arm", "silicon", "applesilicon", "m1"], intels: Set<String> = ["x64", "x86", "64", "amd64", "intel"], both: Set<String> = ["universal", "universal2"]
+        let macs: Set<String> = ["mac", "macos", "darwin", "osx", "apple"]
+        let others: Set<String> = ["win", "win32", "win64", "windows", "linux", "android", "ios", "ubuntu", "debian", "freebsd", "source", "src", "dsym", "dsyms", "symbols", "portable", "appimage"]
+        var best: [(score: Int, flavor: String, url: URL)] = []
+        for u in files {
+            let n = u.lastPathComponent.lowercased(), ext = (n as NSString).pathExtension
+            guard ext == "dmg" || ext == "zip" || n.hasSuffix(".app.tar.gz") else { continue }
+            let words = (n as NSString).deletingPathExtension.replacingOccurrences(of: "x86_64", with: "x64").replacingOccurrences(of: "arm[-_ ]64", with: "arm64", options: .regularExpression).split { !$0.isLetter && !$0.isNumber }.map(String.init)
+            guard !words.contains(where: others.contains) else { continue }
+            let mac = words.contains(where: macs.contains) || n.hasSuffix(".app.tar.gz")
+            let a = words.contains(where: arms.contains), x = words.contains(where: intels.contains), uni = words.contains(where: both.contains)
+            var s = ext == "dmg" ? 1 : 0
+            if mac { s += 4 } else if ext == "zip" { s -= 4 }
+            // 写明是另一种芯片的不要：Apple 芯片能转译着跑 Intel 版，但那会更慢
+            if a && !x { guard arm else { continue }; s += 20 } else if x && !a { guard !arm else { continue }; s += 20 } else if uni { s += 15 } else { s += 10 }
+            let flavor = words.filter { w in !arms.contains(w) && !intels.contains(w) && !both.contains(w) && !macs.contains(w) && !w.contains(where: \.isNumber) }.joined(separator: " ")
+            best.append((s, flavor, u))
+        }
+        guard let top = best.map(\.score).max() else { return nil }
+        let l = best.filter { $0.score == top }
+        return Set(l.map(\.flavor)).count == 1 ? l[0].url : nil
+    }
+
+    /// GitHub 偶尔连不上（一轮要查几十个仓库），过一秒再试一次：不试的话这个 App 会从「能直接装」掉回「到官网」
+    static func twice<T: Sendable>(_ f: @Sendable () async throws -> T) async throws -> T {
+        do { return try await f() } catch is URLError {
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+            return try await f()
+        }
+    }
+
     public static func latest(repo: String) async throws -> (version: String, page: URL)? {
         guard repo.split(separator: "/").count == 2, let u = URL(string: "https://github.com/\(repo)/releases/latest") else { return nil }
         var req = URLRequest(url: u)
         req.httpMethod = "HEAD"
         req.timeoutInterval = FeedHealth.shared.timeout(for: u, normal: 15)
         let resp: URLResponse
-        do { (_, resp) = try await HTTP.session.data(for: req) }
+        do { (_, resp) = try await twice { [req] in try await HTTP.session.data(for: req) } }
         catch let e as URLError { FeedHealth.shared.record(u, error: e); throw e }
         FeedHealth.shared.record(u, error: nil)
         guard let h = resp as? HTTPURLResponse, let final = h.url else { return nil }

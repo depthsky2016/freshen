@@ -134,13 +134,13 @@ struct ProxyMenuItem: View {
     }
 }
 
-/// 没装上时的另一条路：到开发者网站自己下载（来源给的主页，没有就用下载地址的站点）
+/// 没装上时的另一条路：在常新里打开开发者网站，点一下下载，常新接手（来源给的主页，没有就用下载地址的站点）
 struct DeveloperPageItem: View {
     @EnvironmentObject var model: Model
     let u: Update
     var body: some View {
-        if let page = u.info.fallbackPage {
-            Button(L10n.t("到开发者网站下载", "Get It from the Developer’s Site")) { model.ui(.open_download_page); NSWorkspace.shared.open(page) }
+        if u.info.fallbackPage != nil {
+            Button(L10n.t("从官网装…", "Install from Its Site…")) { model.openSite([(u.result, u.info)]) }
         }
     }
 }

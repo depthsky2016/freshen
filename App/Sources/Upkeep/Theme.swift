@@ -31,8 +31,13 @@ enum UP {
     }
 
     // 颜色：语义命名（不要用「绿」「蓝」这种外观名），每个都写日夜两值
-    static let accent      = dynamic(light: 0x0E7C66, dark: 0x3FBF9F)
-    static let accentSoft  = dynamic(light: 0x0E7C66, dark: 0x3FBF9F, lightAlpha: 0.10, darkAlpha: 0.16)
+    static let accent      = dynamic(light: 0x0B8567, dark: 0x45CBA6)
+    /// 大块的绿：按钮、勾、小点，比写字的亮一档
+    static let accentBright = dynamic(light: 0x12A07B, dark: 0x2CC49A)
+    static let page        = dynamic(light: 0xFFFFFF, dark: 0x1B1D1E)      // 主界面底色
+    static let block       = dynamic(light: 0xF5F7F7, dark: 0xFFFFFF, darkAlpha: 0.055)   // 主界面上的一块
+    static let picked      = dynamic(light: 0x12A57F, dark: 0x45CBA6, lightAlpha: 0.15, darkAlpha: 0.22)   // 勾上的那块
+    static let accentSoft  = dynamic(light: 0x12A57F, dark: 0x45CBA6, lightAlpha: 0.10, darkAlpha: 0.16)
     static let onAccent    = dynamic(light: 0xFFFFFF, dark: 0x06201A)      // 强调色按钮上的文字
     static let warning     = dynamic(light: 0x9A5B00, dark: 0xE8A23A)
     static let danger      = dynamic(light: 0xC0392B, dark: 0xE5675B)

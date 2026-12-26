@@ -8,8 +8,8 @@ import UpkeepCore
 
 /// 更新页要分的几堆：可以直接装 / 大版本 / 刚发布 / 卡在安全检查、要你决定 / 没装上（装好的、等退出的不在这里）
 struct UpdateBuckets {
-    var ready: [Update] = [], major: [Update] = [], fresh: [Update] = [], decide: [(Update, String)] = [], failed: [(Update, String)] = []
-    var total: Int { ready.count + major.count + fresh.count + decide.count + failed.count }
+    var ready: [Update] = [], major: [Update] = [], fresh: [Update] = [], unsigned: [Update] = [], decide: [(Update, String)] = [], failed: [(Update, String)] = []
+    var total: Int { ready.count + major.count + fresh.count + unsigned.count + decide.count + failed.count }
     var isEmpty: Bool { total == 0 }
 
     @MainActor init(_ m: Model, query: String) {
@@ -24,12 +24,13 @@ struct UpdateBuckets {
                 case .safe: ready.append(u)
                 case .major: major.append(u)
                 case .newRelease: fresh.append(u)
+                case .unsigned: unsigned.append(u)
                 }
             }
         }
         ready.sort { ($0.info.releaseDate ?? .distantPast) > ($1.info.releaseDate ?? .distantPast) }
         let byName: (Update, Update) -> Bool = { $0.result.app.title.localizedStandardCompare($1.result.app.title) == .orderedAscending }
-        major.sort(by: byName); fresh.sort(by: byName)
+        major.sort(by: byName); fresh.sort(by: byName); unsigned.sort(by: byName)
     }
 }
 
@@ -39,10 +40,10 @@ enum UpdateAction {
     static func run(_ u: Update, _ model: Model, ask: (Update) -> Void, allow: (Update) -> Void) {
         switch model.tileState(u.result) {
         case .update: guard !model.installingAll else { return }; model.ui(.install_selected); Task { await model.install(u) }
-        case .confirm: if u.verdict.kind == .major { ask(u) } else { Task { await model.install(u) } }
+        case .confirm: if u.verdict.needsPerson { ask(u) } else { Task { await model.install(u) } }
         case .failed:
             if model.override(u) != nil { allow(u) }
-            else if model.failKind(u) == .blocked { model.ignore(u, .version) }
+            else if model.failKind(u) == .blocked { if u.info.fallbackPage != nil { model.openSite([(u.result, u.info)]) } else { model.ignore(u, .version) } }
             else { model.ui(.retry); Task { await model.install(u) } }
         default: break
         }
@@ -138,18 +139,18 @@ struct UpdateLine: View {
             case .failed(_, let m):
                 let kind = model.failKind(u)
                 PillButton(title: kind == .retry ? L10n.t("再试一次", "Try Again")
-                                : kind == .blocked ? L10n.t("跳过这一版", "Skip This Version") : L10n.t("仍然更新…", "Update Anyway…")) {
+                                : kind == .blocked ? (u.info.fallbackPage != nil ? L10n.t("从官网装…", "Install from Its Site…") : L10n.t("跳过这一版", "Skip This Version")) : L10n.t("仍然更新…", "Update Anyway…")) {
                     UpdateAction.run(u, model, ask: ask, allow: allow)
                 }
                 MoreMenu {
                     if kind != .retry { Button(L10n.t("再试一次", "Try Again")) { model.ui(.retry); Task { await model.install(u) } } }
-                    DeveloperPageItem(u: u)
+                    if kind != .blocked { DeveloperPageItem(u: u) }
                     Button(L10n.t("交给 AI 看看", "Ask AI")) { AIHelpRequest(result: u.result, info: u.info, error: m).send(to: AIHelper.preferred, model: model) }
                     Divider()
                     UpdateMenu(u: u)
                 }
             case .confirm:
-                PillButton(title: u.verdict.kind == .major ? L10n.t("更新…", "Update…") : L10n.t("更新", "Update")) { UpdateAction.run(u, model, ask: ask, allow: allow) }
+                PillButton(title: u.verdict.needsPerson ? L10n.t("更新…", "Update…") : L10n.t("更新", "Update")) { UpdateAction.run(u, model, ask: ask, allow: allow) }
                 MoreMenu { UpdateMenu(u: u) }
             default:
                 PillButton(title: L10n.t("更新", "Update")) { UpdateAction.run(u, model, ask: ask, allow: allow) }.disabled(model.installingAll)
@@ -195,11 +196,12 @@ extension UpdateGroupHeader where T == EmptyView {
 }
 
 enum UpdateCopy {
-    static var majorNote: String { L10n.t("版本号第一位变了，可能要新的许可证。点更新会先问你一句。", "The first version number changed; it may need a new license. You'll be asked first.") }
+    static var majorNote: String { L10n.t("版本号第一位变了，可能要新的许可证。旧版本留 14 天，不合适能退回。", "The first version number changed; it may need a new license. The old version is kept for 14 days in case you want it back.") }
     static var freshNote: String { L10n.t("发布不到 3 天。想现在装就点更新，不急的话满 3 天后会出现在上面。", "Released less than 3 days ago. Update now, or it moves up after 3 days.") }
+    static var unsignedNote: String { L10n.t("开发者没给它们签名，核对不了是谁做的。新版本只从它们自己程序里写着的地址取，旧版本留着能退回。", "Their developers don’t sign them, so Freshen can’t check who made them. New versions come only from addresses written in the apps themselves, and old versions are kept.") }
     static var failedNote: String { L10n.t("旧版本都原样留着，原因写在每一行下面。", "The old versions are untouched; the reason is under each one.") }
-    static var decideNote: String { L10n.t("这几个卡在了安全检查上，常新没换，旧版本都还在，原因写在每一行下面。能确认的点「仍然更新…」照样装，旧版本留 3 天可以还原；安装包本身有问题的只能跳过这一版。",
-                                           "These stopped at a safety check, so Freshen left the old versions in place; the reason is under each one. Where you can, click Update Anyway… (the old version is kept 3 days); if the package itself is bad, skip this version.") }
+    static var decideNote: String { L10n.t("这几个卡在了安全检查上，常新没换，旧版本都还在，原因写在每一行下面。能确认的点「仍然更新…」照样装，旧版本留着可以还原；安装包本身有问题的，从官网重新取一份。",
+                                           "These stopped at a safety check, so Freshen left the old versions in place; the reason is under each one. Where you can, click Update Anyway… (the old version is kept); if the package itself is bad, get a fresh copy from its site.") }
     static var readyNote: String { L10n.t("修复版和小版本。签名和公证核对过才换上，旧版本留 3 天可以还原。", "Minor and patch updates. Signature and notarization are checked first; old versions are kept 3 days.") }
 }
 

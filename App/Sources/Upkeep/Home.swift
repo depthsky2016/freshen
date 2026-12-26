@@ -7,13 +7,10 @@ import UpkeepCore
 // 去掉侧栏，四个入口做成浮在内容上方的一条胶囊（参照 macOS 26 / iPadOS 18 悬浮标签栏），数字只挂在「有新版本」。
 // 需要确认、没装上、退出后更新都并进「有新版本」一页；已忽略放进设置的「更新规则」；整个窗口只用常新绿。
 
-// 标签三个：严选、我的 App、更新（⌘1–⌘3），打开先进严选（12-04 23:2x 作者「加了严选，用户就应该把它当做一个分发通道」，第十四轮方向 A）。
-// 记录是安全网，不占标签：最近 3 天的在「更新」页底部，全部的在右上角时钟按钮和 ⌘Y（12-04 23:1x 作者「记录就应该藏起来」）。
-// 12-08 加第四个标签「卸载」（作者「关于 App 卸载的模块功能也更明显一些」）：原来卸载只在「我的 App」右键和浮窗里，想删东西的人找不到。
-enum HomePage: Hashable, CaseIterable { case mac, discover, home, updates, permissions, startup, uninstall, history }
-// 第二十五轮（12-24 作者「把 Mac 常新这个概念做掉」）：打开先看「这台 Mac」，排在最前；原来先进严选。
-// 第二十六轮（12-24 作者「上面有六个 type，稍微有点多了」）：标签收成三个。更新、启动、权限、卸载都是这台 Mac 的事，
-// 从「这台 Mac」下面固定的四行点进去，左上角返回；这几页开着时「这台 Mac」仍是选中的。
+// 记录是安全网，不占导航：最近 3 天的在「更新」清单底部，全部的在右上角时钟按钮和 ⌘Y（12-04 23:1x 作者「记录就应该藏起来」）。
+// 第三十五轮（12-26 作者「变成一个侧边栏那种，点不同的栏切换不同的模块」）：顶上三个标签和底座并成左边一条侧栏，见 Sidebar.swift。
+enum HomePage: Hashable, CaseIterable { case mac, discover, home, updates, permissions, startup, uninstall, history, speed, space, system, tools }
+// 打开先看「这台 Mac」（第二十五轮，12-24 作者「把 Mac 常新这个概念做掉」）；更新、启动、权限、卸载的完整清单从各自模块里点进去，左上角返回。
 let tabPages: [HomePage] = [.mac, .discover, .home]
 extension HomePage { var tab: HomePage { tabPages.contains(self) ? self : .mac } }
 
@@ -27,10 +24,11 @@ struct HomeView: View {
     /// 大版本确认、换签名确认共用一个弹框：同一个视图挂两个 .alert 时只有后挂的那个会弹（12-04 作者「这几个更新点不动」）
     @State private var asking: Asking?
     enum Asking: Identifiable {
-        case major(Update), override(Update)
-        var id: String { switch self { case .major(let u): return "m" + u.result.id; case .override(let u): return "o" + u.result.id } }
+        case major(Update), override(Update), majors([Update])
+        var id: String { switch self { case .major(let u): return "m" + u.result.id; case .override(let u): return "o" + u.result.id; case .majors(let l): return "l\(l.count)" } }
     }
     @Environment(\.openSettings) private var openSettings
+    @StateObject private var look = FirstLook()
 
     init(page: HomePage = .mac, selected: String? = nil) {
         _page = State(initialValue: page)
@@ -38,34 +36,32 @@ struct HomeView: View {
     }
 
     var body: some View {
-        detail
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                // 标题栏和标签栏是一条实底（和页面同色，不滚时看不出来），向上铺到窗口顶，
-                // 内容滚上去时被它挡住，下沿一小段渐隐。原来两者都透明，列表会和标题、搜索框、标签叠在一起（12-08 作者 截图）。
-                // 开场时先收起来，落定了再出现
-                FloatingTabs(page: Binding(get: { page }, set: { if $0 == .mac { model.macPart = nil }; page = $0 })).padding(.top, 10).padding(.bottom, 6)
-                    .opacity(model.showIntro ? 0 : 1).allowsHitTesting(!model.showIntro)
-                    .frame(maxWidth: .infinity)
-                    .overlay(alignment: .leading) {
-                        if page.tab != page || page == .mac && model.macPart != nil {
-                            Button { back() } label: {
-                                HStack(spacing: 4) { Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold)); Text(L10n.t("返回", "Back")).font(.system(size: 13)) }
-                                    .padding(.vertical, 6).padding(.trailing, 8).contentShape(Rectangle())
-                            }
-                            .buttonStyle(UPLink()).keyboardShortcut("[", modifiers: .command).padding(.leading, 36).padding(.top, 4)
-                        }
+        HStack(spacing: 0) {
+            // 开场时先收起来，落定了再出现
+            Sidebar(on: section, open: open)
+                .opacity(model.showIntro && !look.landing ? 0 : 1).disabled(model.showIntro)
+            VStack(spacing: 0) {
+                if page.tab != page {
+                    Button { back() } label: {
+                        HStack(spacing: 4) { Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold)); Text(L10n.t("返回", "Back")).font(.system(size: 13)) }
+                            .padding(.vertical, 6).padding(.trailing, 8).contentShape(Rectangle())
                     }
-                    .background(UP.panel.ignoresSafeArea(edges: .top))
-                    .overlay(alignment: .bottom) {
-                        LinearGradient(colors: [UP.panel, UP.panel.opacity(0)], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 12).offset(y: 12).allowsHitTesting(false)
-                    }
+                    .buttonStyle(UPLink()).keyboardShortcut("[", modifiers: .command).padding(.leading, 36).padding(.top, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                // 滚上去的内容在标题栏下面化掉，不和搜索框叠在一起（12-08 作者 截图）
+                if page == .mac { detail } else { detail.frame(maxWidth: .infinity, maxHeight: .infinity).fadesOut(bottom: 0) }
             }
-            .background(UP.panel)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+            .overlayPreferenceValue(LandingKey.self) { spots in
+                if model.showIntro, page == .mac { GeometryReader { g in IntroLayer(look: look, at: spots.mapValues { g[$0] }) }.allowsHitTesting(false).transition(.opacity) }
+            }
+            // 侧栏和内容同一片底色
+            .background { Ambient() }
             .tint(UP.accent)
-            .frame(minWidth: 960, minHeight: 560)
-            .toolbarBackground(.hidden, for: .windowToolbar)   // 标题栏和内容同一个底，标签浮在上面
+            .frame(minWidth: 1020, minHeight: 560)
+            .toolbarBackground(.hidden, for: .windowToolbar)   // 标题栏和内容同一个底
             .searchable(text: $query, placement: .toolbar, prompt: Text(page == .discover ? L10n.t("搜索严选和软件库", "Search Picks and Library") : L10n.t("搜索 App", "Search Apps")))
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
@@ -110,19 +106,20 @@ struct HomeView: View {
                 case .uninstall: model.ui(.tab_uninstall)
                 case .permissions: model.ui(.tab_permissions)
                 case .startup: model.ui(.tab_startup)
+                case .speed, .space, .system, .tools: break   // 只在「这台 Mac」里点开，不单独成页
                 }
             }
             .background {
-                // ⌘1–⌘3 切换三个标签，⌘Y 打开记录（和 Safari 的历史记录同一个键）
-                ForEach(Array(tabPages.enumerated()), id: \.offset) { i, p in
-                    Button("") { if p == .mac { model.macPart = nil }; page = p }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command).hidden()
+                // ⌘1 到 ⌘0 从上到下切换侧栏，⌘Y 打开记录（和 Safari 的历史记录同一个键）
+                ForEach(Array(Sidebar.all.enumerated()), id: \.offset) { i, p in
+                    Button("") { open(p) }.keyboardShortcut(KeyEquivalent(Character("\((i + 1) % 10)")), modifiers: .command).hidden()
                 }
                 Button("") { page = .history }.keyboardShortcut("y", modifiers: .command).hidden()
             }
             .overlay(alignment: .bottom) {
                 // 第一次查完问一次要不要开机照看（有提示条时让提示条先说）
-                // 头一回打开：先让他焕新一次，尝到好处再问
-                if model.notice == nil, !(model.firstVisit && [.looking, .ready, .working].contains(model.macPhase)) { VStack(spacing: 0) { LoginPrompt(); AutoPrompt() } }
+                // 「这台 Mac」里的见 MacPage
+                if page != .mac, model.notice == nil { VStack(spacing: 0) { LoginPrompt(); AutoPrompt() } }
             }
             .overlay(alignment: .bottom) {
                 if let n = model.notice {
@@ -147,16 +144,21 @@ struct HomeView: View {
             }
             .onDisappear { model.firstVisit = false }
             .sheet(item: $model.uninstallPlan) { UninstallSheet(plan: $0).environmentObject(model) }
+            .modifier(SidebarFeed())
             .modifier(RevokeConfirm())
             .modifier(StartupConfirm())
             .task(id: model.results.isEmpty) { model.recheckStartup() }
             .alert(item: $asking) { a in
                 switch a {
                 case .major(let u): return Alert(title: Text(L10n.t("更新 \(u.result.app.title) 到 \(u.info.version)？", "Update \(u.result.app.title) to \(u.info.version)?")),
-                             message: Text(u.verdict.fact + L10n.t("\n旧版本和数据保留 3 天，可以还原。", "\nThe old version and data are kept for 3 days.")),
+                             message: Text(u.verdict.fact + (Installer.keepsLong(u.result.app, u.info) ? L10n.t("\n旧版本和数据保留 14 天，可以还原。", "\nThe old version and data are kept for 14 days.") : L10n.t("\n旧版本和数据保留 3 天，可以还原。", "\nThe old version and data are kept for 3 days."))),
                              primaryButton: .default(Text(L10n.t("更新", "Update"))) { model.ui(.confirm_major); Task { await model.install(u) } },
                              secondaryButton: .cancel(Text(L10n.t("取消", "Cancel"))))
                 case .override(let u): return overrideAlert(u)
+                case .majors(let l): return Alert(title: Text(L10n.t("更新这 \(l.count) 个大版本？", "Install \(l.count) major versions?")),
+                             message: Text(L10n.t("可能有几个要新的许可证，界面也可能变。装之前会核对是同一个开发者。旧版本和数据留 14 天，哪个不合适就在「记录」里还原哪个。", "Some may need a new license or look different. Each is checked to be from the same developer first. Old versions and data are kept for 14 days, so you can restore any of them from History.")),
+                             primaryButton: .default(Text(L10n.t("全部更新", "Update All"))) { Task { await model.installPicked(l) } },
+                             secondaryButton: .cancel(Text(L10n.t("取消", "Cancel"))))
                 }
             }
     }
@@ -164,7 +166,7 @@ struct HomeView: View {
     /// 「仍然更新…」：按卡住的原因说清楚装了会怎样，确认才装（12-08 作者「有一些可以让用户选择自己继续装上」）
     func overrideAlert(_ u: Update) -> Alert {
         let name = u.result.app.title
-        let keep = L10n.t("旧版本保留 3 天，可以还原。", "The old version is kept 3 days and can be restored.")
+        let keep = Installer.keepsLong(u.result.app, u.info) ? L10n.t("旧版本保留 14 天，可以还原。", "The old version is kept 14 days and can be restored.") : L10n.t("旧版本保留 3 天，可以还原。", "The old version is kept 3 days and can be restored.")
         let title = Text(L10n.t("仍然更新 \(name)？", "Update \(name) anyway?"))
         let cancel = Alert.Button.cancel(Text(L10n.t("取消", "Cancel")))
         switch model.override(u) {
@@ -191,16 +193,38 @@ struct HomeView: View {
         return ""
     }
 
-    /// 完整清单 → 点开的那一类 → 「这台 Mac」，一次退一层
+    /// 侧栏里亮着的那一行；完整清单算在它自己的模块里，记录不属于哪一行
+    var section: HomePage? { page == .mac ? model.macPart ?? .mac : page == .history ? nil : page }
+
+    func open(_ p: HomePage) {
+        guard section != p || page != .mac else { return }
+        switch p {
+        case .permissions: model.ui(.mac_permissions)
+        case .uninstall: model.ui(.mac_idle_apps)
+        case .speed: model.ui(.tab_speed)
+        case .space: model.ui(.tab_space)
+        case .system: model.ui(.tab_system)
+        case .tools: model.ui(.tab_tools)
+        default: break
+        }
+        if tabPages.contains(p), p != .mac { page = p; return }
+        // 内容直接换：新旧两页一起做过渡，建页面的重活正好压在动画帧上
+        model.macPart = p == .mac ? nil : p
+        page = .mac
+    }
+
+    /// 完整清单 → 它的模块；记录 → 从哪来回哪去
     func back() {
-        if page == .mac { withAnimation(.snappy(duration: 0.25)) { model.macPart = nil } } else { page = page == .history ? beforeHistory : .mac }
+        if page == .history { page = beforeHistory; return }
+        if Sidebar.parts.contains(page) { model.macPart = page }
+        page = .mac
     }
 
     @ViewBuilder var detail: some View {
         switch page {
-        case .mac: MacPage(go: { page = $0 }, ask: { asking = .major($0) }, allow: { asking = .override($0) })
+        case .mac, .speed, .space, .system, .tools: MacPage(go: { page = $0 }, open: open, ask: { asking = .major($0) }, allow: { asking = .override($0) }, look: look)
         case .home: library
-        case .updates: TimelineView(query: query, go: { page = $0 }, ask: { asking = .major($0) }, allow: { asking = .override($0) })
+        case .updates: TimelineView(query: query, go: { page = $0 }, askAll: { asking = .majors($0) }, ask: { asking = .major($0) }, allow: { asking = .override($0) })
         case .history: HistoryPage()
         case .discover: DiscoverView(query: query)
         case .uninstall: UninstallPage(query: query)
@@ -214,62 +238,6 @@ struct HomeView: View {
         LibraryView(scope: .all, selection: $selected, query: query, ask: { asking = .major($0) }, allow: { asking = .override($0) },
                     findElsewhere: { page = .discover })
     }
-}
-
-// MARK: - 悬浮标签：一条毛玻璃胶囊，选中的是实心绿；数字只挂在「有新版本」
-
-struct FloatingTabs: View {
-    @EnvironmentObject var model: Model
-    @Binding var page: HomePage
-    @Namespace private var ns
-
-    /// 这一页按一下就能弄好的：上面两个框里的数加起来
-    var pending: Int { model.pendingCount + model.startupToOffer.count }
-
-    // 12-05 00:0x 作者「设计感有点 AI 的感觉」：原来是浮在页面上的胶囊、绿色实心选中块、每个标签带图标和角标，
-    // 像网页模板。改成 Mac 分段控件的样子：灰底槽、选中段是白色浅投影、只有字，数字跟在字后面用强调色。
-    var body: some View {
-        HStack(spacing: 0) {
-            tab(.mac, L10n.t("这台 Mac", "This Mac"), count: pending)
-            tab(.discover, L10n.t("严选", "Picks"))
-            tab(.home, L10n.t("我的 App", "My Apps"))
-        }
-        .padding(2)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.065)))
-        // 只有选中的那一块滑过去；页面内容直接换，不跟着做淡入淡出
-        .animation(.snappy(duration: 0.2), value: page.tab)
-    }
-
-    func tab(_ p: HomePage, _ title: String, count: Int = 0) -> some View {
-        let on = page.tab == p
-        // 原来整句包在 withAnimation 里：新旧两页（各几百行）在 0.2 秒里同时存在、一起做过渡，建页面的重活正好压在动画帧上
-        return Button { page = p } label: {
-            HStack(spacing: 5) {
-                Text(title).font(.system(size: 13, weight: on ? .semibold : .regular))
-                if count > 0 {
-                    Text("\(count)").font(.system(size: 12, weight: .semibold)).monospacedDigit().foregroundStyle(UP.accent)
-                }
-            }
-            .foregroundStyle(on ? Color.primary : Color.primary.opacity(0.7))
-            .padding(.horizontal, 15).frame(minWidth: 80).frame(height: 26)
-            .background {
-                if on {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(TabFill())
-                        .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
-                        .matchedGeometryEffect(id: "sel", in: ns)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusEffectDisabled()
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-}
-
-/// 分段控件选中段：浅色是白，深色是浅一档的灰
-private struct TabFill: ShapeStyle {
-    func resolve(in env: EnvironmentValues) -> Color { env.colorScheme == .dark ? Color.white.opacity(0.16) : Color.white }
 }
 
 /// 链接按钮统一用常新绿（系统 .link 样式固定是蓝色，和窗口里其他绿色打架）
@@ -360,10 +328,18 @@ struct PillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: prominent || onDark ? 14 : 13, weight: .semibold))
-            .foregroundStyle(onDark ? Color.black.opacity(0.85) : prominent ? Color.white : UP.accent)
+            .foregroundStyle(onDark ? Color.black.opacity(0.85) : prominent ? (enabled ? Color.white : Color.secondary) : UP.accent)
             .padding(.horizontal, prominent || onDark ? 20 : 14).frame(minWidth: 64, minHeight: prominent || onDark ? 32 : 26)
-            .background(Capsule().fill(onDark ? AnyShapeStyle(Color.white) : prominent ? AnyShapeStyle(UP.accent) : AnyShapeStyle(Color.primary.opacity(0.07))))
-            .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+            .background {
+                if prominent, !onDark, enabled {
+                    // 有一点厚度：上亮下深，边上一道光，底下带自己的颜色
+                    Capsule().fill(LinearGradient(colors: [UP.dynamic(light: 0x13A07A, dark: 0x1C9A78), UP.dynamic(light: 0x0B8263, dark: 0x0F7D60), UP.dynamic(light: 0x18AE86, dark: 0x25B08C)], startPoint: .top, endPoint: .bottom))
+                        .overlay(Capsule().fill(LinearGradient(colors: [.white.opacity(0.42), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom)).padding(.horizontal, 5).padding(.top, 1.5).padding(.bottom, 17))
+                        .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.55), UP.dynamic(light: 0x07634B, dark: 0x07634B, lightAlpha: 0.5, darkAlpha: 0.5)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+                        .shadow(color: UP.dynamic(light: 0x0B705C, dark: 0x000000, lightAlpha: 0.30, darkAlpha: 0.4), radius: 7, y: 4)
+                } else { Capsule().fill(onDark ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.primary.opacity(0.07))) }
+            }
+            .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : prominent ? 0.75 : 0.4)
             .contentShape(Capsule())
     }
 }

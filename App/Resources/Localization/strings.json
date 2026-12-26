@@ -155,6 +155,141 @@
   "file": "AskAI.swift"
  },
  {
+  "zh": "退出了 %@ / %@ 个 App",
+  "en": "Quit %@ of %@ apps",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "有没保存的，会先问你",
+  "en": "Apps with unsaved work will ask you first",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "让 %@ 个后台 App 让路",
+  "en": "Background apps to slow down: %@",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "关掉 %@ 个开机启动",
+  "en": "Startup apps to turn off: %@",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "清掉 %@ 缓存",
+  "en": "Caches to clear: %@",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "没有闲着的 App",
+  "en": "No idle apps",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "退出 %@ 个 App",
+  "en": "Apps to quit: %@",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "想退出哪个，点下面的柱子",
+  "en": "To quit one anyway, click its bar below",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "里面有安全、网络或同步一类的，退出后要自己打开才能用。",
+  "en": "Includes security, network or sync apps. After quitting, you’ll have to open those yourself.",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "能腾出 %@ 内存，没保存的会先问你",
+  "en": "Frees %@ of memory. Unsaved work asks first",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "%@占着处理器。让它慢点跑，切过去就恢复全速",
+  "en": "%@: busy in the background. Full speed returns when you switch back",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "下次开机更快，随时能开回来",
+  "en": "Faster next startup. You can turn them back on",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "磁盘快满了，会拖慢整台 Mac",
+  "en": "The disk is almost full, which slows the whole Mac",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "都没有退出",
+  "en": "Nothing quit",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "内存松下来了",
+  "en": "Memory has eased up",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "加速好了",
+  "en": "All sped up",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "退出了 %@ 个 App，它们原来占着 %@ 内存",
+  "en": "Apps quit: %@. They were using %@ of memory",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "%@ 个后台 App 让出了快核心，切过去就恢复全速",
+  "en": "Background apps slowed down: %@. They return to full speed when you switch to them",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "关掉了 %@ 个开机启动，下次开机见效",
+  "en": "Startup apps turned off: %@. You’ll notice at the next startup",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "清掉了 %@ 缓存",
+  "en": "Caches cleared: %@",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "%@ 没有退出，可能有没保存的内容。",
+  "en": "%@ didn’t quit, maybe because of unsaved work.",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "让它们恢复全速",
+  "en": "Restore Full Speed",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "重新打开刚退出的",
+  "en": "Reopen Them",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "内存腾了出来",
+  "en": "of memory freed",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "个核心让了出来",
+  "en": "cores freed up",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "先挑几个",
+  "en": "Pick Some First",
+  "file": "BoostDial.swift"
+ },
+ {
+  "zh": "一键加速",
+  "en": "Speed Up",
+  "file": "BoostDial.swift"
+ },
+ {
   "zh": "按分类看",
   "en": "Browse by Category",
   "file": "CategoryPage.swift"
@@ -330,8 +465,8 @@
   "file": "ContentView.swift"
  },
  {
-  "zh": "旧版本都留着，3 天内在下面「最近 3 天」里可以还原。",
-  "en": "Old versions are kept; restore from History within 3 days.",
+  "zh": "旧版本都留着，哪个不合适，在「记录」里还原。",
+  "en": "Old versions are kept. Restore any of them from History.",
   "file": "ContentView.swift"
  },
  {
@@ -550,6 +685,11 @@
   "file": "Discover.swift"
  },
  {
+  "zh": "我们做的 App",
+  "en": "Made by Us",
+  "file": "Discover.swift"
+ },
+ {
   "zh": "最近加入",
   "en": "Recently Added",
   "file": "Discover.swift"
@@ -618,6 +758,171 @@
   "zh": "在安装器里装完",
   "en": "Finish in Installer",
   "file": "Discover.swift"
+ },
+ {
+  "zh": "没有移走，可能正被别的 App 用着，或者常新没有权限动它。",
+  "en": "Nothing was moved. The files may be in use, or Freshen may not have permission to move them.",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "%@ 进了废纸篓，清空废纸篓以后才真正腾出来。",
+  "en": "%@ moved to the Trash. The space is freed when you empty it.",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "还有 %@ 个没有移走。",
+  "en": " Not moved: %@.",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "废纸篓清空了，腾出 %@。",
+  "en": "Trash emptied. %@ freed.",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "有 %@ 样没清掉，可能还被别的 App 用着。",
+  "en": "Items that couldn’t be deleted: %@. They may still be in use.",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "还能再腾一些",
+  "en": "More Space to Free Up",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "废纸篓里还有 %@",
+  "en": "%@ in the Trash",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "扔进去的东西还占着磁盘，清空才算腾出来",
+  "en": "Items in the Trash still take up space until you empty it",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "清空…",
+  "en": "Empty…",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "%@ 个大文件半年没动过，一共 %@",
+  "en": "Large files untouched for six months: %@, %@",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "看看还要不要，挑出不要的",
+  "en": "Pick the ones you no longer need",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "收起",
+  "en": "Show Less",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "挑一挑",
+  "en": "Choose",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "先进废纸篓，反悔了能拿回来",
+  "en": "They go to the Trash first, so you can still get them back",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "移进废纸篓",
+  "en": "Move to Trash",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "移走 %@",
+  "en": "Move %@ to Trash",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "%@ 张半年前的截图，一共 %@",
+  "en": "Screenshots older than six months: %@, %@",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "只算散在桌面、下载和图片里的，你归好类的不动",
+  "en": "Only loose ones on the Desktop, in Downloads, and in Pictures. Ones you’ve filed away are left alone",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "看看",
+  "en": "Show",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "移走…",
+  "en": "Move to Trash…",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "「下载」里有 %@ 个文件下重了，多占 %@",
+  "en": "Duplicate files in Downloads: %@, %@",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "内容一模一样，最早那份留着",
+  "en": "Identical copies. The earliest one is kept",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "「%@」占着 %@",
+  "en": "“%@” takes up %@",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "系统装好以后就用不上了，在访达里拖进废纸篓",
+  "en": "You don’t need it once macOS is installed. Drag it to the Trash in Finder",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "在访达里看",
+  "en": "Show in Finder",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "%@ 装了 %@ 份",
+  "en": "%@ is installed %@ times",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "清空",
+  "en": "Empty Trash",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "清掉就找不回来了。",
+  "en": "You can’t undo this.",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "反悔了可以从废纸篓里拿回来。",
+  "en": "You can still get them back from the Trash.",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "清空废纸篓里的 %@？",
+  "en": "Permanently delete %@ from the Trash?",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "把 %@ 张截图移进废纸篓？",
+  "en": "Move screenshots to the Trash (%@)?",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "把下重的 %@ 个文件移进废纸篓？",
+  "en": "Move duplicates to the Trash (%@)?",
+  "file": "FindsBlock.swift"
+ },
+ {
+  "zh": "%@ 个月没动过",
+  "en": "%@ months untouched",
+  "file": "FindsBlock.swift"
  },
  {
   "zh": "绕过系统保护",
@@ -765,13 +1070,13 @@
   "file": "History.swift"
  },
  {
-  "zh": "最近 3 天没有可还原的更新或卸载。",
-  "en": "Nothing to restore from the last 3 days.",
+  "zh": "现在没有可还原的更新或卸载。",
+  "en": "Nothing to restore right now.",
   "file": "History.swift"
  },
  {
-  "zh": "最近 3 天的 %@ 次更新或卸载可以撤回。哪个不对劲，点开它看来历，或直接还原。",
-  "en": "%@ updates or uninstalls from the last 3 days can be undone.",
+  "zh": "有 %@ 次更新或卸载可以撤回。哪个不对劲，点开它看来历，或直接还原。",
+  "en": "%@ updates or uninstalls can be undone.",
   "file": "History.swift"
  },
  {
@@ -802,6 +1107,16 @@
  {
   "zh": "已还原",
   "en": "Restored",
+  "file": "History.swift"
+ },
+ {
+  "zh": "把 %@ 留下的文件放回去？",
+  "en": "Put back the files left by %@?",
+  "file": "History.swift"
+ },
+ {
+  "zh": "放回",
+  "en": "Put Back",
   "file": "History.swift"
  },
  {
@@ -855,6 +1170,11 @@
   "file": "History.swift"
  },
  {
+  "zh": "留下的文件放回原处",
+  "en": "Leftover files put back",
+  "file": "History.swift"
+ },
+ {
   "zh": "撤销卸载",
   "en": "Uninstall undone",
   "file": "History.swift"
@@ -867,6 +1187,11 @@
  {
   "zh": "新装 %@",
   "en": "Installed %@",
+  "file": "History.swift"
+ },
+ {
+  "zh": "清掉它留下的文件",
+  "en": "Leftover files removed",
   "file": "History.swift"
  },
  {
@@ -907,6 +1232,11 @@
  {
   "zh": "交给系统安装器",
   "en": "Handed to Installer",
+  "file": "History.swift"
+ },
+ {
+  "zh": "放回…",
+  "en": "Put Back…",
   "file": "History.swift"
  },
  {
@@ -1015,6 +1345,11 @@
   "file": "History.swift"
  },
  {
+  "zh": "打开备份",
+  "en": "Open Backup",
+  "file": "History.swift"
+ },
+ {
   "zh": "已撤销，放回原处",
   "en": "Undone",
   "file": "History.swift"
@@ -1025,8 +1360,8 @@
   "file": "History.swift"
  },
  {
-  "zh": "已过 3 天，已删除",
-  "en": "Removed after 3 days",
+  "zh": "过了保留期，已删除",
+  "en": "Removed after the keep period",
   "file": "History.swift"
  },
  {
@@ -1075,6 +1410,11 @@
   "file": "Home.swift"
  },
  {
+  "zh": "\n旧版本和数据保留 14 天，可以还原。",
+  "en": "\nThe old version and data are kept for 14 days.",
+  "file": "Home.swift"
+ },
+ {
   "zh": "\n旧版本和数据保留 3 天，可以还原。",
   "en": "\nThe old version and data are kept for 3 days.",
   "file": "Home.swift"
@@ -1082,6 +1422,26 @@
  {
   "zh": "更新",
   "en": "Update",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "更新这 %@ 个大版本？",
+  "en": "Install %@ major versions?",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "可能有几个要新的许可证，界面也可能变。装之前会核对是同一个开发者。旧版本和数据留 14 天，哪个不合适就在「记录」里还原哪个。",
+  "en": "Some may need a new license or look different. Each is checked to be from the same developer first. Old versions and data are kept for 14 days, so you can restore any of them from History.",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "全部更新",
+  "en": "Update All",
+  "file": "Home.swift"
+ },
+ {
+  "zh": "旧版本保留 14 天，可以还原。",
+  "en": "The old version is kept 14 days and can be restored.",
   "file": "Home.swift"
  },
  {
@@ -1112,11 +1472,6 @@
  {
   "zh": "\n开发者换了签名账号时会这样，安装包被人替换时也会这样。新版本仍要通过 Apple 公证才会安装；",
   "en": "\nThis happens when a developer changes accounts, or when a package was replaced. The new version must still pass Apple notarization; ",
-  "file": "Home.swift"
- },
- {
-  "zh": "我的 App",
-  "en": "My Apps",
   "file": "Home.swift"
  },
  {
@@ -1157,6 +1512,11 @@
  {
   "zh": "卸载 %@ 个…",
   "en": "Uninstall %@…",
+  "file": "Library.swift"
+ },
+ {
+  "zh": "我的 App",
+  "en": "My Apps",
   "file": "Library.swift"
  },
  {
@@ -1205,13 +1565,13 @@
   "file": "Library.swift"
  },
  {
-  "zh": "到官网更新",
-  "en": "Update from the Developer’s Site",
+  "zh": "手动更新",
+  "en": "Update by Hand",
   "file": "Library.swift"
  },
  {
-  "zh": "官网出了新版本。常新拿不到能核对的安装包，点开带你去下载页。",
-  "en": "The developer’s site has a newer version. Freshen can’t get a package it can verify, so it takes you to the download page.",
+  "zh": "常新拿不到它们的安装包。点开以后，打开它让它自己更新，或者从官网装。",
+  "en": "Freshen can’t get these installers. Open the app and let it update itself, or install from its site.",
   "file": "Library.swift"
  },
  {
@@ -1310,11 +1670,6 @@
   "file": "Library.swift"
  },
  {
-  "zh": "全部更新",
-  "en": "Update All",
-  "file": "Library.swift"
- },
- {
   "zh": "勾选，一次卸载多个",
   "en": "Select to uninstall several at once",
   "file": "Library.swift"
@@ -1357,11 +1712,6 @@
  {
   "zh": "点一下打开 App Store 更新",
   "en": "Click to update in the App Store",
-  "file": "Library.swift"
- },
- {
-  "zh": "点一下到官网下载 %@",
-  "en": "Click to get %@ from the developer’s site",
   "file": "Library.swift"
  },
  {
@@ -1460,6 +1810,11 @@
   "file": "Library.swift"
  },
  {
+  "zh": "没有签名",
+  "en": "Unsigned",
+  "file": "Library.swift"
+ },
+ {
   "zh": "刚发布",
   "en": "Fresh release",
   "file": "Library.swift"
@@ -1505,8 +1860,8 @@
   "file": "Library.swift"
  },
  {
-  "zh": "官网出了新版本。常新拿不到能核对的安装包，所以不替你装，带你去它的下载页。",
-  "en": "The developer’s site has a newer version. Freshen can’t get a package it can verify, so it takes you to the download page instead.",
+  "zh": "有新版本，但常新拿不到它的安装包。可以打开它让它自己更新，或者从官网装。",
+  "en": "There’s a new version, but Freshen can’t get its installer. Open the app and let it update itself, or install from its site.",
   "file": "Library.swift"
  },
  {
@@ -1560,8 +1915,8 @@
   "file": "Library.swift"
  },
  {
-  "zh": "到官网下载 %@",
-  "en": "Get %@ from the Site",
+  "zh": "从官网装…",
+  "en": "Install from Its Site…",
   "file": "Library.swift"
  },
  {
@@ -1800,6 +2155,11 @@
   "file": "Library.swift"
  },
  {
+  "zh": "换上 %@ 个新版本",
+  "en": "Updates to install: %@",
+  "file": "MacPage.swift"
+ },
+ {
   "zh": "跳过",
   "en": "Skip",
   "file": "MacPage.swift"
@@ -1827,11 +2187,6 @@
  {
   "zh": "让这台 Mac 回到刚买来那天",
   "en": "Take This Mac Back to Day One",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "像刚买来那天",
-  "en": "Like the Day You Got It",
   "file": "MacPage.swift"
  },
  {
@@ -1905,23 +2260,8 @@
   "file": "MacPage.swift"
  },
  {
-  "zh": "换上 %@ 个新版本，关掉 %@ 个开机启动",
-  "en": "Updates to install: %@. Startup apps to turn off: %@",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "换上 %@ 个新版本",
-  "en": "Updates to install: %@",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "关掉 %@ 个开机启动",
-  "en": "Startup apps to turn off: %@",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "四周的图标点亮哪些，就做哪些",
-  "en": "Light up the icons you want, and only those are handled",
+  "zh": "在左边的「更新」「开机启动」「磁盘空间」里勾几个，再回来一起做",
+  "en": "Choose some in Updates, Startup or Storage on the left, then do them all here",
   "file": "MacPage.swift"
  },
  {
@@ -1932,6 +2272,16 @@
  {
   "zh": "有几个是系统级的，要输一次管理员密码。",
   "en": "Some need your administrator password once.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "清的只是会自己再生成的缓存。",
+  "en": " Only caches that rebuild themselves are cleared.",
+  "file": "MacPage.swift"
+ },
+ {
+  "zh": "旧版本留 3 天，关掉的能开回来，清的只是会自己再生成的缓存。",
+  "en": "Old versions are kept for 3 days, startup apps can be turned back on, and only caches that rebuild themselves are cleared.",
   "file": "MacPage.swift"
  },
  {
@@ -1950,6 +2300,11 @@
   "file": "MacPage.swift"
  },
  {
+  "zh": "再加个速",
+  "en": "Speed It Up Too",
+  "file": "MacPage.swift"
+ },
+ {
   "zh": "个 App 换上新版本",
   "en": "apps updated",
   "file": "MacPage.swift"
@@ -1960,8 +2315,8 @@
   "file": "MacPage.swift"
  },
  {
-  "zh": "内存腾了出来",
-  "en": "of memory freed",
+  "zh": "空间腾了出来",
+  "en": "of space freed",
   "file": "MacPage.swift"
  },
  {
@@ -2025,158 +2380,168 @@
   "file": "MacPage.swift"
  },
  {
-  "zh": "App 已经不在",
-  "en": "App is gone",
-  "file": "MacPage.swift"
+  "zh": "更新 %@ 个",
+  "en": "Update %@",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "关过又自己开了",
-  "en": "Came back",
-  "file": "MacPage.swift"
+  "zh": "点图标打勾，一次装完",
+  "en": "Click icons to select, then install them all at once",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "更新",
-  "en": "Updates",
-  "file": "MacPage.swift"
+  "zh": "旧版本留 3 天，大版本留 14 天，随时退回",
+  "en": "Old versions are kept for 3 days, major ones for 14, so you can go back anytime",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "换好 %@ / %@",
-  "en": "%@ of %@ done",
-  "file": "MacPage.swift"
+  "zh": "旧版本留 3 天，随时退回",
+  "en": "Old versions are kept for 3 days, so you can go back anytime",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "%@ 个新版本，按一下就换好",
-  "en": "%@ updates, ready in one click",
-  "file": "MacPage.swift"
+  "zh": "大版本",
+  "en": "Major Versions",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "%@ 个按一下就换好，另外 %@ 个要你看过",
-  "en": "%@ ready in one click, %@ more need a look",
-  "file": "MacPage.swift"
+  "zh": "旧版留 14 天",
+  "en": "Old versions kept 14 days",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "正在检查…",
-  "en": "Checking…",
-  "file": "MacPage.swift"
+  "zh": "刚发布",
+  "en": "Just Released",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "没连上，还没查新版本",
-  "en": "No connection, so updates weren’t checked",
-  "file": "MacPage.swift"
+  "zh": "满 3 天并到上面",
+  "en": "Joins the rest after 3 days",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "%@ 个要你看过",
-  "en": "%@ need a look",
-  "file": "MacPage.swift"
+  "zh": "你勾选了才装",
+  "en": "Only the ones you select",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "打开它更新，或去官网",
+  "en": "Open them or get the installer",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "去 App Store 更新",
+  "en": "Update in the App Store",
+  "file": "MacSections.swift"
  },
  {
   "zh": "没装上",
   "en": "Couldn’t Update",
-  "file": "MacPage.swift"
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "看原因，换个办法装",
+  "en": "See why and what to do",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "正在检查",
+  "en": "Checking",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "正在更新 %@ / %@",
+  "en": "Updating %@ of %@",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "%@ 个 App 有新版本",
+  "en": "App updates: %@",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "没连上网",
+  "en": "Offline",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "都是最新的",
+  "en": "All up to date",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "装之前逐个核对是同一个开发者",
+  "en": "Each is checked to be from the same developer first",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "有新版本会在这里提出来",
+  "en": "New versions will show up here",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "剩下的由你挑",
+  "en": "The rest are up to you",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "完整清单",
+  "en": "Full List",
+  "file": "MacSections.swift"
  },
  {
   "zh": "等你退出",
   "en": "Waiting for You to Quit",
-  "file": "MacPage.swift"
+  "file": "MacSections.swift"
  },
  {
-  "zh": "到官网",
-  "en": "Website",
-  "file": "MacPage.swift"
+  "zh": "新版本已下载并核对，退出后换上",
+  "en": "Downloaded and checked; replaced after you quit",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "正在关掉…",
-  "en": "Turning off…",
-  "file": "MacPage.swift"
+  "zh": "全部退出并更新",
+  "en": "Quit All & Update",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "%@ 个 App 不再跟着开机启动",
-  "en": "%@ apps no longer start by themselves",
-  "file": "MacPage.swift"
+  "zh": "装着的 App 都是最新的。",
+  "en": "Every app is up to date.",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "开机有 %@ 个 App 跟着启动，按一下关掉 %@ 个",
-  "en": "Apps that start with this Mac: %@. One click turns off %@",
-  "file": "MacPage.swift"
+  "zh": "由你挑",
+  "en": "Up to You",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "正在看开机时会启动什么…",
-  "en": "Checking what starts with this Mac…",
-  "file": "MacPage.swift"
+  "zh": "可能要新的许可证，界面也可能变。鼠标停在图标上点 ⓘ 看更新说明。",
+  "en": "May need a new license or look different. Hover over an icon and click ⓘ for release notes.",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "开机没有 App 跟着启动",
-  "en": "No apps start with this Mac",
-  "file": "MacPage.swift"
+  "zh": "发布不到 3 天。想早点用就勾上，不急的满 3 天会并到上面。",
+  "en": "Out for less than 3 days. Select any you want now; the rest move up after 3 days.",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "开机有 %@ 个 App 跟着启动",
-  "en": "Apps that start with this Mac: %@",
-  "file": "MacPage.swift"
+  "zh": "常新拿不到它们的安装包。自己会更新的，点一下打开它；其余的在常新里打开官网，你点下载，剩下的由常新来。",
+  "en": "Freshen can’t get these installers. Click an app that updates itself to open it. For the rest, Freshen opens the site, you click the download, and Freshen does the rest.",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "%@ 个有看屏幕、控制电脑这类权限，%@ 个很久没打开",
-  "en": "Apps with powerful permissions: %@. Not opened in a while: %@",
-  "file": "MacPage.swift"
+  "zh": "这几个是从 App Store 装的，更新也在那里。",
+  "en": "These came from the App Store, so they update there.",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "%@ 个有看屏幕、控制电脑这类权限",
-  "en": "Apps with powerful permissions: %@",
-  "file": "MacPage.swift"
+  "zh": "能重试的全部再试一次",
+  "en": "Retry All That Can Be Retried",
+  "file": "MacSections.swift"
  },
  {
-  "zh": "%@ 项",
-  "en": "%@ of 4",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "看看哪些 App 能看屏幕、控制电脑",
-  "en": "See which apps can view the screen or control this Mac",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "去允许",
-  "en": "Open Settings",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "卸载",
-  "en": "Uninstall",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "正在看哪些很久没打开…",
-  "en": "Checking which apps you haven’t opened…",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "没有很久没打开的 App",
-  "en": "No apps left unopened for months",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "%@ 个很久没打开，占着 %@",
-  "en": "Apps not opened in 3+ months: %@, taking up %@",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "还有 %@ 个",
-  "en": "%@ more",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "点一下，这次一起做",
-  "en": "Click to include it",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "点一下，这次不动它",
-  "en": "Click to leave it as is",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "正在改…",
-  "en": "Applying…",
+  "zh": "关掉",
+  "en": "Turn Off",
   "file": "MacSections.swift"
  },
  {
@@ -2190,8 +2555,18 @@
   "file": "MacSections.swift"
  },
  {
-  "zh": "关掉 %@ 个，开回 %@ 个",
-  "en": "Turn Off %@, Turn On %@",
+  "zh": "清掉 %@ 个",
+  "en": "Remove %@",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "点图标打勾，一次改完",
+  "en": "Click icons to select, then change them all at once",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "清掉的是启动文件，App 早就不在了。想找回可以在「记录」里放回。",
+  "en": "These are startup files from apps you already deleted. You can put them back from History.",
   "file": "MacSections.swift"
  },
  {
@@ -2200,68 +2575,13 @@
   "file": "MacSections.swift"
  },
  {
-  "zh": "关掉的要用时照常打开，随时能开回来。",
-  "en": "Open them whenever you need to, and turn them back on anytime.",
+  "zh": "随时能开回来",
+  "en": "Turn them back on anytime",
   "file": "MacSections.swift"
  },
  {
-  "zh": "收回 %@ 项…",
-  "en": "Take Back %@…",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "涉及 %@ 个 App。以后真要用，可以再允许。",
-  "en": "Apps affected: %@. You can allow them again later.",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "能腾出 %@ 以上。设置和缓存一起移走，3 天内能撤销。",
-  "en": "Frees %@+. Settings and caches go too, and you can undo it for 3 days.",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "全部退出并更新",
-  "en": "Quit All & Update",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "退出后更新",
-  "en": "Updates after you quit",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "要你看一眼",
-  "en": "Needs a Look",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "这些要你看过再装",
-  "en": "These need a look from you",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "%@ 个 App 有新版本",
-  "en": "%@ apps have updates",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "开机有 %@ 个 App 跟着启动。点图标挑几个，底下一次改完。",
-  "en": "Apps that start with this Mac: %@. Click icons to choose, then change them all at once.",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "可以关",
-  "en": "Fine to Turn Off",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "关掉会影响使用",
-  "en": "Turning Off Has Side Effects",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "已经关掉",
-  "en": "Turned Off",
+  "zh": "%@ 个定时在后台运行",
+  "en": "%@ run on a schedule",
   "file": "MacSections.swift"
  },
  {
@@ -2270,8 +2590,88 @@
   "file": "MacSections.swift"
  },
  {
-  "zh": "关掉",
-  "en": "Turn Off",
+  "zh": "%@ 个已经关掉",
+  "en": "%@ turned off",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "已经关掉",
+  "en": "Turned Off",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "%@ 个是删掉的 App 留下的",
+  "en": "%@ left behind by deleted apps",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "删掉的 App 留下的",
+  "en": "Left Behind by Deleted Apps",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "正在看",
+  "en": "Checking",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "开机什么都不带",
+  "en": "Nothing at startup",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "%@ 个 App 跟着开机启动",
+  "en": "Apps opening at startup: %@",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "正在看开机时会启动什么…",
+  "en": "Checking what starts with this Mac…",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "建议关掉 %@ 个，要用的时候再打开就行",
+  "en": "Turn off %@, and open them when you need them",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "有 %@ 个可以关掉，点图标选上",
+  "en": "Could be turned off: %@. Click to select",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "都是你留下的，想关哪个点哪个",
+  "en": "You chose to keep these. Click any you want to turn off",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "开机没有 App 跟着启动",
+  "en": "No apps start with this Mac",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "建议关掉",
+  "en": "Suggested to Turn Off",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "留着",
+  "en": "Keep",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "%@ 个，想关的点一下",
+  "en": "%@. Click any to turn it off",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "App 已经不在，启动文件还留着，清掉就行。",
+  "en": "The apps are gone, but their startup files are still here. Safe to remove.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "清掉",
+  "en": "Remove",
   "file": "MacSections.swift"
  },
  {
@@ -2285,8 +2685,13 @@
   "file": "MacSections.swift"
  },
  {
-  "zh": "%@ 个 App 有这几样权限。点图标挑出不该有的，底下一次收回。",
-  "en": "Apps with these permissions: %@. Click the ones that shouldn’t have them, then take them back at once.",
+  "zh": "%@ 个 App 有敏感权限",
+  "en": "Apps with sensitive access: %@",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "谁能碰你的 Mac",
+  "en": "Who can access this Mac",
   "file": "MacSections.swift"
  },
  {
@@ -2295,8 +2700,33 @@
   "file": "MacSections.swift"
  },
  {
-  "zh": "看屏幕、控制电脑、读所有文件、记录键盘，各有哪些 App。允许常新读系统的权限清单，就能在这里列出来、直接收回。",
-  "en": "See which apps can view the screen, control this Mac, read all files or record keystrokes. Let Freshen read the system’s permission list to show them here and take them back.",
+  "zh": "允许常新读系统的权限清单，就能在这里列出来、直接收回。",
+  "en": "Let Freshen read the system’s permission list to show them here and take them back.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "%@很久没打开，权限还在",
+  "en": "%@ hasn’t been opened in a while and still has access",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "其中 %@ 个很久没打开，权限还在",
+  "en": "Not opened in a while and still have access: %@",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "不用的点它的图标，权限就能收回",
+  "en": "Click the ones you no longer need to take their access back",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "都是最近在用的",
+  "en": "All of them are in regular use",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "收回 %@ 项…",
+  "en": "Take Back %@…",
   "file": "MacSections.swift"
  },
  {
@@ -2305,8 +2735,98 @@
   "file": "MacSections.swift"
  },
  {
-  "zh": "%@ 个 App 3 个月以上没打开，占着 %@。点图标挑几个，底下一次卸掉。",
-  "en": "Apps not opened in 3+ months: %@, taking up %@. Click icons to choose, then uninstall them at once.",
+  "zh": "涉及 %@ 个 App。以后真要用，可以再允许。",
+  "en": "Apps affected: %@. You can allow them again later.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "点图标打勾，一次收回",
+  "en": "Click icons to select, then take them back at once",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "去允许",
+  "en": "Open Settings",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "名单只在这台 Mac 上看，不上传",
+  "en": "The list stays on this Mac",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "还有 %@ 个",
+  "en": "%@ more",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "能录下屏幕上的内容",
+  "en": "Can record what’s on your screen",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "能替你点按和输入",
+  "en": "Can click and type for you",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "能打开你的邮件、信息和文稿",
+  "en": "Can open your mail, messages and documents",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "能看到你在键盘上按了什么",
+  "en": "Can see what you type",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "装着的 App 都在用",
+  "en": "Every app is in use",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "%@ 个 App 很久没打开",
+  "en": "Apps not opened in months: %@",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "正在看哪些很久没打开…",
+  "en": "Checking which apps you haven’t opened…",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "没有很久没打开的 App",
+  "en": "No apps left unopened for months",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "一共占着 %@，不用的可以卸掉",
+  "en": "They take up %@. Uninstall the ones you don’t need",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "卸载",
+  "en": "Uninstall",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "点图标打勾，一次卸掉",
+  "en": "Click icons to select, then uninstall them at once",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "能腾出 %@ 以上。设置和缓存一起移走，3 天内能撤销。",
+  "en": "Frees %@+. Settings and caches go too, and you can undo it for 3 days.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "装着的 App 最近都打开过。",
+  "en": "You’ve opened every app recently.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "3 个月以上没打开",
+  "en": "Not Opened in 3+ Months",
   "file": "MacSections.swift"
  },
  {
@@ -2315,8 +2835,13 @@
   "file": "MacSections.swift"
  },
  {
-  "zh": "3 个月以上没打开",
-  "en": "Not Opened in 3+ Months",
+  "zh": "3 个月以上",
+  "en": "3+ Months",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "全部显示",
+  "en": "Show All",
   "file": "MacSections.swift"
  },
  {
@@ -2330,8 +2855,33 @@
   "file": "MacSections.swift"
  },
  {
-  "zh": "完整清单",
-  "en": "Full List",
+  "zh": "每次开机都在找它",
+  "en": "Still looked for at startup",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "勾了 %@ 个",
+  "en": "%@ selected",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "这次不更新",
+  "en": "Skip for Now",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "在网页上看更新说明",
+  "en": "Read the Release Notes Online",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "开发者没有附更新说明。",
+  "en": "The developer didn’t include release notes.",
+  "file": "MacSections.swift"
+ },
+ {
+  "zh": "只更新这个",
+  "en": "Update Just This",
   "file": "MacSections.swift"
  },
  {
@@ -2350,6 +2900,11 @@
   "file": "MenuBar.swift"
  },
  {
+  "zh": "正在检查…",
+  "en": "Checking…",
+  "file": "MenuBar.swift"
+ },
+ {
   "zh": "现在检查",
   "en": "Check Now",
   "file": "MenuBar.swift"
@@ -2360,13 +2915,13 @@
   "file": "MenuBar.swift"
  },
  {
-  "zh": "正在更新常新",
-  "en": "Updating Freshen",
+  "zh": "%@ 个 App 有新版本",
+  "en": "%@ apps have updates",
   "file": "MenuBar.swift"
  },
  {
-  "zh": "正在更新 %@ / %@",
-  "en": "Updating %@ of %@",
+  "zh": "正在更新常新",
+  "en": "Updating Freshen",
   "file": "MenuBar.swift"
  },
  {
@@ -2387,11 +2942,6 @@
  {
   "zh": "%@ 个没装上",
   "en": "%@ not installed",
-  "file": "MenuBar.swift"
- },
- {
-  "zh": "都是最新的",
-  "en": "All up to date",
   "file": "MenuBar.swift"
  },
  {
@@ -2422,6 +2972,11 @@
  {
   "zh": "%@ 个刚发布",
   "en": "%@ just released",
+  "file": "MenuBar.swift"
+ },
+ {
+  "zh": "%@ 个没有签名",
+  "en": "%@ unsigned",
   "file": "MenuBar.swift"
  },
  {
@@ -2467,6 +3022,11 @@
  {
   "zh": "在打开的系统设置里，把「常新」的开关打开，这次更新会接着装。",
   "en": "In System Settings, switch on Freshen. This update continues right after.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "打开它更新",
+  "en": "Open to Update",
   "file": "Model.swift"
  },
  {
@@ -2535,8 +3095,8 @@
   "file": "Model.swift"
  },
  {
-  "zh": "已卸载 %@。3 天内可以在「更新」页底部撤销。",
-  "en": "%@ was uninstalled. You can undo it in Updates for 3 days.",
+  "zh": "已卸载 %@。3 天内可以在右上角的「记录」里撤销。",
+  "en": "%@ was uninstalled. You can undo it in History for 3 days.",
   "file": "Model.swift"
  },
  {
@@ -2545,8 +3105,8 @@
   "file": "Model.swift"
  },
  {
-  "zh": "已卸载 %@ 个 App，3 天内可以在「更新」页底部逐个撤销。",
-  "en": "Uninstalled %@ apps. Undo any of them in Updates for 3 days.",
+  "zh": "已卸载 %@ 个 App，3 天内可以在右上角的「记录」里逐个撤销。",
+  "en": "Uninstalled %@ apps. Undo any of them in History for 3 days.",
   "file": "Model.swift"
  },
  {
@@ -2852,6 +3412,11 @@
  {
   "zh": "%@ 个 App 能看屏幕、控制电脑、读所有文件或记录键盘，其中 %@ 个 1 个月以上没打开。",
   "en": "%@ apps can see the screen, control this Mac, read all files or record keystrokes. %@ of them haven’t been opened in over a month.",
+  "file": "PermissionsPage.swift"
+ },
+ {
+  "zh": "隐私权限",
+  "en": "Permissions",
   "file": "PermissionsPage.swift"
  },
  {
@@ -3215,12 +3780,12 @@
   "file": "SettingsWindow.swift"
  },
  {
-  "zh": "「权限」页列出哪些 App 能看屏幕、控制电脑、读所有文件、记录键盘。这份清单由系统保管，你在系统设置的「%@」里把常新打开之后才读得到；只在这台 Mac 上读，不上传。",
+  "zh": "「隐私权限」页列出哪些 App 能看屏幕、控制电脑、读所有文件、记录键盘。这份清单由系统保管，你在系统设置的「%@」里把常新打开之后才读得到；只在这台 Mac 上读，不上传。",
   "en": "The Permissions page lists which apps can see the screen, control this Mac, read all files or record keystrokes. macOS keeps that list, and Freshen can read it only after you turn Freshen on under %@ in System Settings. It is read on this Mac only and never uploaded.",
   "file": "SettingsWindow.swift"
  },
  {
-  "zh": "「启动」页读取这台 Mac 上开机会自己启动的项目和它们的开关，只在本机读，不上传。",
+  "zh": "「开机启动」页读取这台 Mac 上开机会自己启动的项目和它们的开关，只在本机读，不上传。",
   "en": "The Startup page reads which items start by themselves on this Mac and whether they are on. It is read on this Mac only and never uploaded.",
   "file": "SettingsWindow.swift"
  },
@@ -3277,11 +3842,6 @@
  {
   "zh": "我们做的 iPhone App",
   "en": "Our iPhone apps",
-  "file": "SettingsWindow.swift"
- },
- {
-  "zh": "收起",
-  "en": "Show Less",
   "file": "SettingsWindow.swift"
  },
  {
@@ -3440,8 +4000,8 @@
   "file": "Sheets.swift"
  },
  {
-  "zh": "保留 3 天",
-  "en": "Kept 3 days",
+  "zh": "保留 3 天，大版本 14 天",
+  "en": "Kept 3 days, major versions 14 days",
   "file": "Sheets.swift"
  },
  {
@@ -3475,8 +4035,8 @@
   "file": "Sheets.swift"
  },
  {
-  "zh": "清掉之后，最近 3 天装的更新就不能还原了。不清的话，它们到期会自己删掉。",
-  "en": "After clearing, updates from the last 3 days can no longer be restored. If you leave them, they’re removed on their own when they expire.",
+  "zh": "清掉之后，之前装的更新就不能还原了。不清的话，它们到期会自己删掉。",
+  "en": "After clearing, past updates can no longer be restored. If you leave them, they’re removed on their own when they expire.",
   "file": "Sheets.swift"
  },
  {
@@ -3716,7 +4276,7 @@
  },
  {
   "zh": "有更新 %@",
-  "en": "Update %@",
+  "en": "Update available: %@",
   "file": "Sheets.swift"
  },
  {
@@ -3760,6 +4320,336 @@
   "file": "Sheets.swift"
  },
  {
+  "zh": "侧边栏",
+  "en": "Sidebar",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "更新",
+  "en": "Updates",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "开机启动",
+  "en": "Startup",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "磁盘空间",
+  "en": "Storage",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "运行速度",
+  "en": "Activity",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "卸载 App",
+  "en": "Uninstall",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "常用工具",
+  "en": "Quick Tools",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "正在焕新",
+  "en": "Freshening",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "%@ 件事可做",
+  "en": "%@ to do",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "清爽如新",
+  "en": "Like new",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "换好 %@ 个",
+  "en": "%@ updated",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "%@ 个可更新",
+  "en": "%@ ready",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "%@ 个没装上",
+  "en": "%@ failed",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "%@ 个由你挑",
+  "en": "%@ to choose",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "都是最新",
+  "en": "All done",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "正在关",
+  "en": "Turning off",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "关了 %@ 个",
+  "en": "%@ turned off",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "建议关 %@ 个",
+  "en": "%@ to turn off",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "开机带 %@ 个",
+  "en": "%@ at login",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "正在清",
+  "en": "Clearing",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "腾了 %@",
+  "en": "%@ freed",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "可清 %@",
+  "en": "%@ to free",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "剩 %@",
+  "en": "%@ free",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "正在加速",
+  "en": "Speeding up",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "已加速",
+  "en": "Sped up",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "可以加速",
+  "en": "Can be faster",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "内存偏紧",
+  "en": "Memory is tight",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "内存够用",
+  "en": "Memory is fine",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "去允许",
+  "en": "Not set up",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "建议收回 %@ 个",
+  "en": "%@ idle",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "%@ 个久未打开",
+  "en": "%@ unused",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "都在用",
+  "en": "All in use",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "%@ 项建议",
+  "en": "%@ to look at",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "都正常",
+  "en": "All good",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "常新拿不到它们的安装包。自己会更新的，打开它让它自己来；其余的在常新里打开官网，你点下载，核对和替换由常新来。",
+  "en": "Freshen can’t get these installers. Apps that update themselves can be opened to do it. For the rest, Freshen opens the site, you click the download, and Freshen checks it and swaps it in.",
+  "file": "SiteBlock.swift"
+ },
+ {
+  "zh": "已打开，在它里面点更新",
+  "en": "Opened, update it there",
+  "file": "SiteBlock.swift"
+ },
+ {
+  "zh": "从官网更新",
+  "en": "Update from the Developer’s Site",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "「%@」不是 Mac 的安装包，找一下写着 Mac 或 macOS 的那个。",
+  "en": "“%@” isn’t a Mac installer. Look for the one labeled Mac or macOS.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "没下完，再点一次网页上的下载。",
+  "en": "The download didn’t finish. Click the download on the page again.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "只认 dmg、zip 和 pkg。",
+  "en": "Only dmg, zip and pkg files work here.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "%@ 已更新到 %@。",
+  "en": "%@ is now %@.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "它正在更新，等这一次做完。",
+  "en": "It’s already updating. Wait for that to finish.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "下到的就是你现在这一版，官网可能还没换上新包。",
+  "en": "That’s the version you already have. The site may not have the new one yet.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "松手，常新来装",
+  "en": "Drop it and Freshen installs it",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "点网页上的下载，剩下的常新来：核对开发者签名、换上新版、旧版本留着。",
+  "en": "Click the download on the page. Freshen does the rest: checks the signature, swaps in the new version and keeps the old one.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "选一个下好的文件…",
+  "en": "Choose a Downloaded File…",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "用浏览器打开这一页",
+  "en": "Open This Page in Browser",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "下一个（还有 %@ 个）",
+  "en": "Next (%@ left)",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "正在下载 %@",
+  "en": "Downloading %@",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "正在核对开发者签名和公证",
+  "en": "Checking the signature and notarization",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "%@ 退出后就换上",
+  "en": "%@ updates when you quit it",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "%@ 已经是 %@",
+  "en": "%@ is now %@",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "旧版本留着，在「记录」里能还原。",
+  "en": "The old version is kept and can be restored from History.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "核对过是同一个开发者。旧版本留着，在「记录」里能还原。",
+  "en": "Checked against your copy’s developer. The old version is kept and can be restored from History.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "在系统的安装器里点完就好",
+  "en": "Finish in the macOS installer",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "这个 App 要用安装器装，常新核对过安装包的签名，已经替你打开了。",
+  "en": "This app needs the macOS installer. Freshen checked the package’s signature and opened it for you.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "这个包没有换上",
+  "en": "This one wasn’t installed",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "换一个包",
+  "en": "Try Another Download",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "确认是从官网下的，照装",
+  "en": "It’s From Their Site, Install It",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "官网打不开",
+  "en": "Couldn’t open the site",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "用浏览器打开试试，下好的文件拖到这里，常新接着装。",
+  "en": "Try it in your browser, then drag the file here and Freshen takes over.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "用浏览器打开",
+  "en": "Open in Browser",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "确定是从它的官网下的，可以照装，旧版本留着能退回。",
+  "en": "If you’re sure it came from their site, you can install it; the old version is kept.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "开发者换签名账号时会这样，包被人换过也会这样。",
+  "en": "This happens when a developer changes accounts, and also when a package was swapped.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "开发者对不上，也没能确认 Apple 公证过。确定是从它的官网下的再照装，旧版本留着能退回。",
+  "en": "The developer doesn’t match and notarization couldn’t be confirmed. Install only if you’re sure it came from their site; the old version is kept.",
+  "file": "SiteWindow.swift"
+ },
+ {
+  "zh": "签名和你现在用的是同一个开发者，旧版本留着能退回。",
+  "en": "It’s signed by the same developer as your copy, and the old version is kept.",
+  "file": "SiteWindow.swift"
+ },
+ {
   "zh": "严选和软件库里都没有「%@」。",
   "en": "Nothing in Picks or the Library matches “%@”.",
   "file": "SoftwareLibrary.swift"
@@ -3793,6 +4683,526 @@
   "zh": "在 App Store 查看",
   "en": "View in App Store",
   "file": "SoftwareLibrary.swift"
+ },
+ {
+  "zh": "%@ 可以装了",
+  "en": "%@ is ready to install",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "安全更新不会自动装",
+  "en": "Security updates aren’t installed automatically",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "磁盘没有加密",
+  "en": "The disk isn’t encrypted",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "来路不明的 App 不会被拦下",
+  "en": "Unverified apps aren’t blocked",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "系统文件的保护关着",
+  "en": "Protection for system files is off",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "没有设时间机器备份",
+  "en": "Time Machine isn’t set up",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "%@ 天没有备份了",
+  "en": "%@ days since the last backup",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "电池最多只能充到新的时候的 %@",
+  "en": "The battery now holds %@ of its original charge",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "电池该检修了",
+  "en": "The battery needs service",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "磁盘自检没有通过",
+  "en": "The disk failed its self-check",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "%@ 天没有重启了",
+  "en": "%@ days since the last restart",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "在系统设置里装，中间会重启。",
+  "en": "Install it in System Settings. This Mac will restart.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "苹果补上漏洞以后，这台 Mac 要等你自己去装。",
+  "en": "When Apple fixes a security hole, this Mac waits for you to install the fix.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "打开 FileVault 以后，没有你的密码就读不到里面的文件。",
+  "en": "With FileVault on, nobody can read your files without your password.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "macOS 平时会先核对开发者，再让新 App 打开，现在这一步关着。",
+  "en": "macOS normally checks who made a new app before it opens. That check is off.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "要重启进恢复模式才能打开。",
+  "en": "You can turn it back on only from macOS Recovery.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "硬盘坏了或者误删了文件，会找不回来。用别的办法备份的，点「不再提」。",
+  "en": "If the disk fails or a file is deleted by mistake, it can’t be recovered. If you back up another way, click Don’t Show Again.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "接上备份盘，它会自己接着备份。",
+  "en": "Connect your backup disk and it will pick up where it left off.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "用不了多久就要充电的话，可以换一块电池。",
+  "en": "If it no longer lasts long enough, the battery can be replaced.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "尽快把重要的文件拷出来，再拿去检修。",
+  "en": "Copy your important files somewhere else soon, then have it checked.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "重启一次，积下来的临时文件和内存都会清掉。",
+  "en": "Restarting clears out temporary files and memory that have built up.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "正在清…",
+  "en": "Clearing…",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "腾出空间",
+  "en": "Free Up Space",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "腾出 %@",
+  "en": "Free Up %@",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "点哪块就清哪块",
+  "en": "Click the blocks you want to clear",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "iPhone 调试文件清掉以后，接上同版本的手机才会再有。",
+  "en": " iPhone debugging files come back only when you connect a phone on the same version.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "留下的文件先在备份里放 3 天，能放回；安装包进废纸篓。",
+  "en": "Leftover files are kept for 3 days so you can put them back. Installers go to the Trash.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "留下的文件先在备份里放 3 天，能放回，之后才真正腾出来。",
+  "en": "Leftover files are kept for 3 days so you can put them back. The space is freed after that.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "安装包进废纸篓，清倒以后才真正腾出来。",
+  "en": "Installers go to the Trash. The space is freed when you empty it.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "都是缓存，用到时会自己再生成",
+  "en": "Only caches, which rebuild themselves when needed",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "能腾出 %@",
+  "en": "You can free up %@",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "还剩 %@",
+  "en": "%@ free",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "磁盘一共 %@，现在剩 %@",
+  "en": "%@ free of %@ right now",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "在用",
+  "en": "In use",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "你来定",
+  "en": "Up to You",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "清了没坏处",
+  "en": "Safe to Clear",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "空着",
+  "en": "Free space",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "正开着的 App 不动",
+  "en": "Open apps are left alone",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "没有值得清的缓存。",
+  "en": "No caches worth clearing.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "都是缓存，用到时会自己再生成。正开着的 App 不动。",
+  "en": "These are caches that rebuild themselves. Apps that are open are left alone.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "删掉的 App 留下的文件，和放了一个星期以上的安装包。",
+  "en": "Files left behind by deleted apps, and installers more than a week old.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "旧安装包",
+  "en": "Old Installers",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "去「下载」里找",
+  "en": "Look in Downloads",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "进废纸篓",
+  "en": "Move to Trash",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "清 %@",
+  "en": "Clear %@",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "腾出了 %@",
+  "en": "Freed %@",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "还有 %@ 在备份或废纸篓里，过了 3 天或清倒以后腾出来。",
+  "en": "Another %@ is in the backup or Trash. It’s freed after 3 days or when you empty the Trash.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "%@ 个没清，可能刚被打开，或者没有权限动它。",
+  "en": "Not cleared: %@. They may have just been opened, or Freshen isn’t allowed to change them.",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "已经是最新的，没有要留意的",
+  "en": "Up to date, and nothing needs your attention",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "没有要留意的",
+  "en": "Nothing needs your attention",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "已经是最新的，有 %@ 处要留意",
+  "en": "Up to date. Worth a look: %@",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "有 %@ 处要留意",
+  "en": "Worth a look: %@",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "去设置",
+  "en": "Open Settings",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "不再提",
+  "en": "Don’t Show Again",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "系统是最新的",
+  "en": "macOS is up to date",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "安全更新会自动装",
+  "en": "Security updates install automatically",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "磁盘已加密",
+  "en": "The disk is encrypted",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "来路不明的 App 会被拦下",
+  "en": "Unverified apps are blocked",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "系统文件受保护",
+  "en": "System files are protected",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "时间机器最近备份过",
+  "en": "Time Machine backed up recently",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "电池正常，能充到新的时候的 %@",
+  "en": "The battery is fine and holds %@ of its original charge",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "电池正常",
+  "en": "The battery is fine",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "磁盘自检通过",
+  "en": "The disk passed its self-check",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "%@ 删掉后留下的",
+  "en": "Left behind by %@",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "%@ 的缓存",
+  "en": "%@ cache",
+  "file": "SpaceSection.swift"
+ },
+ {
+  "zh": "「%@」里还有东西开着，关掉再推出。",
+  "en": "Something on “%@” is still open. Close it, then eject.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "正在看…",
+  "en": "Looking…",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "再看一次",
+  "en": "Look Again",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "现在没有别的 App 开着。",
+  "en": "No other apps are open right now.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "%@正忙着",
+  "en": "%@ is busy",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "内存有点紧",
+  "en": "Memory is running low",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "看几秒，找出现在是谁占着这台 Mac…",
+  "en": "Watching for a few seconds to see what’s using this Mac…",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "占着 %@ 个处理器核心，一直占着会发热、掉电快",
+  "en": "It’s using %@ processor cores, which can warm up the Mac and drain the battery",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "%@ 个 App 正占着处理器，一直占着会发热、掉电快",
+  "en": "Apps keeping the processor busy: %@. That can warm up the Mac and drain the battery",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "App 用着 %@，一共 %@。退出几个不用的就会松下来",
+  "en": "Apps are using %@ of %@. Quitting a few you don’t need helps",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "柱子越高，占的内存越多。觉得慢，先退出最高的那几个",
+  "en": "Taller bars use more memory. If it feels slow, quit the tallest ones first",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "开着没在用的已经替你勾好了",
+  "en": "Open apps you aren’t using are already selected",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "%@ 个 App 正在后台慢慢跑，切过去就恢复全速。",
+  "en": "Apps running slowly in the background: %@. They return to full speed when you switch to them.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "恢复全速",
+  "en": "Restore Full Speed",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "启动磁盘只剩 %@，太满会让整台 Mac 变慢。",
+  "en": "Only %@ left on the startup disk. A full disk slows the whole Mac down.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "腾出一些",
+  "en": "Free Up Space",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "%@ 已经 %@ 小时没让 Mac 睡。没在用它干活的话，退出就能睡了。",
+  "en": "%@ has kept this Mac awake for %@ hours. If it isn’t working on something, quit it to let the Mac sleep.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "退出它",
+  "en": "Quit It",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "你在用的 App 里有 %@ 个还是 Intel 版，跑起来更慢更费电，macOS 28 起大多打不开。官网多半有 Apple 芯片版。",
+  "en": "Intel apps you still use: %@. They run slower, use more power, and most won’t open in macOS 28. Their websites often have an Apple silicon version.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "去换",
+  "en": "Replace",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "安装盘「%@」还挂着，装完就可以推出了。",
+  "en": "The installer disk “%@” is still mounted. You can eject it once the app is installed.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "推出",
+  "en": "Eject",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "已经 %@ 天没重启。觉得慢的话，重启一次最省事。",
+  "en": "%@ days since the last restart. If things feel slow, restarting is the easiest fix.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "开着没在用的 App 自动退出",
+  "en": "Quit unused apps automatically",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "上次退出了 %@，%@",
+  "en": "Last quit: %@, %@",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "三小时没碰、窗口也都关了的才退",
+  "en": "Only apps with no windows, untouched for three hours",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "三小时没碰、窗口也都关了的才退。聊天、播放和正忙着的不动",
+  "en": "Only apps with no windows, untouched for three hours. Chat, media and busy apps stay open",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "系统正在给文件建搜索索引，做完就好，不用管它。",
+  "en": "macOS is indexing files for search. It stops when it’s done.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "时间机器正在备份，做完就好。",
+  "en": "Time Machine is backing up. It stops when it’s done.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "系统正在整理照片，插着电源放一阵就好。",
+  "en": "macOS is going through your photos. Leave the Mac plugged in for a while.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "iCloud 正在同步文件，传完就好。",
+  "en": "iCloud is syncing files. It stops when it’s done.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "机器有点热，系统在主动放慢来降温。挪到通风的地方会好得快些。",
+  "en": "This Mac is warm, so macOS is slowing it down to cool off. Better airflow helps.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "系统正在做例行的安全检查，做完就好。",
+  "en": "macOS is running its regular security check. It stops when it’s done.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "系统正在下载或准备更新，做完就好。",
+  "en": "macOS is downloading or preparing an update. It stops when it’s done.",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "还有 %@ 个占得少的",
+  "en": "%@ more using less",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "退出",
+  "en": "Quit",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "在活动监视器里看",
+  "en": "Open Activity Monitor",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "%@ · Intel 版",
+  "en": "%@ · Intel",
+  "file": "SpeedSection.swift"
+ },
+ {
+  "zh": "占 %@ 个核心",
+  "en": "%@ cores",
+  "file": "SpeedSection.swift"
  },
  {
   "zh": "有 %@ 项没关掉，可以到系统设置的「%@」里关。",
@@ -3865,6 +5275,11 @@
   "file": "StartupPage.swift"
  },
  {
+  "zh": "App 已经不在，启动文件还留着。关着的不会再运行，占不了什么地方。",
+  "en": "The apps are gone but their startup files remain. The ones that are off never run and take almost no space.",
+  "file": "StartupPage.swift"
+ },
+ {
   "zh": "脚本和命令行工具",
   "en": "Scripts and Command-Line Tools",
   "file": "StartupPage.swift"
@@ -3912,6 +5327,16 @@
  {
   "zh": "其中有系统级的，要输一次管理员密码",
   "en": "Some run at the system level and need your administrator password once",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "App 已经不在",
+  "en": "App is gone",
+  "file": "StartupPage.swift"
+ },
+ {
+  "zh": "关过又自己开了",
+  "en": "Came back",
   "file": "StartupPage.swift"
  },
  {
@@ -4130,12 +5555,12 @@
   "file": "StartupPage.swift"
  },
  {
-  "zh": "文件留在原处，不会删；想恢复，在「启动」页打开它的开关。",
+  "zh": "文件留在原处，不会删；想恢复，在「开机启动」页打开它的开关。",
   "en": "The files stay where they are. To undo, switch it back on in Startup.",
   "file": "StartupPage.swift"
  },
  {
-  "zh": "App 本身不会删，要用时照常打开；想恢复，在「启动」页打开它的开关。",
+  "zh": "App 本身不会删，要用时照常打开；想恢复，在「开机启动」页打开它的开关。",
   "en": "The app stays where it is and opens as usual. To undo, switch it back on in Startup.",
   "file": "StartupPage.swift"
  },
@@ -4162,11 +5587,6 @@
  {
   "zh": "移走了留下的启动文件",
   "en": "Moved its leftover startup file away",
-  "file": "StartupPage.swift"
- },
- {
-  "zh": "放回",
-  "en": "Put Back",
   "file": "StartupPage.swift"
  },
  {
@@ -4220,8 +5640,13 @@
   "file": "Timeline.swift"
  },
  {
-  "zh": "这些不会自动装，看过再点。",
-  "en": "These won't install on their own.",
+  "zh": "你点了才装",
+  "en": "Only When You Say So",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "这些不会自动装。想要就一次装完，不合适的能退回。",
+  "en": "These never install on their own. Update them all in one go, and go back on any you don’t like.",
   "file": "Timeline.swift"
  },
  {
@@ -4230,8 +5655,13 @@
   "file": "Timeline.swift"
  },
  {
-  "zh": "新版本已下载并核对，退出后换上",
-  "en": "Downloaded and checked; replaced after you quit",
+  "zh": "没有开发者签名",
+  "en": "No developer signature",
+  "file": "Timeline.swift"
+ },
+ {
+  "zh": "更新这 %@ 个",
+  "en": "Update These %@",
   "file": "Timeline.swift"
  },
  {
@@ -4263,6 +5693,606 @@
   "zh": "收回了权限：%@",
   "en": "Took back: %@",
   "file": "Timeline.swift"
+ },
+ {
+  "zh": "麦克风静音",
+  "en": "Mute Mic",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "保持唤醒",
+  "en": "Stay Awake",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "全部退出",
+  "en": "Quit All",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "推出磁盘",
+  "en": "Eject Disks",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "擦屏幕",
+  "en": "Clean Screen",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "测网速",
+  "en": "Speed Test",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "IP 地址",
+  "en": "IP Address",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "断网自查",
+  "en": "Network Check",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "电池",
+  "en": "Battery",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "取色",
+  "en": "Pick Color",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "哪个会议软件都听不到你，换了耳机也一样",
+  "en": "No meeting app can hear you, even if you switch headsets",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "下载、演示、看长文时屏幕一直亮着，到点自己停",
+  "en": "Keeps the screen on for downloads, slides or long reads, then stops on time",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "开着的 App 一次退完，明天一起开回来",
+  "en": "Quit everything at once, then bring it all back tomorrow",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "移动硬盘、U 盘和安装盘一次推出，拔线就走",
+  "en": "Eject every external drive and installer disk, then unplug and go",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "屏幕全黑，灰尘看得清；擦键盘时也不会乱打字",
+  "en": "A black screen shows the dust, and wiping the keys types nothing",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "十秒看出是网慢还是网站慢，一次用一两百兆流量",
+  "en": "Ten seconds to tell if it’s your network. Uses 100 to 200 MB",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "本机、公网、路由器的地址和信号强弱，点一下就拷贝",
+  "en": "Local, public and router addresses plus signal strength. Click to copy",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "打不开网页时，看断在 Wi‑Fi、宽带还是代理",
+  "en": "When pages won’t load, see if it’s Wi‑Fi, your provider or a proxy",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "充电有多快、还能用多久、电池老了多少",
+  "en": "How fast it charges, how long it lasts and how it has aged",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "点屏幕上任何一处，颜色值就拷贝好了",
+  "en": "Click anywhere on screen to copy its color value",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "这只不支持",
+  "en": "Not supported",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "已静音",
+  "en": "Muted",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "到 %@",
+  "en": "Until %@",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "一直开着",
+  "en": "Always",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "下班时用",
+  "en": "End of day",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "可开回 %@ 个",
+  "en": "%@ to reopen",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "没有插着",
+  "en": "None",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "插着 %@ 个",
+  "en": "%@ connected",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "和键盘",
+  "en": "And keys",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "正在测",
+  "en": "Testing",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "%@ 兆",
+  "en": "%@ Mbps",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "十秒",
+  "en": "10 seconds",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "点开看",
+  "en": "Show",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "正在查",
+  "en": "Checking",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "正常",
+  "en": "Fine",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "有问题",
+  "en": "Problem",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "断在哪",
+  "en": "Find the break",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "%@% 充电中",
+  "en": "%@% charging",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "拷贝色值",
+  "en": "Copy value",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "麦克风已静音",
+  "en": "Mic muted",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "屏幕一直亮着",
+  "en": "Staying awake",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "静音、网速、IP",
+  "en": "Mute, speed, IP",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "正在用的这只麦克风不让系统静音，请在会议软件里静音。",
+  "en": "macOS can’t mute this microphone. Mute yourself in the meeting app instead.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "一直",
+  "en": "Always",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "%@ 小时",
+  "en": "%@ h",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "合上盖子还是会睡。",
+  "en": "Closing the lid still puts it to sleep.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "正在推出…",
+  "en": "Ejecting…",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "「%@」还有文件开着，关掉再推出。",
+  "en": "Files are still open on %@. Close them, then eject.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "推出了 %@ 个，可以拔了。",
+  "en": "Ejected: %@. Safe to unplug.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "现在没有插着外接磁盘。",
+  "en": "No external disks are connected.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "现在连的是手机热点，测一次要用一两百兆流量。",
+  "en": "You’re on a phone hotspot. A test uses 100 to 200 MB.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "还是测",
+  "en": "Test Anyway",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "正在测，大约十秒…",
+  "en": "Testing, about ten seconds…",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "没测出来，先看看有没有连上网。",
+  "en": "The test didn’t finish. Check that you’re online.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "本机",
+  "en": "This Mac",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "现在没连上网络。",
+  "en": "Not connected to a network.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "公网",
+  "en": "Public",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "正在问…",
+  "en": "Looking up…",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "路由器",
+  "en": "Router",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "开着代理或 VPN，公网地址是它的出口。",
+  "en": "A proxy or VPN is on, so the public address is its exit.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "打开网络设置",
+  "en": "Open Network Settings",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "打开登录页",
+  "en": "Open Sign‑In Page",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "从 Wi‑Fi 到网站，一段一段看…",
+  "en": "Checking each step from Wi‑Fi to the web…",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "正在充电",
+  "en": "Charging",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "接着电源",
+  "en": "Plugged In",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "正在用电",
+  "en": "Using",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "%@ 瓦",
+  "en": "%@ W",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "没在充",
+  "en": "Not charging",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "充电器",
+  "en": "Charger",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "充满还要",
+  "en": "Full In",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "还能用",
+  "en": "Time Left",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "最大容量",
+  "en": "Maximum Capacity",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "新机的 %@%",
+  "en": "%@% of new",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "充电循环",
+  "en": "Charge Cycles",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "%@ 次",
+  "en": "%@",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "不到 80%，续航明显变短的话可以换电池了。",
+  "en": "Below 80%. If it runs out quickly, consider a new battery.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "公网（%@）",
+  "en": "Public (%@)",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "信号强",
+  "en": "Strong",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "信号一般",
+  "en": "Fair",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "信号弱",
+  "en": "Weak",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "%@ 小时 %@ 分",
+  "en": "%@ h %@ min",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "%@ 分钟",
+  "en": "%@ min",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "网络是通的",
+  "en": "Your Network Works",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "某个网站打不开，多半是它那边的事。",
+  "en": "If one site won’t open, it’s likely on their end.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "没连上网络",
+  "en": "Not Connected",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "打开 Wi‑Fi 选一个网络，或插上网线。",
+  "en": "Turn on Wi‑Fi and pick a network, or plug in a cable.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "路由器没给地址",
+  "en": "No Address from the Router",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "把 Wi‑Fi 关了再开；还不行就重启路由器。",
+  "en": "Turn Wi‑Fi off and on. If that fails, restart the router.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "代理没在运行",
+  "en": "The Proxy Isn’t Running",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "系统还在走代理 %@，可它没开着。打开代理软件，或在网络设置里关掉代理。",
+  "en": "macOS still uses the proxy %@, but nothing is there. Open your proxy app, or turn the proxy off in Network settings.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "这个网络要先登录",
+  "en": "This Network Needs Sign‑In",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "酒店、机场常见，登录以后就能用。",
+  "en": "Common in hotels and airports. Sign in to get online.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "Wi‑Fi 连着，宽带没通",
+  "en": "Connected, but No Internet",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "重启路由器试试；还不行就找宽带运营商。",
+  "en": "Restart the router. If that fails, contact your provider.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "DNS 不工作",
+  "en": "DNS Isn’t Working",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "网是通的，只是查不到网站的地址。在网络设置里换一个 DNS。",
+  "en": "The connection works but site names can’t be looked up. Try another DNS server in Network settings.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "网页被拦住了",
+  "en": "Web Pages Are Blocked",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "多半是代理、VPN 或防火墙。先关掉它们再试。",
+  "en": "Usually a proxy, VPN or firewall. Turn those off and try again.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "兆",
+  "en": "Mbps",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "网很快。某个网站还慢，多半是它那边的事。",
+  "en": "Your network is fast. If one site is still slow, it’s likely on their end.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "看视频、开会够用，下大文件要等一等。",
+  "en": "Fine for video and meetings. Big downloads will take a while.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "网偏慢，Wi‑Fi 信号也弱，离路由器近一点再测。",
+  "en": "Slow, and Wi‑Fi is weak here. Move closer to the router and test again.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "网偏慢，信号没问题，慢在宽带或代理那头。",
+  "en": "Slow, though the signal is fine. The cause is your provider or proxy.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "这次走了代理，测的是代理的速度。",
+  "en": " This went through a proxy, so it shows the proxy’s speed.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "正在退出…",
+  "en": "Quitting…",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "%@还没退，可能在问你要不要保存。",
+  "en": "%@ didn’t quit and may be asking you to save.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "上次退出了 %@ 个",
+  "en": "Closed last time: %@",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "全部开回来",
+  "en": "Reopen All",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "App 都退完了。",
+  "en": "All apps are closed.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "%@：正在播放、下载或通话，先留着",
+  "en": "%@: playing, downloading or in a call, so it stays",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "退出 %@ 个",
+  "en": "Quit %@",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "在这里放刚下载的文件",
+  "en": "Show Recent Downloads Here",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "刚下载的",
+  "en": "Recent Downloads",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "最近七天没有下载过文件。",
+  "en": "Nothing downloaded in the past seven days.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "在访达里显示",
+  "en": "Show in Finder",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "点菜单栏上的常新图标，随时都在",
+  "en": "Click Freshen in the menu bar to use them anytime",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "开机就在菜单栏",
+  "en": "Keep in the Menu Bar",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "可以擦屏幕和键盘了",
+  "en": "Ready to Wipe the Screen and Keyboard",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "按住 Esc 两秒结束，两分钟后也会自己结束",
+  "en": "Hold Esc for two seconds to finish. It also ends by itself after two minutes",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "音量、亮度和电源键还会起作用",
+  "en": "Volume, brightness and power keys still work",
+  "file": "ToolBox.swift"
  },
  {
   "zh": "最近用过的",
@@ -4300,8 +6330,8 @@
   "file": "UninstallPage.swift"
  },
  {
-  "zh": "App 连同它的设置、缓存一起移走，先放进常新的备份，3 天内能在「更新」页撤销。文稿和你自己的文件不动。",
-  "en": "Apps go with their settings and caches into Freshen’s backup first; undo in Updates within 3 days. Your documents are not touched.",
+  "zh": "App 连同它的设置、缓存一起移走，先放进常新的备份，3 天内能在右上角的「记录」里撤销。文稿和你自己的文件不动。",
+  "en": "Apps go with their settings and caches into Freshen’s backup first; undo in History within 3 days. Your documents are not touched.",
   "file": "UninstallPage.swift"
  },
  {
@@ -4400,8 +6430,8 @@
   "file": "UninstallSheet.swift"
  },
  {
-  "zh": "全部先移进常新的备份，3 天内在「更新」页底部点「撤销」，原样放回。",
-  "en": "Everything goes into Freshen’s backup first. Undo it at the bottom of Updates within 3 days.",
+  "zh": "全部先移进常新的备份，3 天内在右上角的「记录」里点「撤销」，原样放回。",
+  "en": "Everything goes into Freshen’s backup first. Undo it in History within 3 days.",
   "file": "UninstallSheet.swift"
  },
  {
@@ -4455,8 +6485,8 @@
   "file": "UninstallSheet.swift"
  },
  {
-  "zh": "全部先移进常新的备份，3 天内在「更新」页底部逐个撤销，原样放回。",
-  "en": "Everything goes into Freshen’s backup first. Undo any of them at the bottom of Updates within 3 days.",
+  "zh": "全部先移进常新的备份，3 天内在右上角的「记录」里逐个撤销，原样放回。",
+  "en": "Everything goes into Freshen’s backup first. Undo any of them in History within 3 days.",
   "file": "UninstallSheet.swift"
  },
  {
@@ -4510,8 +6540,8 @@
   "file": "UpdateLine.swift"
  },
  {
-  "zh": "版本号第一位变了，可能要新的许可证。点更新会先问你一句。",
-  "en": "The first version number changed; it may need a new license. You'll be asked first.",
+  "zh": "版本号第一位变了，可能要新的许可证。旧版本留 14 天，不合适能退回。",
+  "en": "The first version number changed; it may need a new license. The old version is kept for 14 days in case you want it back.",
   "file": "UpdateLine.swift"
  },
  {
@@ -4520,13 +6550,18 @@
   "file": "UpdateLine.swift"
  },
  {
+  "zh": "开发者没给它们签名，核对不了是谁做的。新版本只从它们自己程序里写着的地址取，旧版本留着能退回。",
+  "en": "Their developers don’t sign them, so Freshen can’t check who made them. New versions come only from addresses written in the apps themselves, and old versions are kept.",
+  "file": "UpdateLine.swift"
+ },
+ {
   "zh": "旧版本都原样留着，原因写在每一行下面。",
   "en": "The old versions are untouched; the reason is under each one.",
   "file": "UpdateLine.swift"
  },
  {
-  "zh": "这几个卡在了安全检查上，常新没换，旧版本都还在，原因写在每一行下面。能确认的点「仍然更新…」照样装，旧版本留 3 天可以还原；安装包本身有问题的只能跳过这一版。",
-  "en": "These stopped at a safety check, so Freshen left the old versions in place; the reason is under each one. Where you can, click Update Anyway… (the old version is kept 3 days); if the package itself is bad, skip this version.",
+  "zh": "这几个卡在了安全检查上，常新没换，旧版本都还在，原因写在每一行下面。能确认的点「仍然更新…」照样装，旧版本留着可以还原；安装包本身有问题的，从官网重新取一份。",
+  "en": "These stopped at a safety check, so Freshen left the old versions in place; the reason is under each one. Where you can, click Update Anyway… (the old version is kept); if the package itself is bad, get a fresh copy from its site.",
   "file": "UpdateLine.swift"
  },
  {
@@ -4670,11 +6705,6 @@
   "file": "InstallNew.swift"
  },
  {
-  "zh": "没有开发者签名",
-  "en": "No developer signature",
-  "file": "InstallNew.swift"
- },
- {
   "zh": "开发者证书已被 Apple 吊销",
   "en": "The developer certificate was revoked by Apple",
   "file": "InstallNew.swift"
@@ -4760,8 +6790,8 @@
   "file": "Installer.swift"
  },
  {
-  "zh": "下载到的文件和开发者签过名的那份对不上，没替换。多半是开发者发版时出了错",
-  "en": "The download doesn’t match what the developer signed; not replaced. Usually a mistake in the developer’s release",
+  "zh": "下载到的文件和开发者签过名的那份对不上，没替换。可以从官网重新取一份",
+  "en": "The download doesn’t match what the developer signed; not replaced. You can get a fresh copy from its site",
   "file": "Installer.swift"
  },
  {
@@ -4795,6 +6825,16 @@
   "file": "Installer.swift"
  },
  {
+  "zh": "你现在用的这份没有开发者签名，没法比对。这个包的签名是 %@",
+  "en": "Your current copy has no developer signature to compare with. This package is signed by %@",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "这个包没有开发者签名，常新没法证明它和现在这份出自同一个人",
+  "en": "This package has no developer signature, so Freshen can’t confirm it comes from the same developer",
+  "file": "Installer.swift"
+ },
+ {
   "zh": "已核对开发者，安装器已经打开，在里面点继续装完",
   "en": "Developer checked; finish in the Installer",
   "file": "Installer.swift"
@@ -4805,8 +6845,28 @@
   "file": "Installer.swift"
  },
  {
+  "zh": "你从官网下载的，核对代码签名",
+  "en": "Downloaded by you from its site; code signature checked",
+  "file": "Installer.swift"
+ },
+ {
   "zh": "SHA-512 一致",
   "en": "SHA-512 matches",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "SHA-256 一致",
+  "en": "SHA-256 matches",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "开发者换过更新密钥，新密钥一致，Apple 签名仍是同一个开发者",
+  "en": "The developer replaced their update key; the new key matches and the Apple signature is the same developer",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "和你现在用的不是同一个开发者签的",
+  "en": "not signed by the same developer as your copy",
   "file": "Installer.swift"
  },
  {
@@ -4830,6 +6890,16 @@
   "file": "Installer.swift"
  },
  {
+  "zh": "新旧两份都没有开发者签名，新版取自 %@",
+  "en": "Neither copy has a developer signature; the new one came from %@",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "新旧两份都没有开发者签名，用户已确认是从官网下的",
+  "en": "Neither copy has a developer signature; user confirmed it came from its site",
+  "file": "Installer.swift"
+ },
+ {
   "zh": "旧版没有开发者签名，新版由 %@ 签名",
   "en": "Old version was unsigned; new one is signed by %@",
   "file": "Installer.swift"
@@ -4837,6 +6907,11 @@
  {
   "zh": "开发者签名变了：%@ → %@，用户已确认",
   "en": "Developer changed: %@ → %@; user confirmed",
+  "file": "Installer.swift"
+ },
+ {
+  "zh": "开发者把 App 标识从 %@ 改成了 %@，新版取自 %@",
+  "en": "The developer changed the app’s ID from %@ to %@; the new version came from %@",
   "file": "Installer.swift"
  },
  {
@@ -5000,6 +7075,21 @@
   "file": "Settings.swift"
  },
  {
+  "zh": "iPhone 调试文件",
+  "en": "iPhone debugging files",
+  "file": "Space.swift"
+ },
+ {
+  "zh": "卸载",
+  "en": "uninstalled",
+  "file": "Space.swift"
+ },
+ {
+  "zh": "移走 %@ 项，共 %@",
+  "en": "Moved %@ items, %@",
+  "file": "Space.swift"
+ },
+ {
   "zh": "登录项与扩展",
   "en": "Login Items & Extensions",
   "file": "Startup.swift"
@@ -5013,11 +7103,6 @@
   "zh": "允许在后台",
   "en": "Allow in the Background",
   "file": "Startup.swift"
- },
- {
-  "zh": "卸载",
-  "en": "uninstalled",
-  "file": "Uninstall.swift"
  },
  {
   "zh": "移走 App 和 %@ 项残留，共 %@",
@@ -5050,9 +7135,19 @@
   "file": "Uninstall.swift"
  },
  {
+  "zh": "有几项没放回：原来的位置已经有新的文件。备份留到 %@，在「记录」里可以打开它。",
+  "en": "Some items weren’t put back because newer files are in their place. The backup is kept until %@; you can open it from History.",
+  "file": "Uninstall.swift"
+ },
+ {
   "zh": "撤销卸载，App 和设置放回原处",
   "en": "Uninstall undone",
   "file": "Uninstall.swift"
+ },
+ {
+  "zh": "开发者没有给它签名，常新核对不了是谁做的。新版本取自 %@，这个地址写在它自己的程序里。",
+  "en": "Its developer doesn’t sign it, so Freshen can’t check who made it. The new version comes from %@, an address written in the app itself.",
+  "file": "Verdict.swift"
  },
  {
   "zh": "主版本号 %@ → %@。可能需要新的许可证，用法可能有变化。",
@@ -5075,8 +7170,8 @@
   "file": "Verdict.swift"
  },
  {
-  "zh": "%@ %@ 是大版本更新：%@要安装吗？",
-  "en": "%@ %@ is a major update. %@ Install it?",
+  "zh": "%@ %@ %@：%@要安装吗？",
+  "en": "%@ %@ is %@. %@ Install it?",
   "file": "main.swift"
  },
  {
@@ -5090,8 +7185,8 @@
   "file": "main.swift"
  },
  {
-  "zh": "%@ 个 App；可直接装 %@ 个，大版本 %@ 个，新发布 %@ 个，App Store %@ 个，到官网下载 %@ 个",
-  "en": "%@ apps; %@ safe, %@ major, %@ new, %@ in App Store, %@ on developer sites",
+  "zh": "%@ 个 App；可直接装 %@ 个，大版本 %@ 个，新发布 %@ 个，没有开发者签名 %@ 个，App Store %@ 个，到官网下载 %@ 个",
+  "en": "%@ apps; %@ safe, %@ major, %@ new, %@ unsigned, %@ in App Store, %@ on developer sites",
   "file": "main.swift"
  },
  {
@@ -5120,8 +7215,8 @@
   "file": "main.swift"
  },
  {
-  "zh": "%@ %@ 是大版本更新：%@要安装吗？",
-  "en": "%@ is a major update. Install it?",
+  "zh": "%@ %@ %@：%@要安装吗？",
+  "en": "%@ is %@. Install it?",
   "file": "main.swift"
  },
  {
@@ -5140,7 +7235,7 @@
   "file": "main.swift"
  },
  {
-  "zh": "没有 %@ 可还原的记录（旧版本只保留 3 天）。",
+  "zh": "没有 %@ 可还原的记录（旧版本保留 3 天，大版本 14 天）。",
   "en": "Nothing to roll back for %@.",
   "file": "main.swift"
  },

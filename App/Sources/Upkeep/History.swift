@@ -149,8 +149,8 @@ struct HistoryPage: View {
 
     var subtitle: String {
         if model.records.isEmpty { return L10n.t("更新和还原都会记在这里。", "Updates and rollbacks appear here.") }
-        if restorable == 0 { return L10n.t("最近 3 天没有可还原的更新或卸载。", "Nothing to restore from the last 3 days.") }
-        return L10n.t("最近 3 天的 \(restorable) 次更新或卸载可以撤回。哪个不对劲，点开它看来历，或直接还原。", "\(restorable) updates or uninstalls from the last 3 days can be undone.")
+        if restorable == 0 { return L10n.t("现在没有可还原的更新或卸载。", "Nothing to restore right now.") }
+        return L10n.t("有 \(restorable) 次更新或卸载可以撤回。哪个不对劲，点开它看来历，或直接还原。", "\(restorable) updates or uninstalls can be undone.")
     }
 
     func empty(_ s: String) -> some View {
@@ -223,6 +223,11 @@ struct HistoryRow: View {
 /// 还原 / 撤销卸载的确认框（「记录」页和「更新」页底部共用）
 @MainActor
 func restoreAlert(_ r: Record, _ model: Model) -> Alert {
+    if r.leftover == true {
+        return Alert(title: Text(L10n.t("把 \(r.appName) 留下的文件放回去？", "Put back the files left by \(r.appName)?")),
+              primaryButton: .default(Text(L10n.t("放回", "Put Back"))) { Task { await model.rollback(r) } },
+              secondaryButton: .cancel(Text(L10n.t("取消", "Cancel"))))
+    }
     if r.kind == .uninstall {
         return Alert(title: Text(L10n.t("撤销卸载 \(r.appName)？", "Undo uninstalling \(r.appName)?")),
               message: Text(L10n.t("App 和它的设置、缓存放回原处，和卸载前一样。", "The app and its settings go back where they were.")),
@@ -248,9 +253,11 @@ func restoreFacts(_ r: Record) -> String {
 
 func recordVersions(_ r: Record) -> String {
     switch r.kind {
+    case .rollback where r.leftover == true: return L10n.t("留下的文件放回原处", "Leftover files put back")
     case .rollback where r.fromVersion == "—": return L10n.t("撤销卸载", "Uninstall undone")
     case .rollback: return L10n.t("还原 \(r.fromVersion) → \(r.toVersion)", "Restored \(r.fromVersion) → \(r.toVersion)")
     case .install: return L10n.t("新装 \(r.toVersion)", "Installed \(r.toVersion)")
+    case .uninstall where r.leftover == true: return L10n.t("清掉它留下的文件", "Leftover files removed")
     case .uninstall: return L10n.t("卸载 \(r.toVersion)", "Uninstalled \(r.toVersion)")
     case .update: return "\(r.fromVersion) → \(r.toVersion)"
     }
@@ -271,7 +278,7 @@ func recordMeta(_ r: Record) -> String {
 }
 
 func restoreLabel(_ r: Record) -> String {
-    r.kind == .uninstall ? L10n.t("撤销卸载…", "Undo Uninstall…") : L10n.t("还原到 \(r.fromVersion)…", "Restore \(r.fromVersion)…")
+    r.leftover == true ? L10n.t("放回…", "Put Back…") : r.kind == .uninstall ? L10n.t("撤销卸载…", "Undo Uninstall…") : L10n.t("还原到 \(r.fromVersion)…", "Restore \(r.fromVersion)…")
 }
 
 /// 卸载后原处没有 App 了：图标从备份里的那份取
@@ -330,6 +337,7 @@ struct RecordDetail: View {
             }
             HStack(spacing: 8) {
                 if r.canRollBack { Button(restoreLabel(r)) { askRestore() } }
+                if r.leftover == true, r.canRollBack, let b = r.backupPath { Button(L10n.t("打开备份", "Open Backup")) { model.reveal(b) } }
                 if FileManager.default.fileExists(atPath: r.path) { Button(L10n.t("在访达中显示", "Show in Finder")) { model.reveal(r.path) } }
             }
             .controlSize(.small)
@@ -342,13 +350,13 @@ struct RecordDetail: View {
     var uninstallBackup: String {
         if r.rolledBackAt != nil { return L10n.t("已撤销，放回原处", "Undone") }
         if r.canRollBack { return L10n.t("App 和设置都在备份里，留到 \(r.keptUntil.map(Fmt.day) ?? "—")", "App and settings kept until \(r.keptUntil.map(Fmt.day) ?? "—")") }
-        return L10n.t("已过 3 天，已删除", "Removed after 3 days")
+        return L10n.t("过了保留期，已删除", "Removed after the keep period")
     }
 
     var oldVersion: String {
         if r.canRollBack { return L10n.t("\(r.fromVersion)，留到 \(r.keptUntil.map(Fmt.day) ?? "—")", "\(r.fromVersion), kept until \(r.keptUntil.map(Fmt.day) ?? "—")") }
         if r.rolledBackAt != nil { return L10n.t("已还原", "Restored") }
-        return L10n.t("已过 3 天，已删除", "Removed after 3 days")
+        return L10n.t("过了保留期，已删除", "Removed after the keep period")
     }
 
     func row(_ k: String, _ v: String, color: Color = .primary) -> some View {

@@ -78,7 +78,7 @@ struct UninstallPage: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(L10n.t("卸载", "Uninstall")).font(UP.pageTitle)
+                    Text(L10n.t("卸载 App", "Uninstall")).font(UP.pageTitle)
                     Spacer(minLength: 16)
                     Picker("", selection: $order) {
                         Text(L10n.t("建议先看", "Suggested")).tag(Order.suggested)
@@ -89,8 +89,8 @@ struct UninstallPage: View {
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
                 }
                 Text(summary(candidates)).font(UP.small).foregroundStyle(.secondary).padding(.top, 4)
-                Text(L10n.t("App 连同它的设置、缓存一起移走，先放进常新的备份，3 天内能在「更新」页撤销。文稿和你自己的文件不动。",
-                            "Apps go with their settings and caches into Freshen’s backup first; undo in Updates within 3 days. Your documents are not touched."))
+                Text(L10n.t("App 连同它的设置、缓存一起移走，先放进常新的备份，3 天内能在右上角的「记录」里撤销。文稿和你自己的文件不动。",
+                            "Apps go with their settings and caches into Freshen’s backup first; undo in History within 3 days. Your documents are not touched."))
                     .font(UP.small).foregroundStyle(.secondary).padding(.top, 2)
 
                 if shown.isEmpty {

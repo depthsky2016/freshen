@@ -7,10 +7,14 @@ import Foundation
 public struct CheckSnapshot: Codable, Sendable {
     public var date: Date
     public var results: [CheckResult]
-    public init(date: Date, results: [CheckResult]) { self.date = date; self.results = results }
+    /// 哪一版常新查的。换了版本，找安装包的办法可能变了，旧结论不能接着用（12-26：0.11 查出的「到官网更新」在 0.12 里挂了一下午）
+    public var by: String?
+    public init(date: Date, results: [CheckResult], by: String? = CheckCache.build) { self.date = date; self.results = results; self.by = by }
 }
 
 public enum CheckCache {
+    public static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "" }
+
     public static var defaultFile: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("dev.local.freshen").appendingPathComponent("last-check.json")

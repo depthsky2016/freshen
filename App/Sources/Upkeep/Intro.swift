@@ -7,7 +7,7 @@ import UpkeepCore
 // 开场就在「这台 Mac」里发生，不另起一屏：
 // 1. 正中亮起用户自己的 Mac 和壁纸，装着的 App 从屏幕里出来，散在四周，先是灰的；
 // 2. 真的在查，查到一个亮一个，有新版本的带一圈绿；
-// 3. 查完，要换新版本的落到左上「更新」，跟着开机启动的落到右上「启动」，其余的收回电脑里；
+// 3. 查完，要换新版本的落进侧栏的「更新」，跟着开机启动的落进「启动」，其余的收回电脑里；
 // 4. 落定以后就是首页本身，正中一个「焕新这台 Mac」。
 // 动画就是第一次检查的等待时间；随时可以跳过；只放一次，帮助菜单里能再看。
 
@@ -103,6 +103,7 @@ final class FirstLook: ObservableObject {
     private var total = 0
     private var laid: (n: Int, size: CGSize, mac: CGRect, at: [CGPoint], icon: CGFloat)?
     func slots(_ size: CGSize, _ mac: CGRect) -> (at: [CGPoint], icon: CGFloat) {
+        if landing, let l = laid { return (l.at, l.icon) }   // 落定时电脑让位给侧栏，散着的图标不跟着跳
         let n = max(total, icons.count)
         if let l = laid, l.n == n, l.size == size, l.mac == mac { return (l.at, l.icon) }
         let s = FirstLookCanvas.slots(n, size: size, mac: mac)
@@ -162,21 +163,39 @@ extension Model {
     }
 }
 
-// MARK: - 落点：正中那台电脑、四角里的每个图标
+// MARK: - 落点：正中那台电脑、侧栏里的每一行
 
 struct LandingKey: PreferenceKey {
     static let mac = "mac"
+    static func dock(_ p: HomePage) -> String { "dock.\(p)" }
     static let defaultValue: [String: Anchor<CGRect>] = [:]
     static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) { value.merge(nextValue()) { a, _ in a } }
 }
-private struct LandingOn: EnvironmentKey { static let defaultValue = false }
-extension EnvironmentValues { var landingOn: Bool { get { self[LandingOn.self] } set { self[LandingOn.self] = newValue } } }
 
 extension View {
     func landing(_ id: String, _ on: Bool) -> some View { anchorPreference(key: LandingKey.self, value: .bounds) { on ? [id: $0] : [:] } }
 }
 
 // MARK: - 画面
+
+/// 铺满整个窗口的那一层：图标散在四周，落定时飞进侧栏
+struct IntroLayer: View {
+    @EnvironmentObject var model: Model
+    @ObservedObject private var tick = CheckTick.shared
+    @ObservedObject var look: FirstLook
+    let at: [String: CGRect]
+    var body: some View {
+        if let mac = at[LandingKey.mac] {
+            FirstLookCanvas(look: look, updates: Set(model.sortedUpdates.map(\.result.app.path)).union(tick.live.filter(\.value).map(\.key)), mac: mac, targets: targets)
+        }
+    }
+    var targets: [String: CGRect] {
+        var out: [String: CGRect] = [:]
+        if let r = at[LandingKey.dock(.startup)] { for w in model.startupToOffer.prefix(24) { if let p = w.path { out[p] = r } } }
+        if let r = at[LandingKey.dock(.updates)] { for u in model.sortedUpdates.prefix(24) { out[u.result.app.path] = r } }
+        return out
+    }
+}
 
 struct FirstLookCanvas: View {
     @ObservedObject var look: FirstLook
@@ -196,8 +215,8 @@ struct FirstLookCanvas: View {
     static func slots(_ n: Int, size: CGSize, mac: CGRect) -> (at: [CGPoint], icon: CGFloat) {
         guard n > 0 else { return ([], 0) }
         let c = CGPoint(x: mac.midX, y: mac.midY)
-        let words = CGRect(x: size.width / 2 - 330, y: 0, width: 660, height: mac.minY - 6)
-        let below = CGRect(x: size.width / 2 - 190, y: mac.maxY, width: 380, height: 78)   // 进度条
+        let words = CGRect(x: mac.midX - 330, y: 0, width: 660, height: mac.minY - 6)
+        let below = CGRect(x: mac.midX - 190, y: mac.maxY, width: 380, height: 78)   // 进度条
         var gap = 64.0
         while true {
             let icon = min(54, gap * 0.78), edge = icon / 2 + 10
@@ -237,7 +256,7 @@ struct FirstLookCanvas: View {
                 if let to = targets[ic.id] {
                     let k = easeInOut((land - 0.2 - Double(order % 16) * 0.025) / 0.8); order += 1
                     p = CGPoint(x: lerp(p.x, to.midX, k), y: lerp(p.y, to.midY, k) - sin(k * .pi) * 26)
-                    s = lerp(s, to.width, k); ring *= 1 - k
+                    s = lerp(s, to.width * 0.5, k); ring *= 1 - k; alpha *= 1 - clamp01((k - 0.86) / 0.14)
                 } else {
                     let k = easeInOut((land - Double((i * 37) % 100) / 100 * 0.3) / 0.75)
                     p = CGPoint(x: lerp(p.x, home.x, k), y: lerp(p.y, home.y, k))
@@ -251,7 +270,7 @@ struct FirstLookCanvas: View {
             for (n, id) in look.extra.keys.sorted().enumerated() {
                 guard let ic = look.extra[id], let to = targets[id] else { continue }
                 let k = easeInOut((land - 0.2 - Double(n % 16) * 0.025) / 0.8)
-                paint(&ctx, ic, CGPoint(x: lerp(home.x, to.midX, k), y: lerp(home.y, to.midY, k) - sin(k * .pi) * 26), lerp(10, to.width, k), clamp01(k * 5), 1, 0)
+                paint(&ctx, ic, CGPoint(x: lerp(home.x, to.midX, k), y: lerp(home.y, to.midY, k) - sin(k * .pi) * 26), lerp(10, to.width * 0.5, k), clamp01(k * 5) * (1 - clamp01((k - 0.86) / 0.14)), 1, 0)
             }
         }
     }

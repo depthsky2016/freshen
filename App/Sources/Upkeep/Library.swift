@@ -202,14 +202,14 @@ struct LibraryView: View {
             guard !model.installingAll else { return }
             model.ui(.install_selected); Task { await model.install(u) }
         case .confirm(let u):
-            if u.verdict.kind == .major { ask(u) } else { Task { await model.install(u) } }
+            if u.verdict.needsPerson { ask(u) } else { Task { await model.install(u) } }
         case .failed(let u, _):
             UpdateAction.run(u, model, ask: ask, allow: allow)
         case .appStore(_, let i):
             model.ui(.open_app_store)
             model.openAppStore(i.storeURL)
         case .site(_, let i):
-            if let u = i.homepage { model.ui(.open_site); NSWorkspace.shared.open(u) } else { selection = r.id }
+            if i.fallbackPage != nil || i.selfUpdates == true { model.handSite(r, i) } else { selection = r.id }
         default: selection = r.id
         }
     }
@@ -292,8 +292,8 @@ struct LibraryView: View {
             return [Section(id: "ups", title: L10n.t("有新版本", "Updates"), items: ups),
                     Section(id: "ask", title: L10n.t("需要确认", "Needs Review"), items: ask),
                     Section(id: "store", title: L10n.t("在 App Store 更新", "Update in the App Store"), items: store),
-                    Section(id: "site", title: L10n.t("到官网更新", "Update from the Developer’s Site"), items: site,
-                            hint: L10n.t("官网出了新版本。常新拿不到能核对的安装包，点开带你去下载页。", "The developer’s site has a newer version. Freshen can’t get a package it can verify, so it takes you to the download page.")),
+                    Section(id: "site", title: L10n.t("手动更新", "Update by Hand"), items: site,
+                            hint: L10n.t("常新拿不到它们的安装包。点开以后，打开它让它自己更新，或者从官网装。", "Freshen can’t get these installers. Open the app and let it update itself, or install from its site.")),
                     Section(id: "cur", title: L10n.t("已是最新", "Up to Date"), items: cur),
                     Section(id: "setapp", title: L10n.t("由 Setapp 更新", "Updated by Setapp"), items: setapp,
                             hint: L10n.t("这些是从 Setapp 装的，Setapp 会替你更新。", "Installed from Setapp, which keeps them updated."), foldable: true),
@@ -307,7 +307,7 @@ struct LibraryView: View {
                             hint: L10n.t("可以在设置的「更新规则」里改回来。", "Change this in Settings › Rules."), foldable: true)]
         case .updates: return [Section(id: "ups", title: L10n.t("可以更新", "Ready"), items: ups),
                                Section(id: "store", title: L10n.t("在 App Store 更新", "Update in the App Store"), items: store),
-                               Section(id: "site", title: L10n.t("到官网更新", "Update from the Developer’s Site"), items: site)]
+                               Section(id: "site", title: L10n.t("手动更新", "Update by Hand"), items: site)]
         case .confirm: return [Section(id: "ask", title: L10n.t("等你决定", "Your Call"), items: ask)]
         }
     }
@@ -427,7 +427,7 @@ struct AppTile: View {
         case .confirm(let u): return L10n.t("点一下更新到 \(u.info.version)（会先问你一句）", "Click to update to \(u.info.version)")
         case .failed: return L10n.t("点一下再试一次", "Click to try again")
         case .appStore: return L10n.t("点一下打开 App Store 更新", "Click to update in the App Store")
-        case .site(_, let i): return L10n.t("点一下到官网下载 \(i.version)", "Click to get \(i.version) from the developer’s site")
+        case .site(let r, let i): return model.handHint(r, i)
         default: return model.displayName(r.app)
         }
     }
@@ -466,6 +466,7 @@ struct AppTile: View {
     var line: String {
         switch state {
         case .update(let u): return "→ " + u.info.version
+        case .confirm(let u) where u.verdict.kind == .unsigned: return "→ " + u.info.version
         case .confirm(let u): return (u.verdict.kind == .major ? L10n.t("大版本 ", "Major ") : L10n.t("新发布 ", "New ")) + u.info.version
         case .working(_, let s, _): return stageText(s)
         case .done: return L10n.t("已换上新版", "Updated")
@@ -613,6 +614,7 @@ struct AppInspector: View {
     func kind(_ u: Update) -> String {
         switch u.verdict.kind {
         case .major: return L10n.t("大版本", "Major")
+        case .unsigned: return L10n.t("没有签名", "Unsigned")
         case .newRelease: return L10n.t("刚发布", "Fresh release")
         case .safe:
             let a = Version.components(u.result.app.version), b = Version.components(u.info.version)
@@ -623,6 +625,7 @@ struct AppInspector: View {
     func note(_ s: TileState) -> String? {
         switch s {
         case .confirm(let u):
+            if u.verdict.kind == .unsigned { return u.verdict.fact }
             if u.verdict.kind == .major { return L10n.t("大版本可能要新的许可证，用法也可能有变化，所以等你点头再装。", "A major version may need a new license, so it waits for you.") }
             return L10n.t("刚发布几天，发布满 3 天后会列入「有新版本」。", "Released recently; listed with updates after 3 days.")
         case .update(let u):
@@ -631,7 +634,7 @@ struct AppInspector: View {
         case .failed(_, let m): return m
         case .waiting: return L10n.t("新版本已下载并核对，App 退出后换上。", "Downloaded and checked; replaced when the app quits.")
         case .appStore: return L10n.t("这个 App 由 App Store 更新。", "This app updates through the App Store.")
-        case .site: return L10n.t("官网出了新版本。常新拿不到能核对的安装包，所以不替你装，带你去它的下载页。", "The developer’s site has a newer version. Freshen can’t get a package it can verify, so it takes you to the download page instead.")
+        case .site: return L10n.t("有新版本，但常新拿不到它的安装包。可以打开它让它自己更新，或者从官网装。", "There’s a new version, but Freshen can’t get its installer. Open the app and let it update itself, or install from its site.")
         case .other(let r): return SourceText.note(r.status)
         default: return nil
         }
@@ -645,7 +648,7 @@ struct AppInspector: View {
             }.disabled(model.installingAll)
         case .confirm(let u):
             PillButton(title: L10n.t("更新到 \(u.info.version)…", "Update to \(u.info.version)…"), prominent: true) {
-                if u.verdict.kind == .major { ask(u) } else { Task { await model.install(u) } }
+                if u.verdict.needsPerson { ask(u) } else { Task { await model.install(u) } }
             }
         case .working(_, let st, let f):
             VStack(alignment: .leading, spacing: 6) {
@@ -687,9 +690,8 @@ struct AppInspector: View {
             }
         case .site(_, let i):
             Stacked {
-                if let u = i.homepage {
-                    PillButton(title: L10n.t("到官网下载 \(i.version)", "Get \(i.version) from the Site"), prominent: true) { model.ui(.open_site); NSWorkspace.shared.open(u) }
-                }
+                PillButton(title: model.handHint(s.result, i), prominent: true) { model.handSite(s.result, i) }
+                if i.selfUpdates == true, i.fallbackPage != nil { PillButton(title: L10n.t("从官网装…", "Install from Its Site…")) { model.openSite([(s.result, i)]) } }
                 Menu(L10n.t("暂不更新", "Not Now")) {
                     Button(L10n.t("跳过这一版", "Skip This Version")) { model.ignoreManual(s.result, i, .version) }
                     Button(L10n.t("不再更新这个 App", "Never Update This App")) { model.ignoreManual(s.result, i, .app) }

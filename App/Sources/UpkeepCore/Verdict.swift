@@ -3,7 +3,7 @@ import Foundation
 /// 一次更新该不该直接装：可直接装 / 大版本要人确认 / 新发布先等几天。
 /// 只用能核对的事实判断（版本号、发布时间），不猜。
 public struct Verdict: Sendable, Hashable, Codable {
-    public enum Kind: String, Sendable, Codable { case safe, major, newRelease }
+    public enum Kind: String, Sendable, Codable { case safe, major, newRelease, unsigned }
     public let kind: Kind
     /// 新发布：最早自动安装的时间
     public let holdUntil: Date?
@@ -12,12 +12,17 @@ public struct Verdict: Sendable, Hashable, Codable {
     /// 一句事实
     public let fact: String
 
-    public var needsPerson: Bool { kind == .major }
+    public var needsPerson: Bool { kind == .major || kind == .unsigned }
 
     public static let holdDays: Double = 3
 
     public static func of(_ app: InstalledApp, _ info: UpdateInfo, now: Date = Date()) -> Verdict {
         let iv = Version.components(app.version), rv = Version.components(info.version)
+        // 没有开发者签名的，新旧没法比是不是同一个人做的：说清楚从哪取，用户勾了才装
+        if let t = info.trace {
+            return Verdict(kind: .unsigned, holdUntil: nil, label: L10n.t("没有签名", "Unsigned"),
+                           fact: L10n.t("开发者没有给它签名，常新核对不了是谁做的。新版本取自 \(t)，这个地址写在它自己的程序里。", "Its developer doesn’t sign it, so Freshen can’t check who made it. The new version comes from \(t), an address written in the app itself."))
+        }
         if let a = iv.first, let b = rv.first, b > a, !Version.looksLikeDate(iv), !Version.looksLikeDate(rv),
            !(a >= 2000 && b >= 2000) {    // 2025.x → 2026.x 这类按年份编号的不算大版本
             return Verdict(kind: .major, holdUntil: nil, label: L10n.t("大版本", "Major"),

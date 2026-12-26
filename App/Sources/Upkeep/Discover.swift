@@ -16,6 +16,13 @@ enum DiscoverSources {
         "voiceinput": ("https://dl.voiceinput.app/appcast.xml", "WmDaydtvU3BNq/uwy99XVscvffty42CT+u52/hhYhkA="),
         "shotbox": ("https://dl-box.gatheon.com/appcast.xml", "WmDaydtvU3BNq/uwy99XVscvffty42CT+u52/hhYhkA="),
         "filewise": ("https://dl-filewise.gatheon.com/appcast-slim.xml", "WmDaydtvU3BNq/uwy99XVscvffty42CT+u52/hhYhkA="),
+        "innerhours": ("https://dl.innerhours.app/appcast.xml", "iMCjwPz28MXaTzIqqrxmpB4GtVmA/xHsRPm3dW9mbHY="),
+    ]
+    /// 在售、还没进家族登记表的。登记表里有了同名的就用登记表那份
+    static let extra: [String: FamilyProduct] = [
+        "innerhours": FamilyProduct(platform: .mac, paid: true, name: ["zh": "Inner Hours", "en": "Inner Hours"],
+            tagline: ["zh": "时间花在哪个 App 上自动记下来，每天看得见", "en": "See where your time goes, tracked automatically"],
+            site: ["zh": "https://innerhours.app/zh-hans/", "en": "https://innerhours.app/"], bundleIds: ["com.gatheon.worklab"]),
     ]
     static let developer = "Gatheon"
     static func source(_ item: DiscoverItem) -> NewAppSource? {
@@ -47,8 +54,9 @@ enum DiscoverCatalog {
     /// 登记表里在售的产品，按登记顺序（JSON 对象无序，用固定顺序表兜底）
     static func load() -> [DiscoverItem] {
         guard let data = try? Data(contentsOf: FamilyCard.resourceDir.appendingPathComponent("family-v1.json")),
-              let reg = try? JSONDecoder().decode(FamilyRegistry.self, from: data) else { return [] }
-        let order = ["zapthen", "voiceinput", "shotbox", "filewise", "twinsub",
+              var reg = try? JSONDecoder().decode(FamilyRegistry.self, from: data) else { return [] }
+        reg.products.merge(DiscoverSources.extra) { listed, _ in listed }
+        let order = ["zapthen", "voiceinput", "shotbox", "filewise", "innerhours", "twinsub",
                      "voiceinput-ios", "screenstack", "screennote", "snapcal", "daylumen", "focusflow", "potpal", "signet", "geozine", "mindphant", "ahmo", "longgame"]
         let keys = reg.products.keys.sorted { (order.firstIndex(of: $0) ?? 999, $0) < (order.firstIndex(of: $1) ?? 999, $1) }
         return keys.compactMap { k in
@@ -426,7 +434,7 @@ final class AppJobs: ObservableObject {
 // 第十六轮方向 A「橱窗」（12-05 作者「主界面有点太过于简单，像 AI 了」→「用 A 橱窗」，推导见 product-thinking 第十六轮）：
 // 顶上一张整宽大横幅，底色取自图标自己的颜色，大图标斜放，下一张从右边露出一截，8 秒换一张；
 // 下面每组是一排横向翻页的卡片，第 4 张露出一截，组标题右边能翻页，也能一次装好这组里还没装的。
-// 我们自己做的 Mac App 分进各组，不单列；iPhone App 在设置里。每一项点开是介绍页（AppDetailView）。「我的 App」和「更新」两页不插推荐。
+// 我们自己做的 Mac App 单列一排（12-26 作者「严选里要加上我自己的产品推荐」；原来散在各组里，装过的又排在最后，看不见），分类页里照样有；iPhone App 在设置里。每一项点开是介绍页（AppDetailView）。「我的 App」和「更新」两页不插推荐。
 struct DiscoverView: View {
     private var model: Model { Model.current! }   // 只发动作，不订阅（见 Model.current）
     @ObservedObject private var lib = PickLibrary.shared
@@ -494,6 +502,8 @@ struct DiscoverView: View {
             } else if let c = lib.catalog {
                 let feats = featured(c)
                 if !feats.isEmpty { HeroCarousel(items: feats) { open($0) }.padding(.top, 4) }
+                let mine = oursEntries()
+                if !mine.isEmpty { Shelf(title: L10n.t("我们做的 App", "Made by Us"), apps: mine, bulk: false, open: open) { groupAsk = $0 } }
                 CategoryGrid(groups: c.groups.map { ($0, contents($0)) }.filter { !$0.1.all.isEmpty }, open: openCategory)
                 // 最近加入：只放装的人最多的 12 款（12-05 一次加了 100 多款，全放进来这一排就没法看）；各分类里照样列全
                 let recent = c.picks.filter { $0.isRecent() }
@@ -503,7 +513,7 @@ struct DiscoverView: View {
                 // 分组往下滚到了才建
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(c.groups) { g in
-                        let list = entries(in: g, c)
+                        let list = entries(in: g, c, mine: false)
                         if !list.isEmpty {
                             Shelf(title: g.displayTitle, apps: list, total: list.count + libraryMore(g, c), more: { openCategory(g) },
                                   open: open) { groupAsk = $0 }
@@ -517,9 +527,9 @@ struct DiscoverView: View {
     func open(_ a: ShelfApp) { model.ui(.open_pick_detail); detail = a }
 
     /// 一组里：目录的 App 和我们的 App 放在一起；没装的在前，装过的在后；我们的从第二位起隔三个放一个，不压在第一个
-    func entries(in g: PickGroup, _ c: PickCatalog) -> [ShelfApp] {
+    func entries(in g: PickGroup, _ c: PickCatalog, mine: Bool = true) -> [ShelfApp] {
         let picks = c.picks(in: g).map(ShelfApp.pick)
-        let ours: [ShelfApp] = (c.ours ?? []).filter { $0.group == g.id }.compactMap { o in
+        let ours: [ShelfApp] = !mine ? [] : (c.ours ?? []).filter { $0.group == g.id }.compactMap { o in
             items.first { $0.id == o.id && $0.product.platform != .ios }.map { ShelfApp.ours($0, o) }
         }
         let jobs = AppJobs.shared
@@ -841,6 +851,8 @@ private struct Shelf: View {
     /// 这一类一共几款（含软件库）；给了 more 就在标题旁放「全部 N 款」，点进分类页
     var total: Int = 0
     var more: (() -> Void)? = nil
+    /// 放不放「全部获取」
+    var bulk = true
     let open: (ShelfApp) -> Void
     let getAll: ([ShelfApp]) -> Void
     @ObservedObject private var jobs = AppJobs.shared
@@ -878,7 +890,7 @@ private struct Shelf: View {
                     Button(L10n.t("全部 \(total) 款", "See All \(total)"), action: more).buttonStyle(UPLink()).font(UP.small)
                 }
                 let m = missing
-                if m.count >= 2 {
+                if bulk, m.count >= 2 {
                     Button(L10n.t("全部获取（\(m.count)）", "Get All (\(m.count))")) { getAll(m) }
                         .buttonStyle(UPLink()).font(UP.small)
                 }

@@ -34,6 +34,8 @@ public struct Record: Codable, Identifiable, Sendable, Hashable {
     public var error: String?
     /// 新版改了名、是另一个 App（不随语言变的标记，用来判断不再自动重试）
     public var renamed: Bool?
+    /// 清的是删掉的 App 留下的文件，不是卸载一个 App（单独一个字段：旧版常新读到不认识的种类会整份读不出）
+    public var leftover: Bool?
 
     // 校验
     public var downloadURL: String?

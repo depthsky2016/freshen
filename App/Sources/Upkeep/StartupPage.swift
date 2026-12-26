@@ -25,15 +25,16 @@ struct StartupPage: View {
         let picks = model.startupOffer
         // 有建议关的，或者用户正在挑：出两个框
         let picking = query.isEmpty && model.startupResult == nil && picks.contains { model.startupSuggested($0) }
-        let rest = model.startup.owners.filter { match($0) && $0.kind != .script && ($0.kind != .gone || !$0.isOn) }
+        let rest = model.startup.owners.filter { match($0) && $0.kind != .script && $0.kind != .gone }
         // 正在挑的那几个不在下面再列一遍
         let asking = picking ? Set(picks.map(\.id)) : []
         let login = rest.filter { $0.startsAtLogin && !asking.contains($0.id) }, timed = rest.filter { !$0.startsAtLogin && $0.scheduled && !model.startupHeldOff($0) }
         let closed = rest.filter { w in model.startupHeldOff(w) || !w.startsAtLogin && !w.scheduled && w.items.contains { !$0.isOn && $0.when != .onDemand } }
+        let gone = model.startup.owners.filter { match($0) && $0.kind == .gone && !asking.contains($0.id) }
         let scripts = model.startup.owners.filter { match($0) && $0.kind == .script }
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                Text(L10n.t("启动", "Startup")).font(UP.pageTitle)
+                Text(L10n.t("开机启动", "Startup")).font(UP.pageTitle)
                 if !model.startupLoaded {
                     HStack(spacing: 8) { ProgressView().controlSize(.small); Text(L10n.t("正在看开机时会启动什么…", "Checking what starts with this Mac…")).font(UP.body).foregroundStyle(.secondary) }
                         .padding(.top, 24)
@@ -43,9 +44,11 @@ struct StartupPage: View {
                     folded("closed", L10n.t("开机不启动", "Doesn’t Start by Itself"), closed)
                     folded("timed", L10n.t("不随开机启动，定时在后台运行", "Runs on a Schedule"), timed,
                            note: L10n.t("多半是检查更新的小程序，跑几秒就退出。", "Mostly small update checkers that run for a few seconds and quit."))
+                    folded("gone", L10n.t("删掉的 App 留下的", "Left Behind by Deleted Apps"), gone,
+                           note: L10n.t("App 已经不在，启动文件还留着。关着的不会再运行，占不了什么地方。", "The apps are gone but their startup files remain. The ones that are off never run and take almost no space."))
                     folded("scripts", L10n.t("脚本和命令行工具", "Scripts and Command-Line Tools"), scripts,
                            note: L10n.t("你自己或开发工具装的，不属于某个 App。", "Installed by you or a developer tool, not part of any app."))
-                    if !query.isEmpty, rest.isEmpty, scripts.isEmpty { empty }
+                    if !query.isEmpty, rest.isEmpty, gone.isEmpty, scripts.isEmpty { empty }
                     if query.isEmpty { footer }
                 }
             }
@@ -329,7 +332,7 @@ struct StartupTile: View {
         Button(action: tap) {
             VStack(spacing: 5) {
                 StartupIcon(path: path, size: 48, kind: kind)
-                Text(name).font(UP.small).lineLimit(1).truncationMode(.middle)
+                Text(name).font(UP.small).lineLimit(2).multilineTextAlignment(.center)
                 Text(note.isEmpty ? " " : note).font(UP.tiny).foregroundStyle(warn ? UP.warning : .secondary).lineLimit(2).multilineTextAlignment(.center)
             }
             .padding(.vertical, 8).padding(.horizontal, 4).frame(maxWidth: .infinity)
@@ -380,8 +383,8 @@ struct StartupConfirm: ViewModifier {
         if !alive.isEmpty {
             out.append(L10n.t("现在开着的不受影响，下次开机起生效。", "Anything open now keeps running. This takes effect the next time you log in."))
             out.append(alive.allSatisfy { $0.kind == .script || $0.kind == .program }
-                ? L10n.t("文件留在原处，不会删；想恢复，在「启动」页打开它的开关。", "The files stay where they are. To undo, switch it back on in Startup.")
-                : L10n.t("App 本身不会删，要用时照常打开；想恢复，在「启动」页打开它的开关。", "The app stays where it is and opens as usual. To undo, switch it back on in Startup."))
+                ? L10n.t("文件留在原处，不会删；想恢复，在「开机启动」页打开它的开关。", "The files stay where they are. To undo, switch it back on in Startup.")
+                : L10n.t("App 本身不会删，要用时照常打开；想恢复，在「开机启动」页打开它的开关。", "The app stays where it is and opens as usual. To undo, switch it back on in Startup."))
         }
         let gone = a.owners.filter { $0.kind == .gone }.flatMap(model.startupTodo)
         if gone.contains(where: { !$0.movable() }) { out.append(L10n.t("装在系统文件夹里的启动文件不删，只是停用。", "Startup files in system folders are turned off, not removed.")) }

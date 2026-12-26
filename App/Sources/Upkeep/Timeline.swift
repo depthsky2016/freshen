@@ -29,6 +29,7 @@ struct TimelineView: View {
     @EnvironmentObject var model: Model
     let query: String
     let go: (HomePage) -> Void
+    let askAll: ([Update]) -> Void
     let ask: (Update) -> Void
     let allow: (Update) -> Void
     @State private var confirm: Record?
@@ -69,7 +70,7 @@ struct TimelineView: View {
                         }
                         .padding(.top, 10)
                     }
-                    if b.major.count + b.fresh.count > 0 { decideBlock(b).padding(.top, 34) }
+                    if b.major.count + b.fresh.count + b.unsigned.count > 0 { decideBlock(b).padding(.top, 34) }
                     if !b.decide.isEmpty {
                         VStack(alignment: .leading, spacing: 0) {
                             UpdateGroupHeader(title: L10n.t("要你决定", "Needs Your OK"), count: b.decide.count, note: UpdateCopy.decideNote)
@@ -167,10 +168,11 @@ struct TimelineView: View {
     /// 要你看一眼：大版本、刚发布，各一小块两列
     func decideBlock(_ b: UpdateBuckets) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            UpdateGroupHeader(title: L10n.t("要你看一眼", "Needs a Look"), count: b.major.count + b.fresh.count,
-                              note: L10n.t("这些不会自动装，看过再点。", "These won't install on their own."))
+            UpdateGroupHeader(title: L10n.t("你点了才装", "Only When You Say So"), count: b.major.count + b.fresh.count + b.unsigned.count,
+                              note: L10n.t("这些不会自动装。想要就一次装完，不合适的能退回。", "These never install on their own. Update them all in one go, and go back on any you don’t like."))
             if !b.major.isEmpty { subgroup(L10n.t("大版本", "Major versions"), UpdateCopy.majorNote, b.major) }
             if !b.fresh.isEmpty { subgroup(L10n.t("刚发布", "Just released"), UpdateCopy.freshNote, b.fresh) }
+            if !b.unsigned.isEmpty { subgroup(L10n.t("没有开发者签名", "No developer signature"), UpdateCopy.unsignedNote, b.unsigned) }
         }
     }
 
@@ -178,7 +180,12 @@ struct TimelineView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(title).font(UP.section)
-                Text(note).font(UP.small).foregroundStyle(.secondary)
+                Text(note).font(UP.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 12)
+                if rows.count > 1 {
+                    PillButton(title: L10n.t("更新这 \(rows.count) 个", "Update These \(rows.count)")) { if rows[0].verdict.kind == .major { askAll(rows) } else { Task { await model.installPicked(rows) } } }
+                        .disabled(model.installingAll)
+                }
             }
             TwoColumnPanel(items: rows, id: \.result.id) { UpdateLine(u: $0, ask: ask, allow: allow) }
         }

@@ -72,6 +72,10 @@ enum Env {
     static let snapshotStartupOpen = all["UPKEEP_SNAPSHOT_STARTUP_OPEN"] != nil
     /// 出图核对别的机型长什么样（填机型代号，如 Mac16,10）
     static let sceneModel = all["UPKEEP_SNAPSHOT_MODEL"]
+    /// 出图时换一张壁纸看底色
+    static let sceneWall = all["UPKEEP_SNAPSHOT_WALL"]
+    /// 出图核对模块页里展开的那一组：major、site、failed、timed、cap-control……
+    static let snapshotOpen = all["UPKEEP_SNAPSHOT_OPEN"]
     static let snapshotPermInspector = all["UPKEEP_SNAPSHOT_PERM_INSPECTOR"] != nil
 }
 

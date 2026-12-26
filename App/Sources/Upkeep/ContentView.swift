@@ -68,7 +68,7 @@ struct ResultCard: View {
     }
     var lines: [String] {
         var l: [String] = []
-        if run.installed > 0 { l.append(L10n.t("旧版本都留着，3 天内在下面「最近 3 天」里可以还原。", "Old versions are kept; restore from History within 3 days.")) }
+        if run.installed > 0 { l.append(L10n.t("旧版本都留着，哪个不合适，在「记录」里还原。", "Old versions are kept. Restore any of them from History.")) }
         if run.waiting > 0 && run.installed > 0 { l.append(L10n.t("\(run.waiting) 个正在运行，退出后自动换上。", "\(run.waiting) are running and update when you quit them.")) }
         if run.failed > 0 { l.append(L10n.t("\(run.failed) 个没装上，原因和办法在下方。", "\(run.failed) not installed; see below.")) }
         if run.already > 0 { l.append(L10n.t("\(run.already) 个其实已是最新，之后不再列出。", "\(run.already) were already current.")) }

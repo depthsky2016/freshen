@@ -30,7 +30,7 @@ public struct FamilyProduct: Codable, Equatable, Sendable {
     public var site: [String: String]
     public var bundleIds: [String]
     public var urlScheme: String?
-    /// nil = 所有界面语言；["en"] = 仅非中文界面（Liminon）
+    /// nil = 所有界面语言；["en"] = 仅非中文界面
     public var languages: [String]?
     public var regionsExclude: [String]
 

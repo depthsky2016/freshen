@@ -10,6 +10,8 @@ import UpkeepCore
 final class MacScene: ObservableObject {
     static let shared = MacScene()
     @Published private(set) var image: NSImage?
+    /// 屏幕上的那张壁纸：侧栏的 macOS 一行、macOS 那页都用它
+    @Published private(set) var wall: NSImage?
     private var key = "", running = false, again: Bool?
 
     /// fullDisk：给过「读所有文件」，壁纸放在哪都能读
@@ -21,17 +23,17 @@ final class MacScene: ObservableObject {
         let k = "\(ok ? url!.path : "system")|\(date)"
         if running { again = fullDisk; return }   // 正在画的时候又来了，画完再看一次
         guard k != key else { return }
-        let model = Env.sceneModel ?? MacScene.hardware(), wall = ok ? url : nil
+        let model = Env.sceneModel ?? MacScene.hardware(), wall = Env.sceneWall.map { URL(fileURLWithPath: $0) } ?? (ok ? url : nil)
         // 系统图标要在主线程取，取完交给后台画
         let own = Env.sceneModel == nil ? MacScene.cg(NSImage(named: NSImage.computerName)) : nil
-        if Env.snapshot { key = k; image = MacScene.draw(model, own, wall); return }
+        if Env.snapshot { key = k; image = MacScene.draw(model, own, wall); let p = MacScene.paper(wall, 900); self.wall = MacScene.wrap(p); return }
         running = true
         Task.detached(priority: .userInitiated) {
-            let i = MacScene.draw(model, own, wall)
+            let i = MacScene.draw(model, own, wall), p = MacScene.paper(wall, 900), w = MacScene.wrap(p)
             await MainActor.run {
                 self.running = false; self.key = k
                 defer { if let f = self.again { self.again = nil; self.load(fullDisk: f) } }
-                withAnimation(self.image == nil ? .easeOut(duration: 0.25) : .easeInOut(duration: 0.6)) { self.image = i }
+                withAnimation(self.image == nil ? .easeOut(duration: 0.25) : .easeInOut(duration: 0.6)) { self.image = i; self.wall = w }
             }
         }
     }
@@ -40,7 +42,7 @@ final class MacScene: ObservableObject {
         let type = UTType(tag: model, tagClass: UTTagClass(rawValue: "com.apple.device-model-code"), conformingTo: nil)
         let kind = type?.identifier ?? ""
         guard let device = own ?? type.flatMap({ cg(NSWorkspace.shared.icon(for: $0)) }) else { return nil }
-        let paper = wall.flatMap { MacPortrait.wallpaper($0) } ?? MacPortrait.wallpaper(URL(fileURLWithPath: "/System/Library/CoreServices/DefaultDesktop.heic"))
+        let paper = paper(wall)
         if let s = MacPortrait.screen(of: device, light: kind.contains("imac")) { return wrap(MacPortrait.compose(device: device, screen: s, wallpaper: paper)) }
         // 没有屏幕的 Mac（mini、Studio、Pro）：旁边配一台显示器
         if !kind.contains("macbook"), !kind.contains("imac"),
@@ -50,6 +52,9 @@ final class MacScene: ObservableObject {
         return wrap(MacPortrait.trimmed(device))
     }
 
+    nonisolated static func paper(_ wall: URL?, _ side: Int = 1800) -> CGImage? {
+        wall.flatMap { MacPortrait.wallpaper($0, max: side) } ?? MacPortrait.wallpaper(URL(fileURLWithPath: "/System/Library/CoreServices/DefaultDesktop.heic"), max: side)
+    }
     nonisolated static func wrap(_ c: CGImage?) -> NSImage? { c.map { NSImage(cgImage: $0, size: NSSize(width: $0.width / 2, height: $0.height / 2)) } }
     nonisolated static func cg(_ i: NSImage?) -> CGImage? {
         var r = CGRect(x: 0, y: 0, width: 1024, height: 1024)

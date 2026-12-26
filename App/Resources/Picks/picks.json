@@ -1,6 +1,6 @@
 {
- "version": 4,
- "updated": "2026-12-05",
+ "version": 5,
+ "updated": "2026-12-26",
  "groups": [
   {
    "id": "daily",
@@ -182,6 +182,28 @@
    "usesEn": [
     "Rename files with meaningless names",
     "File them into the right folders automatically"
+   ]
+  },
+  {
+   "id": "innerhours",
+   "group": "tools",
+   "about": "自动记下每天在哪些 App 和网站上花了多久，把一天画成一座山，周和月也能翻着看。记录留在你的 Mac 上。我们自己做的。",
+   "aboutEn": "Tracks the time you spend in each app and website, and draws every day as a mountain. The record stays on your Mac. Made by us.",
+   "uses": [
+    "看看今天的时间都去了哪",
+    "翻看过去几周、几个月",
+    "把别的计时软件里的记录搬进来"
+   ],
+   "usesEn": [
+    "See where today went",
+    "Look back over weeks and months",
+    "Bring in history from other time trackers"
+   ],
+   "notes": [
+    "付费 App，先免费用 30 天"
+   ],
+   "notesEn": [
+    "A paid app with a 30-day free trial"
    ]
   },
   {

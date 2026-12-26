@@ -24,6 +24,16 @@ final class InstallNewTests: XCTestCase {
         catch Installer.InstallError.shell { }
     }
 
+    /// Inner Hours 从自己的更新源真下载、验签、装进临时目录
+    func testInstallsInnerHours() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["UPKEEP_NET_TEST"] != nil)
+        let dir = try tmp(); defer { try? FileManager.default.removeItem(at: dir) }
+        let s = NewAppSource(name: "Inner Hours", bundleIDs: ["com.gatheon.worklab"], feed: URL(string: "https://dl.innerhours.app/appcast.xml")!,
+                             teamID: "295NB7L9NZ", edKey: "iMCjwPz28MXaTzIqqrxmpB4GtVmA/xHsRPm3dW9mbHY=")
+        let app = try await Installer.shared.installNew(s, destDir: dir, record: false)
+        XCTAssertEqual(Inventory.read(app)?.bundleID, "com.gatheon.worklab")
+    }
+
     func testRejectsWrongTeamAndWrongKey() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["UPKEEP_NET_TEST"] != nil)
         let dir = try tmp(); defer { try? FileManager.default.removeItem(at: dir) }
