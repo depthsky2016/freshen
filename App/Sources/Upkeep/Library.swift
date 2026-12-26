@@ -571,7 +571,7 @@ struct AppInspector: View {
                     } else if !w.reopenable.isEmpty {
                         Button(L10n.t("开回开机启动", "Turn On at Startup")) { dismiss(); Task { await model.turnOnStartup([w]) } }.disabled(model.startupBusy || model.freshBusy)
                     } else if w.startsAtLogin {
-                        Button(L10n.t("在系统设置里关开机启动", "Turn Off Startup in System Settings")) { model.openLoginSettings() }
+                        Button(L10n.t("在系统设置里关开机启动", "Turn Off Startup in System Settings")) { model.guideStartup([w], on: false) }
                     }
                 }
                 if Installer.canUninstall(r.app) {

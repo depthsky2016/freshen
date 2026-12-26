@@ -36,7 +36,7 @@ public enum PasswordRun {
     public static func decode(_ data: Data) -> [PrivOp]? {
         guard let wire = try? JSONDecoder().decode([[String]].self, from: data) else { return nil }
         let ops = wire.compactMap(PrivOp.init(wire:))
-        return ops.count == wire.count && !ops.isEmpty ? ops : nil
+        return ops.count == wire.count && !ops.isEmpty && ops.allSatisfy { PluginOps.check($0, home: NSHomeDirectory()) == nil } ? ops : nil
     }
 
     /// 子进程入口（main.swift）：只有父进程是同一个可执行文件时才跑

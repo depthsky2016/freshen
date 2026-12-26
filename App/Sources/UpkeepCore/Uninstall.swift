@@ -163,6 +163,10 @@ extension Installer {
               orig.canRollBack, let boxPath = orig.backupPath else {
             throw InstallError.shell(L10n.t("备份已经不在了，无法还原", "The backup is gone"))
         }
+        if boxPath.hasPrefix(Addons.box + "/") {
+            guard let run = passwordRunner else { throw InstallError.permissionDenied(orig.path) }
+            return try unstow(orig, run: run)
+        }
         let box = URL(fileURLWithPath: boxPath)
         guard let d = try? Data(contentsOf: box.appendingPathComponent("manifest.json")),
               let manifest = try? JSONSerialization.jsonObject(with: d) as? [String: String] else {

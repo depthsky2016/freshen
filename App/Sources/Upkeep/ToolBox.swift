@@ -439,7 +439,7 @@ struct ToolNote: View {
                 }
                 say(more).foregroundStyle(.secondary)
                 HStack(spacing: 14) {
-                    if go { Button(L10n.t("打开网络设置", "Open Network Settings")) { if let u = URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension") { NSWorkspace.shared.open(u) } }.buttonStyle(UPLink()) }
+                    if go, let g = GuideTask.network(r, then: { box.checkNet() }) { Button(L10n.t("带我去设置", "Show Me How")) { SystemGuide.shared.start(g) }.buttonStyle(UPLink()) }
                     if r == .signIn { Button(L10n.t("打开登录页", "Open Sign‑In Page")) { if let u = URL(string: "http://captive.apple.com") { NSWorkspace.shared.open(u) } }.buttonStyle(UPLink()) }
                     if !isFine(r) { Button(L10n.t("再查一次", "Check Again")) { box.checkNet() }.buttonStyle(UPLink()) }
                 }

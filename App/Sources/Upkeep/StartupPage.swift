@@ -448,7 +448,7 @@ struct StartupSwitch: View {
             .toggleStyle(.switch).controlSize(.small).labelsHidden().tint(UP.accent).disabled(model.startupBusy || model.freshBusy)
             .accessibilityLabel(model.startupName(w))
         } else if w.kind != .gone {
-            Button(on ? L10n.t("去系统设置关", "System Settings") : L10n.t("去系统设置开", "System Settings")) { model.openLoginSettings() }.buttonStyle(UPLink()).font(UP.small)
+            Button(on ? L10n.t("带我去关", "Show Me How") : L10n.t("带我去开", "Show Me How")) { model.guideStartup([w], on: !on) }.buttonStyle(UPLink()).font(UP.small)
         }
     }
 }

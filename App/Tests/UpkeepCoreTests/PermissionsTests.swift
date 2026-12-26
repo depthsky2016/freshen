@@ -213,6 +213,11 @@ final class PermissionsTests: XCTestCase {
         XCTAssertEqual(zh[.screen], "屏幕录制", "旧系统没有新键时退到旧键")
         XCTAssertNil(zh[.microphone], "表里没有的不编")
 
+        let new = ["ACCESSIBILITY_APPS": "无障碍", "ACCESSIBILITY": "系统与App保护覆盖", "ACCESSIBILITY_ROW_GLOBAL": "控制整台Mac和所有App"]
+        XCTAssertEqual(SystemNames.names(in: new)[.control], "系统与App保护覆盖", "27.3 起能控制电脑的 App 在另一页")
+        XCTAssertTrue(SystemNames.isList(new))
+        XCTAssertFalse(SystemNames.isList(["ACCESSIBILITY_APPS": "辅助功能"]), "旧系统还是一排开关")
+
         let en = SystemNames.load(url: url, languages: ["en-US"])
         XCTAssertEqual(en[.screen], "Screen & System Audio Recording", "有新键时用新键")
         XCTAssertEqual(en[.keyboard], "Input Monitoring")

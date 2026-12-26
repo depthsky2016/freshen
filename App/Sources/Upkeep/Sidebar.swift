@@ -37,7 +37,7 @@ struct Sidebar: View {
     @EnvironmentObject var model: Model
     @ObservedObject private var scene = MacScene.shared
     @ObservedObject private var box = ToolBox.shared
-    static let parts: [HomePage] = [.updates, .startup, .space, .speed, .permissions, .uninstall, .system, .tools]
+    static let parts: [HomePage] = [.updates, .startup, .space, .speed, .permissions, .uninstall, .addons, .system, .tools]
     /// 从上到下，⌘1 到 ⌘0
     static let all: [HomePage] = [.mac] + parts + [.discover, .home]
     static let width: CGFloat = 208
@@ -47,7 +47,7 @@ struct Sidebar: View {
 
     var body: some View {
         GeometryReader { g in
-            let tight = g.size.height < 560
+            let tight = g.size.height < 660
             VStack(spacing: tight ? 1 : 3) {
                 row(.mac, tight)
                 Color.clear.frame(height: tight ? 4 : 10)
@@ -84,6 +84,7 @@ struct Sidebar: View {
         case .permissions: return L10n.t("隐私权限", "Permissions")
         case .uninstall: return L10n.t("卸载 App", "Uninstall")
         case .tools: return L10n.t("常用工具", "Quick Tools")
+        case .addons: return L10n.t("系统插件", "Add-ons")
         default: return "macOS"
         }
     }
@@ -97,6 +98,7 @@ struct Sidebar: View {
         case .startup: return model.freshBusy && model.startupBusy ? .busy : (run?.startup ?? 0) > 0 ? .done : .none
         case .space: return model.spaceBusy ? .busy : (run?.freed ?? 0) > 0 ? .done : .none
         case .speed: return model.speedQuitting ? .busy : model.boost?.won == true ? .done : .none
+        case .addons: return model.addonsBusy ? .busy : .none
         case .uninstall: return model.uninstalling != nil ? .busy : .none
         default: return .none
         }
@@ -113,6 +115,7 @@ struct Sidebar: View {
         case .speed: return model.speedTop != nil && (model.memoryTight || !model.speedIdle.isEmpty || !model.speedBusy.isEmpty)
         case .permissions: return model.permissionAccess == .ready && model.idleHolding > 0
         case .uninstall, .tools: return false
+        case .addons: return (model.addons?.goneCount ?? 0) > 0
         default: return !model.issuesShown.isEmpty
         }
     }
@@ -161,6 +164,11 @@ struct Sidebar: View {
             if model.footprints.isEmpty || (n == 0 && model.measuring) { return look }
             return n > 0 ? L10n.t("\(n) 个久未打开", "\(n) unused") : L10n.t("都在用", "All in use")
         case .tools: return ToolBox.shared.line
+        case .addons:
+            guard let a = model.addons else { return look }
+            if model.addonsBusy { return L10n.t("正在拿掉", "Removing") }
+            let n = a.goneCount + a.clear.filter { $0.why == .dead }.count
+            return n > 0 ? L10n.t("\(n) 个没用了", "\(n) left behind") : L10n.t("没有多余的", "Nothing extra")
         default:
             guard model.macVersion != nil else { return look }
             let n = model.issuesShown.count

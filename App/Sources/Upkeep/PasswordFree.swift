@@ -26,7 +26,7 @@ enum PasswordFree {
         guard bundled else { return false }
         Telemetry.shared.track(.ui(.password_free_on))
         if service.status != .enabled { try? service.register() }
-        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        if service.status == .requiresApproval { Task { @MainActor in SystemGuide.shared.start(.helper { NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp) }) } }
         return service.status == .enabled
     }
 
@@ -58,6 +58,12 @@ enum PasswordFree {
     nonisolated static func quiet(_ ops: [PrivOp]) -> Bool {
         serial.lock(); defer { serial.unlock() }
         if isOn, viaHelper(ops) == true { return true }
+        return viaPassword(ops)
+    }
+
+    /// 系统插件只走这一条：每次都由用户自己输密码
+    nonisolated static func password(_ ops: [PrivOp]) -> Bool {
+        serial.lock(); defer { serial.unlock() }
         return viaPassword(ops)
     }
 

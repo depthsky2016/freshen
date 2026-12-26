@@ -337,8 +337,8 @@ struct RevokeSettingsLink: View {
     @EnvironmentObject var model: Model
     let e: RevokeEntry
     var body: some View {
-        if let c = e.caps.first {
-            Button(L10n.t("去系统设置", "System Settings")) { model.ui(.permission_open_settings); NSWorkspace.shared.open(c.settingsURL) }
+        if !e.caps.isEmpty {
+            Button(L10n.t("重新允许", "Allow Again")) { model.ui(.permission_open_settings); SystemGuide.shared.start(.allow(e, model: model)) }
                 .buttonStyle(UPLink()).font(UP.small)
                 .help(L10n.t("要重新打开这项权限，在系统设置里把它的开关打开", "To turn this permission back on, switch it on in System Settings"))
         }

@@ -349,8 +349,8 @@ extension MacDetail {
                 if !narrow { Spacer(minLength: 8) }
                 let side = narrow ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(alignment: .trailing, spacing: 9))
                 side {
-                    if let s = i.settings, let u = URL(string: "x-apple.systempreferences:" + s) {
-                        Button(L10n.t("去设置", "Open Settings")) { model.ui(.system_fix); NSWorkspace.shared.open(u) }.buttonStyle(PillStyle()).fixedSize()
+                    if let g = GuideTask.fix(i, model: model) {
+                        Button(L10n.t("带我去设置", "Show Me How")) { model.ui(.system_fix); SystemGuide.shared.start(g) }.buttonStyle(PillStyle()).fixedSize()
                     }
                     link(L10n.t("不再提", "Don’t Show Again")) { withAnimation(.snappy(duration: 0.25)) { model.skipIssue(i) } }
                 }

@@ -26,7 +26,7 @@ public enum TelemetryEvent {
         case tab_permissions, permission_filter, permission_grant_access, permission_open_settings, permission_overview, permission_table, permission_relaunch, permission_grant_drag, permission_grant_reopen
         case tab_mac, fresh_all, mac_idle_apps, mac_permissions
         case open_to_update
-        case tab_speed, speed_quit, speed_startup_off, speed_boost, speed_reopen, speed_eject, speed_awake_quit, speed_intel_site, speed_autoquit_on, speed_autoquit_off, space_big, space_shots, space_twice, space_trash_empty, space_twins, space_mac_installer, select_group, site_window, site_browser, site_install, site_skip, tab_space, space_clear, space_sort, space_downloads, tab_system, system_fix
+        case tab_speed, speed_quit, speed_startup_off, speed_boost, speed_reopen, speed_eject, speed_awake_quit, speed_intel_site, speed_autoquit_on, speed_autoquit_off, space_big, space_shots, space_twice, space_trash_empty, space_twins, space_mac_installer, select_group, site_window, site_browser, site_install, site_skip, tab_space, space_clear, space_sort, space_downloads, tab_system, system_fix, tab_addons, addon_clear, addon_settings, addon_browser, addon_keep, guide_start, guide_done
         case tab_startup, startup_open_settings, startup_show_scripts, startup_grant, startup_clean, startup_quit_now, startup_undo_all
         case menubar_open_main, menubar_update_all, menubar_check, menubar_quit, open_from_notification, login_prompt_yes, login_prompt_no
         case tab_tools, menubar_show, tool_awake, tool_mic, tool_wrap, tool_wrap_reopen, tool_drives, tool_wipe, tool_net, tool_ip, tool_check, tool_battery, tool_color, tool_copy, tool_recent, tool_recent_open

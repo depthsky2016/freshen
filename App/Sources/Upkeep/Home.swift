@@ -9,7 +9,7 @@ import UpkeepCore
 
 // 记录是安全网，不占导航：最近 3 天的在「更新」清单底部，全部的在右上角时钟按钮和 ⌘Y（12-04 23:1x 作者「记录就应该藏起来」）。
 // 第三十五轮（12-26 作者「变成一个侧边栏那种，点不同的栏切换不同的模块」）：顶上三个标签和底座并成左边一条侧栏，见 Sidebar.swift。
-enum HomePage: Hashable, CaseIterable { case mac, discover, home, updates, permissions, startup, uninstall, history, speed, space, system, tools }
+enum HomePage: Hashable, CaseIterable { case mac, discover, home, updates, permissions, startup, uninstall, history, speed, space, system, tools, addons }
 // 打开先看「这台 Mac」（第二十五轮，12-24 作者「把 Mac 常新这个概念做掉」）；更新、启动、权限、卸载的完整清单从各自模块里点进去，左上角返回。
 let tabPages: [HomePage] = [.mac, .discover, .home]
 extension HomePage { var tab: HomePage { tabPages.contains(self) ? self : .mac } }
@@ -106,12 +106,12 @@ struct HomeView: View {
                 case .uninstall: model.ui(.tab_uninstall)
                 case .permissions: model.ui(.tab_permissions)
                 case .startup: model.ui(.tab_startup)
-                case .speed, .space, .system, .tools: break   // 只在「这台 Mac」里点开，不单独成页
+                case .speed, .space, .system, .tools, .addons: break   // 只在「这台 Mac」里点开，不单独成页
                 }
             }
             .background {
                 // ⌘1 到 ⌘0 从上到下切换侧栏，⌘Y 打开记录（和 Safari 的历史记录同一个键）
-                ForEach(Array(Sidebar.all.enumerated()), id: \.offset) { i, p in
+                ForEach(Array(Sidebar.all.prefix(10).enumerated()), id: \.offset) { i, p in
                     Button("") { open(p) }.keyboardShortcut(KeyEquivalent(Character("\((i + 1) % 10)")), modifiers: .command).hidden()
                 }
                 Button("") { page = .history }.keyboardShortcut("y", modifiers: .command).hidden()
@@ -205,6 +205,7 @@ struct HomeView: View {
         case .space: model.ui(.tab_space)
         case .system: model.ui(.tab_system)
         case .tools: model.ui(.tab_tools)
+        case .addons: model.ui(.tab_addons)
         default: break
         }
         if tabPages.contains(p), p != .mac { page = p; return }
@@ -222,7 +223,7 @@ struct HomeView: View {
 
     @ViewBuilder var detail: some View {
         switch page {
-        case .mac, .speed, .space, .system, .tools: MacPage(go: { page = $0 }, open: open, ask: { asking = .major($0) }, allow: { asking = .override($0) }, look: look)
+        case .mac, .speed, .space, .system, .tools, .addons: MacPage(go: { page = $0 }, open: open, ask: { asking = .major($0) }, allow: { asking = .override($0) }, look: look)
         case .home: library
         case .updates: TimelineView(query: query, go: { page = $0 }, askAll: { asking = .majors($0) }, ask: { asking = .major($0) }, allow: { asking = .override($0) })
         case .history: HistoryPage()

@@ -20,6 +20,7 @@ extension HomePage {
         case .speed: return "gauge.with.dots.needle.67percent"
         case .permissions: return "hand.raised.fill"
         case .tools: return "switch.2"
+        case .addons: return "puzzlepiece.extension.fill"
         default: return "trash.fill"
         }
     }
@@ -50,6 +51,7 @@ extension HomePage {
         case .permissions: return "permissions"
         case .uninstall: return "uninstall"
         case .tools: return "tools"
+        case .addons: return "addons"
         default: return nil
         }
     }

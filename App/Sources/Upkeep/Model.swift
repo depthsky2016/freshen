@@ -169,6 +169,7 @@ final class Model: ObservableObject {
             if !now.isEmpty, now != from { notice = L10n.t("常新已自动更新到 \(now)。", "Freshen updated itself to \(now).") }
         }
         installer.privilegedRunner = { ops in PasswordFree.run(ops) }
+        installer.passwordRunner = { ops in PasswordFree.password(ops) }
         checker.useStaleCatalog = true
         if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil { installer.restorePending() }
         // 上次检查的结果先摆出来（见 CheckCache）。出图自检不用，它每次都现查
@@ -293,6 +294,20 @@ final class Model: ObservableObject {
     @Published var aside: Set<String> = []
     /// 腾空间：找到的、用户不想清的、正在清
     @Published var spaceItems: [Space.Item] = []
+    /// 系统插件：nil 是还没看过
+    @Published var addons: Addons.Overview?
+    @Published var browsers: [BrowserAddons] = []
+    /// 替他勾上、他又去掉的；说不准是谁的里他自己勾的
+    @Published var addonsKept: Set<String> = []
+    @Published var addonsAsked: Set<String> = []
+    /// 还在用的 App 里他点了要拿掉的：主人#栏
+    @Published var addonsUsed: Set<String> = []
+    static let addonsFamiliarKey = "addons.familiar"
+    @Published var addonsFamiliar = Set(UserDefaults.standard.stringArray(forKey: Model.addonsFamiliarKey) ?? [])
+    @Published var addonsLooking = false
+    @Published var addonsBusy = false
+    @Published var addonResult: AddonResult?
+    var addonsSeen: Date?
     @Published var spaceSkip = Set(UserDefaults.standard.stringArray(forKey: Model.spaceSkipKey) ?? [])
     @Published var spaceDownloads = UserDefaults.standard.bool(forKey: Model.spaceDownloadsKey)
     @Published var spaceLooking = false
@@ -1082,7 +1097,12 @@ final class Model: ObservableObject {
         revokes = PermissionLog.shared.all()
         Telemetry.shared.track(.permissionRevoke(apps: entries.count, caps: taken, refused: refused, idleLeft: idleHolding))
         if refused > 0 {
-            notice = L10n.t("有 \(refused) 项系统没让收回，可以到系统设置里关掉。", "macOS refused \(refused) of them. You can turn those off in System Settings.")
+            notice = L10n.t("有 \(refused) 项系统没让收回，跟着旁边的小窗关掉。", "macOS refused \(refused) of them. Follow the small window to turn those off.")
+            let left = items.compactMap { i -> GuideTask.Access? in
+                let still = (permissions.apps[i.path]?.held ?? []).intersection(i.caps)
+                return still.isEmpty ? nil : .init(id: i.path, name: i.name, path: i.path, caps: still)
+            }
+            SystemGuide.shared.start(.revoke(left, model: self))
         } else if entries.count == 1, let one = entries.first {
             notice = asks
                 ? L10n.t("已收回 \(one.appName) 的权限。它下次要用时，系统会重新问你。", "Permissions taken back from \(one.appName). macOS asks again the next time it needs them.")
@@ -1205,7 +1225,9 @@ final class Model: ObservableObject {
     func restoreUninstall(_ rec: Record) async {
         do {
             _ = try await Task.detached { try Installer.shared.restoreUninstall(rec.id) }.value
-            notice = L10n.t("\(rec.appName) 已放回原处，设置也一起放回了。", "\(rec.appName) is back, with its settings.")
+            notice = rec.backupPath?.hasPrefix(Addons.box) == true ? L10n.t("\(rec.appName) 的东西已放回，重启后生效。", "\(rec.appName) items are back. Restart to use them.")
+                : L10n.t("\(rec.appName) 已放回原处，设置也一起放回了。", "\(rec.appName) is back, with its settings.")
+            addonsSeen = nil
             reloadRecords()
             refreshBackupSize()
             await check()

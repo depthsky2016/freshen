@@ -30,6 +30,7 @@ struct MacDetail: View {
             case .space: space
             case .system: system
             case .tools: tools
+            case .addons: addonsPage
             default: updates
             }
         }
@@ -365,9 +366,9 @@ struct MacDetail: View {
         let on = isOn(w), can = canSwitch(w), offered = model.startupToOffer.contains { $0.id == w.id }
         return IconPick(path: w.path ?? "", name: model.startupName(w), note: startupNote(w, on), kind: w.kind, size: size,
                  warn: on && (model.isStartupBack(w) || model.isStartupIdle(w)), picked: can ? (offered ? model.startupOff(w) : picks.startup[w.id] == on) : nil, fades: false,
-                 hint: can ? (w.kind == .gone ? L10n.t("清掉", "Remove") : on ? L10n.t("关掉", "Turn Off") : L10n.t("开回", "Turn On")) : w.kind == .gone ? nil : L10n.t("去系统设置", "Open Settings"), keepsNote: true) {
+                 hint: can ? (w.kind == .gone ? L10n.t("清掉", "Remove") : on ? L10n.t("关掉", "Turn Off") : L10n.t("开回", "Turn On")) : w.kind == .gone ? nil : on ? L10n.t("带我去关", "Show Me How") : L10n.t("带我去开", "Show Me How"), keepsNote: true) {
             if offered { model.startupChosen[w.id] = !model.startupOff(w) }
-            else if can { picks.startup[w.id] = picks.startup[w.id] == on ? nil : on } else if w.kind != .gone { model.openLoginSettings() }
+            else if can { picks.startup[w.id] = picks.startup[w.id] == on ? nil : on } else if w.kind != .gone { model.guideStartup([w], on: !on) }
         }
     }
 
@@ -590,11 +591,11 @@ struct MacDetail: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: size + 28, maximum: size + 66), spacing: 4, alignment: .top)], alignment: .leading, spacing: 8, content: content).padding(.horizontal, flush ? -18 : 0)
     }
 
-    func wall<H: View, C: View>(_ title: String, _ n: Int, note: String? = nil, @ViewBuilder _ trailing: () -> H, @ViewBuilder content: () -> C) -> some View {
+    func wall<H: View, C: View>(_ title: String, _ n: Int?, note: String? = nil, @ViewBuilder _ trailing: () -> H, @ViewBuilder content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text(title).font(.system(size: 18, weight: .semibold))
-                Text("\(n)").font(.system(size: 18)).foregroundStyle(.secondary).monospacedDigit()
+                if let n { Text("\(n)").font(.system(size: 18)).foregroundStyle(.secondary).monospacedDigit() }
                 Spacer(minLength: 8)
                 HStack(spacing: 16) { trailing() }
             }

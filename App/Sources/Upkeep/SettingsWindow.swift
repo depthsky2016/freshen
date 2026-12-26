@@ -66,6 +66,7 @@ struct GeneralPane: View {
             }
             FormGroup(note: loginError ?? L10n.t("自动更新只在常新开着时进行；登录时打开，它会在后台照看，不弹窗口。", "Automatic updates only run while Freshen is open.")) {
                 SettingRow(label: L10n.t("登录时打开常新", "Open Freshen at login"), first: true) {
+                    if loginError != nil, LoginItem.waiting { Button(L10n.t("带我去开", "Show Me How")) { SystemGuide.shared.start(.loginItem { loginOn = LoginItem.isOn; if loginOn { loginError = nil } }) } }
                     Toggle("", isOn: Binding(get: { loginOn }, set: { on in
                         loginError = LoginItem.set(on)
                         loginOn = LoginItem.isOn
@@ -73,9 +74,10 @@ struct GeneralPane: View {
                     })).toggleStyle(.switch).labelsHidden()
                 }
             }
-            FormGroup(note: remindBlocked ? L10n.t("系统里关着常新的通知。到「系统设置 → 通知 → 常新」里打开。", "Notifications for Freshen are off in System Settings → Notifications.") : nil) {
+            FormGroup(note: remindBlocked ? L10n.t("系统里关着常新的通知，要你自己打开。", "Notifications for Freshen are off. Only you can turn them on.") : nil) {
                 SettingRow(label: L10n.t("攒了更新时提醒我", "Remind me when updates pile up"),
                            detail: L10n.t("大约一周一次，按你平时打开常新的时间；常打开就不会收到", "About once a week, around when you usually open Freshen. Never if you open it often."), first: true) {
+                    if remindBlocked { Button(L10n.t("带我去开", "Show Me How")) { SystemGuide.shared.start(.notifications { Task { remindBlocked = await Reminders.blocked(); Reminders.reschedule(model) } }) } }
                     Toggle("", isOn: Binding(get: { remindOn }, set: { on in
                         remindOn = on
                         model.ui(on ? .reminder_on : .reminder_off)
@@ -205,6 +207,7 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable {
 
 enum LoginItem {
     static var isOn: Bool { SMAppService.mainApp.status == .enabled }
+    static var waiting: Bool { SMAppService.mainApp.status == .requiresApproval }
     /// 返回错误说明；成功返回 nil
     static func set(_ on: Bool) -> String? {
         do {
@@ -395,7 +398,7 @@ struct PasswordFreeGroup: View {
             SettingRow(label: L10n.t("免密更新", "Password-free updates"), first: true) {
                 HStack(spacing: 8) {
                     if waiting {
-                        Button(L10n.t("打开系统设置", "Open System Settings")) { SMAppService.openSystemSettingsLoginItems() }
+                        Button(L10n.t("带我去开", "Show Me How")) { SystemGuide.shared.start(.helper { refresh() }) }
                     }
                     Toggle("", isOn: Binding(get: { on || waiting }, set: { want in
                         if want { _ = PasswordFree.turnOn() } else { PasswordFree.turnOff() }

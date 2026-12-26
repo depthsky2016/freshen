@@ -27,6 +27,7 @@ Freshen is an app updater for the Mac. It scans the apps in your Applications fo
 - Every install keeps a record plus the old version and a data backup, so it can be rolled back for 3 days (14 for a major version).
 - Uninstall: an app and its settings and caches move into a backup, and can be undone within 3 days.
 - Permissions: lists which apps can see the screen, control the Mac, read all files or record keystrokes, with apps not opened in over a month first, and lets you take those permissions back. Uninstalling an app takes back its system permissions too. You turn Freshen on once under Full Disk Access in System Settings first.
+- Add-ons: lists the network filters, virtual sound devices, background helpers and drivers apps leave in macOS, sorted by the app they came from. Remove the ones left by deleted apps and put them back within 3 days. For switches only you can change, Freshen opens the right page of System Settings with a small guide beside it.
 - Startup: lists which apps start by themselves, with the ones that are fine to turn off apart from those with side effects. Turn them off together, and back on any time. Uninstalling an app takes its startup files along.
 - Storage: caches that are safe to clear, leftovers from deleted apps, old installers, large files and duplicates, sized and picked by you.
 - Activity: which app keeps the processor busy, and Speed Up, which quits unused apps and slows down busy background ones.

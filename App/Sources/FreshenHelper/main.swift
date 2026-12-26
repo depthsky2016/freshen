@@ -24,6 +24,7 @@ final class Service: NSObject, FreshenHelperProtocol {
                     try chownTree(p)
                 case .touch(let p):
                     try fm.setAttributes([.modificationDate: Date()], ofItemAtPath: p)
+                case .stow, .unstow, .purge, .stopJob: return reply(false, "小助手不做")   // policy.check 已经拦下
                 case .startup(let l, let on):
                     let p = Process()
                     p.executableURL = URL(fileURLWithPath: "/bin/launchctl")

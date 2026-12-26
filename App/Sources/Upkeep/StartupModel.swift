@@ -207,6 +207,12 @@ extension Model {
         SMAppService.openSystemSettingsLoginItems()
     }
 
+    /// 只有系统设置里能拨的，带他过去
+    func guideStartup(_ l: [StartupOwner], on: Bool) {
+        ui(.startup_open_settings)
+        SystemGuide.shared.start(.startup(l, on: on, model: self))
+    }
+
     /// 关掉几个 App 的启动项。只管以后开机，现在开着的不动。
     /// each：每关完一个叫一次，页面拿来让图标消失
     @discardableResult
@@ -274,7 +280,9 @@ extension Model {
         await refreshStartupAgain()
         Telemetry.shared.track(.startupChange(action: "off", apps: Set(final.map(\.appName)).count, items: items, refused: refused, atLoginLeft: atLoginCount))
         if refused > 0 {
-            notice = ops.isEmpty ? L10n.t("有 \(refused) 项没关掉，可以到系统设置的「\(StartupNames.pane)」里关。", "\(refused) could not be turned off. Turn them off in System Settings under \(StartupNames.pane).")
+            let stuck = startup.owners.filter { w in ops.isEmpty && owners.contains { $0.id == w.id } && w.startsAtLogin }
+            if !stuck.isEmpty { SystemGuide.shared.start(.startup(stuck, on: false, model: self)) }
+            notice = ops.isEmpty ? L10n.t("有 \(refused) 项没关掉，跟着旁边的小窗关掉。", "\(refused) could not be turned off. Follow the small window to turn them off.")
                                  : L10n.t("有 \(refused) 项没关掉：它们是系统级的，要输一次管理员密码。想关的话再点一次。", "\(refused) not turned off. They run at the system level and need your administrator password once. Try again to turn them off.")
         } else if !showNotice {
         } else if !final.isEmpty, final.allSatisfy({ $0.action == .clean }) {

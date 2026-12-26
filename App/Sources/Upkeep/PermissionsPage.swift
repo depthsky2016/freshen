@@ -451,7 +451,7 @@ struct PermissionsPage: View {
         ForEach(Capability.ordered.filter { row.p.held.contains($0) || row.p.declared.contains($0) }, id: \.self) { c in
             Button(L10n.t("在系统设置里看「\(c.systemName)」", "Show “\(c.systemName)” in System Settings")) {
                 model.ui(.permission_open_settings)
-                NSWorkspace.shared.open(c.settingsURL)
+                if row.p.held.contains(c) { SystemGuide.shared.start(.revoke([.init(id: row.path, name: row.name, path: row.path, caps: [c])], model: model)) } else { NSWorkspace.shared.open(c.settingsURL) }
             }
         }
         Divider()
@@ -488,14 +488,14 @@ struct PermissionsPage: View {
                 Text(L10n.t("已经不在这台 Mac 上", "No Longer on This Mac")).font(.system(size: 15, weight: .semibold))
                 Text(L10n.t("\(names.count) 个", "\(names.count)")).font(UP.small).foregroundStyle(.secondary).monospacedDigit()
                 Spacer()
-                Button(L10n.t("在系统设置里看", "Show in System Settings")) {
+                Button(L10n.t("带我去清", "Show Me How")) {
                     model.ui(.permission_open_settings)
-                    NSWorkspace.shared.open((filter ?? Capability.ordered.first { c in gone.values.contains { $0.contains(c) } } ?? .control).settingsURL)
+                    SystemGuide.shared.start(.clearGone(filter.map { [$0] } ?? Capability.ordered, model: model))
                 }
                 .buttonStyle(UPLink()).font(UP.small)
             }
             .padding(.top, 26).padding(.bottom, 6)
-            Text(L10n.t("这些 App 或工具已经删了，系统设置里还列着它们。清掉要在系统设置里选中后点减号。", "These apps or tools are gone, but System Settings still lists them. To clear one, select it there and click the minus button."))
+            Text(L10n.t("这些 App 或工具已经删了，系统设置里还列着它们。清掉要你自己动手，常新带你过去。", "These apps or tools are gone, but System Settings still lists them. Only you can clear them, and Freshen shows you where."))
                 .font(UP.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Text(names.joined(separator: L10n.t("、", ", ")))
                 .font(UP.small).foregroundStyle(Color.primary.opacity(0.78)).fixedSize(horizontal: false, vertical: true)
@@ -527,9 +527,9 @@ struct PermissionsPage: View {
                         .font(UP.small).lineLimit(1).truncationMode(.middle)
                 }
                 Spacer(minLength: 16)
-                Button(L10n.t("在系统设置里看", "Show in System Settings")) {
+                Button(L10n.t("带我去关", "Show Me How")) {
                     model.ui(.permission_open_settings)
-                    NSWorkspace.shared.open((Capability.ordered.first(where: caps.contains) ?? .control).settingsURL)
+                    SystemGuide.shared.start(.revoke([.init(id: path, name: (path as NSString).lastPathComponent, path: nil, caps: caps)], model: model))
                 }
                 .buttonStyle(UPLink()).font(UP.small)
             }

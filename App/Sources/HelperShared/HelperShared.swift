@@ -29,6 +29,8 @@ public enum PrivOp: Sendable, Equatable {
     case touch(String)
     /// 系统级启动项开（true）关（false），只影响以后开机
     case startup(String, Bool)
+    /// 系统插件（规则见 PluginOps，小助手不接）：收进盒子、放回原处、清掉过期的盒子、停下一个后台程序
+    case stow(String, String), unstow(String, String), purge(String), stopJob(String)
 
     /// 能拼进 launchctl 命令的标签：非空、只有字母数字点横线下划线、不是苹果的
     public static func safeLabel(_ l: String) -> Bool {
@@ -42,6 +44,10 @@ public enum PrivOp: Sendable, Equatable {
         case .chown(let p): return ["chown", p]
         case .touch(let p): return ["touch", p]
         case .startup(let l, let on): return [on ? "startup-on" : "startup-off", l]
+        case .stow(let p, let b): return ["stow", p, b]
+        case .unstow(let b, let p): return ["unstow", b, p]
+        case .purge(let b): return ["purge", b]
+        case .stopJob(let l): return ["stop-job", l]
         }
     }
 
@@ -52,6 +58,10 @@ public enum PrivOp: Sendable, Equatable {
         case ("touch", 2): self = .touch(w[1])
         case ("startup-on", 2): self = .startup(w[1], true)
         case ("startup-off", 2): self = .startup(w[1], false)
+        case ("stow", 3): self = .stow(w[1], w[2])
+        case ("unstow", 3): self = .unstow(w[1], w[2])
+        case ("purge", 2): self = .purge(w[1])
+        case ("stop-job", 2): self = .stopJob(w[1])
         default: return nil
         }
     }
@@ -64,6 +74,11 @@ public enum PrivOp: Sendable, Equatable {
         case .chown(let p): return "/usr/sbin/chown -R \(q(user)) \(q(p))"
         case .touch(let p): return "/usr/bin/touch \(q(p))"
         case .startup(let l, let on): return "/bin/launchctl \(on ? "enable" : "disable") \(q("system/" + l))"
+        // 盒子里按原来的位置摆，放回时照着搬；-n 不盖掉已经有的
+        case .stow(let p, let b): return "/bin/mkdir -p \(q(b + (p as NSString).deletingLastPathComponent)) && /bin/mv -n \(q(p)) \(q(b + p))"
+        case .unstow(let b, let p): return "/bin/mkdir -p \(q((p as NSString).deletingLastPathComponent)) && /bin/mv -n \(q(b + p)) \(q(p))"
+        case .purge(let b): return "/bin/rm -rf \(q(b))"
+        case .stopJob(let l): return "{ /bin/launchctl bootout \(q("system/" + l)) 2>/dev/null || true; }"
         }
     }
 }
@@ -130,6 +145,7 @@ public struct HelperPolicy {
             return nil
         case .startup(let l, _):
             return PrivOp.safeLabel(l) && l != HelperIDs.machService && !builtIn().contains(l) ? nil : "不碰这个启动项：\(l)"
+        case .stow, .unstow, .purge, .stopJob: return "系统插件要用户输密码，小助手不做"
         }
     }
 }

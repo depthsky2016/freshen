@@ -45,6 +45,7 @@ enum Snapshot {
                     if env["UPKEEP_SNAPSHOT_SPACE"] == "done" { model.spaceResult = SpaceResult(freed: 8_200_000_000, later: 640_000_000, trashed: 2, failed: 1) }
                 }
                 if every || model.macPart == .speed { await model.lookSpeed(); if env["UPKEEP_SNAPSHOT_INTEL"] != nil { model.chores.intel = [.init(path: "/Applications/Notion.app", name: "Notion", site: nil), .init(path: "/Applications/Joplin.app", name: "Joplin", site: nil)] }; await SnapshotFixture.liveBoost(model, env["UPKEEP_SNAPSHOT_BOOST_ONLY"]); SnapshotFixture.boost(model, env["UPKEEP_SNAPSHOT_SPEED"] ?? "") }
+                await model.loadAddons()
                 await model.refreshPermissions(seen: false)
                 model.measureFootprints()
                 // 出整套时等大小都量完
@@ -73,6 +74,17 @@ enum Snapshot {
                     st.side = .right
                     print("grant panel size \(NSHostingView(rootView: GrantPanelView(state: st)).fittingSize)")
                     view = AnyView(GrantPanelView(state: st).padding(18).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(nsColor: .underPageBackgroundColor)))
+                case let t? where t.hasPrefix("guide"):   // 带去系统设置的小窗，各处的样子
+                    if t == "guide-a" { await model.loadAddons(force: true) } else { await model.refreshStartup(seen: false); await model.refreshPermissions(seen: false) }
+                    let held = model.permissions.apps.first { $0.value.held.contains(.control) && $0.value.held.contains(.screen) }.map { GuideTask.Access(id: $0.key, name: model.permissionName($0.key), path: $0.key, caps: $0.value.held) }
+                    let l: [(GuideTask?, GuideState.Phase, Int)] = t == "guide-a" ? [(.extensions(model.addons?.stay ?? [], model: model), .busy, 1), (.extensions(model.addons?.stay ?? [], model: model), .closeFirst, 0), (.extensions(model.addons?.stay ?? [], model: model), .done, 0), (.notifications {}, .busy, 0), (.helper(), .busy, 0)]
+                        : t == "guide-b" ? [(.startup(Array(model.startup.owners.filter { $0.kind == .app }.prefix(2)), on: false, model: model), .busy, 1), (held.map { .revoke([$0], model: model) }, .busy, 0), (.clearGone(Capability.ordered, model: model), .busy, 1), (held.map { .allow(RevokeEntry(appName: $0.name, bundleID: "", path: $0.id, caps: [.allFiles]), model: model) }, .busy, 0)]
+                        : t == "guide-c" ? [(.fix(.securityUpdatesOff, model: model), .busy, 0), (.fix(.diskNotEncrypted, model: model), .busy, 0), (.fix(.gatekeeperOff, model: model), .busy, 0), (.fix(.noBackup, model: model), .busy, 0), (.fix(.battery(percent: 78), model: model), .busy, 0)]
+                        : [(.fix(.macUpdate("macOS 27.4"), model: model), .busy, 0), (.fix(.backupOld(days: 40), model: model), .busy, 0), (.network(.deadProxy("127.0.0.1:7895"), then: {}), .busy, 0), (.network(.noNames, then: {}), .busy, 0), (.network(.noAddress, then: {}), .busy, 0)]
+                    view = AnyView(VStack(spacing: 16) { ForEach(Array(l.enumerated()), id: \.offset) { _, x in if let g = x.0 {
+                        let st: GuideState = { let s = GuideState(); s.stages = g.stages; s.checks = g.check != nil; s.phase = x.1; s.done = g.done; s.doneNote = g.doneNote; s.off = Set(g.stages.first?.rows.prefix(x.2).map(\.id) ?? []); return s }()
+                        SystemGuideView(state: st)
+                    } } }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background(Color(nsColor: .underPageBackgroundColor)))
                 case "login":       // 开机照看提问条，叠在严选页底部
                     view = AnyView(HomeView(page: .discover).environmentObject(model)
                         .overlay(alignment: .bottom) { LoginPrompt(force: true).environmentObject(model) })
@@ -202,7 +214,7 @@ enum SnapshotFixture {
         if s == "done" { r.working = false; r.roomDone = 324_700_000; r.stuck = l.suffix(1).map(\.name); r.eased = true } else { m.speedQuitting = true }
         m.boost = r
     }
-    static let parts: [String: HomePage] = ["updates": .updates, "startup": .startup, "permissions": .permissions, "uninstall": .uninstall, "speed": .speed, "space": .space, "system": .system, "tools": .tools]
+    static let parts: [String: HomePage] = ["updates": .updates, "startup": .startup, "permissions": .permissions, "uninstall": .uninstall, "speed": .speed, "space": .space, "system": .system, "tools": .tools, "addons": .addons]
     /// 启动页：done 刚关完、freed 退出以后；其余照本机
     static func startup(_ model: Model, _ state: String) {
         guard ["done", "freed"].contains(state) else { return }

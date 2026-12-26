@@ -1,5 +1,370 @@
 [
  {
+  "zh": "能看到你上网的流量",
+  "en": "Can see your network traffic",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "能看到每个 App 在做什么",
+  "en": "Can see what every app does",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "虚拟摄像头",
+  "en": "Virtual camera",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "硬件驱动",
+  "en": "Hardware driver",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "虚拟声卡",
+  "en": "Virtual audio device",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "有管理员权限的助手",
+  "en": "Helper with admin access",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "登录窗口插件",
+  "en": "Login window plug-in",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "快速查看插件",
+  "en": "Quick Look plug-in",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "聚焦搜索插件",
+  "en": "Spotlight plug-in",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "系统设置里的一页",
+  "en": "System Settings pane",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "老式网页插件",
+  "en": "Old web plug-in",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "脚本扩展",
+  "en": "Scripting add-on",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "屏幕保护",
+  "en": "Screen saver",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "看网络",
+  "en": "See Your Traffic",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "声音和摄像头",
+  "en": "Sound & Camera",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "管理员助手",
+  "en": "Admin Helpers",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "驱动和插件",
+  "en": "Drivers & Plug-ins",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "上网的数据会经过它们",
+  "en": "Your internet traffic passes through them",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "在系统里多出来的声卡和摄像头",
+  "en": "Extra audio devices and cameras",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "不用再问你，就能改系统里的东西",
+  "en": "Can change macOS without asking you again",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "接硬件，或给系统加功能",
+  "en": "Connect hardware or add features to macOS",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "正在拿掉…",
+  "en": "Removing…",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "拿掉",
+  "en": "Remove",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "拿掉 %@ 个",
+  "en": "Remove %@",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "点一下打勾，一次拿掉",
+  "en": "Click to select, then remove them all at once",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "还在用的 App 需要时会再问你要密码",
+  "en": "Apps you still use will ask for your password again when needed",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "要输一次密码，3 天内能放回",
+  "en": "Needs your password; undo for 3 days",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "3 天内能放回",
+  "en": "Undo for 3 days",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "正在看",
+  "en": "Checking",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "%@ 个 App 删了，东西还在系统里",
+  "en": "Deleted apps still in macOS: %@",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "%@ 个旧插件已经没用了",
+  "en": "Old plug-ins with no use: %@",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "系统里没有外来的插件",
+  "en": "No add-ons in macOS",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "没有删不干净的",
+  "en": "Nothing left behind",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "有些 App 会往系统里装网络过滤、虚拟声卡和后台助手。App 拖进废纸篓，这些还会留着。",
+  "en": "Some apps add network filters, audio devices and background helpers to macOS. Those stay when you move the app to the Trash.",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "没有 App 往系统里装过东西。",
+  "en": "No app has added anything to macOS.",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "可以拿掉",
+  "en": "Safe to Remove",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "App 已经不在了，或者这台 Mac 早就用不上它了。",
+  "en": "The app is gone, or this Mac can no longer use it.",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "要你自己去关",
+  "en": "Turn Off Yourself",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "App 已经删了，它们还开着。macOS 只让你本人关，常新打开那个窗口，在旁边告诉你点哪几个。",
+  "en": "The apps are gone but these are still on. Only you can turn them off, so Freshen opens the right window and shows you what to click.",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "带我去关",
+  "en": "Show Me How",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "还在用的 App 装的",
+  "en": "From Apps You Have",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "不想让它有的，点一下。App 还能照常打开。",
+  "en": "Click any you don’t want it to have. The app itself stays.",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "%@，另外 %@ 个",
+  "en": "%@: %@ more",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "收起",
+  "en": "Show Less",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "你来定",
+  "en": "Your Call",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "找不到对应的 App。用不着的勾上拿掉，不对劲再放回来；要留的点「都留着」，以后不再问。",
+  "en": "No matching app was found. Select the ones you don’t need and put them back if something stops working. Choose Keep All and you won’t be asked again.",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "还有 %@ 个",
+  "en": "%@ more",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "都留着",
+  "en": "Keep All",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "其余都留着",
+  "en": "Keep the Rest",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "你留着的 %@ 个不再问",
+  "en": "Kept without asking again: %@",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "再看一遍",
+  "en": "Review Again",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "在访达中显示",
+  "en": "Show in Finder",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "浏览器扩展",
+  "en": "Browser Extensions",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "能看到每个网页的扩展，也看得到你在网页里填的内容。不用的去浏览器里删掉。",
+  "en": "Extensions that can see every page also see what you type there. Remove the ones you don’t use in your browser.",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "%@ 个扩展",
+  "en": "Extensions: %@",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "%@ 个能看到每个网页",
+  "en": "See every page: %@",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "没有能看到每个网页的",
+  "en": "None see every page",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "，",
+  "en": ", ",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "去浏览器里管理",
+  "en": "Manage in Browser",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "能看到每个网页",
+  "en": "Sees every page",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "只在部分网页上用",
+  "en": "Only on some pages",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "拿掉了 %@ 个",
+  "en": "Removed %@",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "没有拿掉",
+  "en": "Nothing was removed",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "下次重启以后彻底消失。3 天内能在「记录」里放回。",
+  "en": "They’re fully gone after your next restart. You can put them back from History for 3 days.",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "%@ 个还在原处，多半是没有输密码。再点一次就行。",
+  "en": "Still in place: %@, most likely because no password was entered. Just try again.",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "看记录",
+  "en": "History",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "、",
+  "en": ", ",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "App 已经删了",
+  "en": "The app is gone",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "只能在 Intel 芯片上用",
+  "en": "Only works on Intel Macs",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "macOS 已经不用它了",
+  "en": "macOS no longer uses it",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "开发者：%@",
+  "en": "Developer: %@",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "和%@同一个开发者",
+  "en": "Same developer as %@",
+  "file": "AddonsSection.swift"
+ },
+ {
+  "zh": "没有开发者签名",
+  "en": "No developer signature",
+  "file": "AddonsSection.swift"
+ },
+ {
   "zh": "App Store 的更新",
   "en": "App Store Updates",
   "file": "AppStoreBlock.swift"
@@ -500,11 +865,6 @@
   "file": "ContentView.swift"
  },
  {
-  "zh": "在访达中显示",
-  "en": "Show in Finder",
-  "file": "ContentView.swift"
- },
- {
   "zh": "可以用来",
   "en": "What it's for",
   "file": "Detail.swift"
@@ -675,11 +1035,6 @@
   "file": "Discover.swift"
  },
  {
-  "zh": "、",
-  "en": ", ",
-  "file": "Discover.swift"
- },
- {
   "zh": "一个接一个装，都只从开发者那里下载，装前核对签名；这台 Mac 上已经有的不会覆盖。",
   "en": "One at a time, each from its developer and verified before install. Nothing already on this Mac is replaced.",
   "file": "Discover.swift"
@@ -812,11 +1167,6 @@
  {
   "zh": "看看还要不要，挑出不要的",
   "en": "Pick the ones you no longer need",
-  "file": "FindsBlock.swift"
- },
- {
-  "zh": "收起",
-  "en": "Show Less",
   "file": "FindsBlock.swift"
  },
  {
@@ -2370,16 +2720,6 @@
   "file": "MacPage.swift"
  },
  {
-  "zh": "，",
-  "en": ", ",
-  "file": "MacPage.swift"
- },
- {
-  "zh": "看记录",
-  "en": "History",
-  "file": "MacPage.swift"
- },
- {
   "zh": "更新 %@ 个",
   "en": "Update %@",
   "file": "MacSections.swift"
@@ -2610,11 +2950,6 @@
   "file": "MacSections.swift"
  },
  {
-  "zh": "正在看",
-  "en": "Checking",
-  "file": "MacSections.swift"
- },
- {
   "zh": "开机什么都不带",
   "en": "Nothing at startup",
   "file": "MacSections.swift"
@@ -2680,8 +3015,8 @@
   "file": "MacSections.swift"
  },
  {
-  "zh": "去系统设置",
-  "en": "Open Settings",
+  "zh": "带我去开",
+  "en": "Show Me How",
   "file": "MacSections.swift"
  },
  {
@@ -2752,11 +3087,6 @@
  {
   "zh": "名单只在这台 Mac 上看，不上传",
   "en": "The list stays on this Mac",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "还有 %@ 个",
-  "en": "%@ more",
   "file": "MacSections.swift"
  },
  {
@@ -3065,8 +3395,8 @@
   "file": "Model.swift"
  },
  {
-  "zh": "有 %@ 项系统没让收回，可以到系统设置里关掉。",
-  "en": "macOS refused %@ of them. You can turn those off in System Settings.",
+  "zh": "有 %@ 项系统没让收回，跟着旁边的小窗关掉。",
+  "en": "macOS refused %@ of them. Follow the small window to turn those off.",
   "file": "Model.swift"
  },
  {
@@ -3117,6 +3447,11 @@
  {
   "zh": "%@ 没卸载成。",
   "en": "%@ could not be uninstalled.",
+  "file": "Model.swift"
+ },
+ {
+  "zh": "%@ 的东西已放回，重启后生效。",
+  "en": "%@ items are back. Restart to use them.",
   "file": "Model.swift"
  },
  {
@@ -3585,8 +3920,13 @@
   "file": "PermissionsPage.swift"
  },
  {
-  "zh": "这些 App 或工具已经删了，系统设置里还列着它们。清掉要在系统设置里选中后点减号。",
-  "en": "These apps or tools are gone, but System Settings still lists them. To clear one, select it there and click the minus button.",
+  "zh": "带我去清",
+  "en": "Show Me How",
+  "file": "PermissionsPage.swift"
+ },
+ {
+  "zh": "这些 App 或工具已经删了，系统设置里还列着它们。清掉要你自己动手，常新带你过去。",
+  "en": "These apps or tools are gone, but System Settings still lists them. Only you can clear them, and Freshen shows you where.",
   "file": "PermissionsPage.swift"
  },
  {
@@ -3710,8 +4050,8 @@
   "file": "SettingsWindow.swift"
  },
  {
-  "zh": "系统里关着常新的通知。到「系统设置 → 通知 → 常新」里打开。",
-  "en": "Notifications for Freshen are off in System Settings → Notifications.",
+  "zh": "系统里关着常新的通知，要你自己打开。",
+  "en": "Notifications for Freshen are off. Only you can turn them on.",
   "file": "SettingsWindow.swift"
  },
  {
@@ -3892,11 +4232,6 @@
  {
   "zh": "免密更新",
   "en": "Password-free updates",
-  "file": "SettingsWindow.swift"
- },
- {
-  "zh": "打开系统设置",
-  "en": "Open System Settings",
   "file": "SettingsWindow.swift"
  },
  {
@@ -4355,6 +4690,11 @@
   "file": "Sidebar.swift"
  },
  {
+  "zh": "系统插件",
+  "en": "Add-ons",
+  "file": "Sidebar.swift"
+ },
+ {
   "zh": "正在焕新",
   "en": "Freshening",
   "file": "Sidebar.swift"
@@ -4477,6 +4817,21 @@
  {
   "zh": "都在用",
   "en": "All in use",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "正在拿掉",
+  "en": "Removing",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "%@ 个没用了",
+  "en": "%@ left behind",
+  "file": "Sidebar.swift"
+ },
+ {
+  "zh": "没有多余的",
+  "en": "Nothing extra",
   "file": "Sidebar.swift"
  },
  {
@@ -4945,8 +5300,8 @@
   "file": "SpaceSection.swift"
  },
  {
-  "zh": "去设置",
-  "en": "Open Settings",
+  "zh": "带我去设置",
+  "en": "Show Me How",
   "file": "SpaceSection.swift"
  },
  {
@@ -5205,8 +5560,8 @@
   "file": "SpeedSection.swift"
  },
  {
-  "zh": "有 %@ 项没关掉，可以到系统设置的「%@」里关。",
-  "en": "%@ could not be turned off. Turn them off in System Settings under %@.",
+  "zh": "有 %@ 项没关掉，跟着旁边的小窗关掉。",
+  "en": "%@ could not be turned off. Follow the small window to turn them off.",
   "file": "StartupModel.swift"
  },
  {
@@ -5590,14 +5945,329 @@
   "file": "StartupPage.swift"
  },
  {
-  "zh": "去系统设置关",
-  "en": "System Settings",
-  "file": "StartupPage.swift"
+  "zh": "都办好了",
+  "en": "All done",
+  "file": "SystemGuide.swift"
  },
  {
-  "zh": "去系统设置开",
-  "en": "System Settings",
-  "file": "StartupPage.swift"
+  "zh": "带你回常新",
+  "en": "Back to Freshen",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "没看到那个窗口？再打开一次",
+  "en": "Can’t see the window? Open it again",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "先点「%@」关掉那个小窗",
+  "en": "First click %@ to close that sheet",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "办完接着去「%@」",
+  "en": "Next: %@",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "办好了，这里会打勾",
+  "en": "Freshen checks it off when it’s done",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "马上带你到「%@」",
+  "en": "You’ll go straight to %@",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "关掉它右边的开关",
+  "en": "Turn off the switch on the right",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "打开它右边的开关",
+  "en": "Turn on the switch on the right",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "在列表里找到下面这几个",
+  "en": "Find these in the list",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "在「%@」里关掉 %@ 个",
+  "en": "Turn off %@ in %@",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "打开「%@」",
+  "en": "Turn on %@",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "%@ 留下的",
+  "en": "From %@",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "属于 %@",
+  "en": "Belongs to %@",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "往下滑，到最底下「**Unknown**」那一组",
+  "en": "Scroll to the **Unknown** group at the very bottom",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "App 删了，系统不认得它们，都归在那里",
+  "en": "macOS puts them there once their app is gone",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "想连它一起删掉：点 ⋯，选「%@」",
+  "en": "To delete it too, click ⋯ and choose %@",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "都关掉了",
+  "en": "All turned off",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "重启以后就不会再运行",
+  "en": "They won’t run after your next restart",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "在「%@」里打开 %@ 个",
+  "en": "Turn on %@ in %@",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "在「**%@**」那一段找到它",
+  "en": "Find it under **%@**",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "App 按名字排，往下滑",
+  "en": "Apps are in alphabetical order. Scroll down.",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "打开了",
+  "en": "Turned on",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "下次开机生效",
+  "en": "Takes effect the next time you log in",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "在列表里点一下它，再点列表下面的 **−**",
+  "en": "Click it in the list, then click **−** below the list",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "在列表里找到它，关掉右边的开关",
+  "en": "Find it in the list and turn off its switch",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "在列表里找到下面这几个，关掉右边的开关",
+  "en": "Find these in the list and turn off their switches",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "在「%@」里清掉 %@ 个",
+  "en": "Clear %@ from %@",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "App 已经删了，名字可能是下面小字那样的",
+  "en": "The app is gone, so it may be listed by the name in small print",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "都清掉了",
+  "en": "All cleared",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "重新允许%@",
+  "en": "Allow %@ again",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "列表里没有的，点下面的 + 选它",
+  "en": "Not listed? Click + below and choose it",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "列表里没有的，打开它，用到时系统会问你",
+  "en": "Not listed? Open the app and macOS asks when it needs this",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "通知",
+  "en": "Notifications",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "打开最上面的开关",
+  "en": "Turn on the switch at the top",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "点「%@」旁边的更新按钮",
+  "en": "Click the update button next to %@",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "中间会重启，先存好手上的文件",
+  "en": "This Mac restarts, so save your work first",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "点「**%@**」右边的 **ⓘ**",
+  "en": "Click **ⓘ** next to **%@**",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "打开「**%@**」",
+  "en": "Turn on **%@**",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "打开「**%@**」的开关，输入密码",
+  "en": "Turn on **%@** and enter your password",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "把恢复密钥记在别处",
+  "en": "Keep the recovery key somewhere else",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "忘了密码时，要靠它才能打开这块磁盘",
+  "en": "It’s the only way in if you forget your password",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "往下滑到「安全性」",
+  "en": "Scroll down to Security",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "在「允许以下来源的应用程序」里选「**%@**」",
+  "en": "Under “Allow applications from”, choose **%@**",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "时间机器",
+  "en": "Time Machine",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "接上一块移动硬盘",
+  "en": "Connect an external drive",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "里面的东西可能会被抹掉，用空的那块",
+  "en": "It may be erased, so use an empty one",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "点「添加备份磁盘」，选它",
+  "en": "Click Add Backup Disk and choose it",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "接上平时备份用的那块硬盘",
+  "en": "Connect the drive you back up to",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "接上以后，系统过一会儿会自己开始备份",
+  "en": "macOS starts backing up on its own shortly after",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "电池",
+  "en": "Battery",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "点「电池健康」右边的 **ⓘ**",
+  "en": "Click **ⓘ** next to Battery Health",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "里面写着现在的容量，和要不要检修",
+  "en": "It shows the current capacity and whether it needs service",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "代理",
+  "en": "Proxies",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "关掉没在运行的代理",
+  "en": "Turn off the proxy that isn’t running",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "关掉开着的那几个代理开关",
+  "en": "Turn off every proxy that’s switched on",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "网页代理、安全网页代理、SOCKS 代理都看一眼",
+  "en": "Check web, secure web and SOCKS",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "点右下角的「好」",
+  "en": "Click OK at the bottom right",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "常新再查一次网络",
+  "en": "Freshen checks the network again",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "换一个 DNS",
+  "en": "Switch to another DNS server",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "点「DNS 服务器」下面的 **+**，填 **223.5.5.5**",
+  "en": "Click **+** under DNS Servers and enter **1.1.1.1**",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "在国外就填 1.1.1.1",
+  "en": "Or 8.8.8.8 if that one doesn’t help",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "打开 Wi‑Fi，选一个网络",
+  "en": "Turn on Wi‑Fi and pick a network",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "把 Wi‑Fi 的开关关掉，再打开",
+  "en": "Turn Wi‑Fi off, then on again",
+  "file": "SystemGuide.swift"
+ },
+ {
+  "zh": "还不行就重启路由器",
+  "en": "If that fails, restart the router",
+  "file": "SystemGuide.swift"
  },
  {
   "zh": "刚更新了 %@ 个 App",
@@ -5655,11 +6325,6 @@
   "file": "Timeline.swift"
  },
  {
-  "zh": "没有开发者签名",
-  "en": "No developer signature",
-  "file": "Timeline.swift"
- },
- {
   "zh": "更新这 %@ 个",
   "en": "Update These %@",
   "file": "Timeline.swift"
@@ -5680,8 +6345,8 @@
   "file": "Timeline.swift"
  },
  {
-  "zh": "去系统设置",
-  "en": "System Settings",
+  "zh": "重新允许",
+  "en": "Allow Again",
   "file": "Timeline.swift"
  },
  {
@@ -5732,11 +6397,6 @@
  {
   "zh": "断网自查",
   "en": "Network Check",
-  "file": "ToolBox.swift"
- },
- {
-  "zh": "电池",
-  "en": "Battery",
   "file": "ToolBox.swift"
  },
  {
@@ -5992,11 +6652,6 @@
  {
   "zh": "开着代理或 VPN，公网地址是它的出口。",
   "en": "A proxy or VPN is on, so the public address is its exit.",
-  "file": "ToolBox.swift"
- },
- {
-  "zh": "打开网络设置",
-  "en": "Open Network Settings",
   "file": "ToolBox.swift"
  },
  {
@@ -6605,6 +7260,66 @@
   "file": "UpkeepApp.swift"
  },
  {
+  "zh": "旧版群晖同步用来在访达里显示同步状态",
+  "en": "Older Synology sync apps used it to show status in Finder",
+  "file": "AddonKnown.swift"
+ },
+ {
+  "zh": "把电脑里的声音转给录音软件，录系统声音时用",
+  "en": "Routes this Mac’s sound to recording apps",
+  "file": "AddonKnown.swift"
+ },
+ {
+  "zh": "让 Mac 读写别的磁盘格式，一些网盘和 NTFS 工具要靠它",
+  "en": "Lets this Mac use other disk formats; some cloud drive and NTFS tools need it",
+  "file": "AddonKnown.swift"
+ },
+ {
+  "zh": "插网线的转接头用的驱动",
+  "en": "Driver for a USB Ethernet adapter",
+  "file": "AddonKnown.swift"
+ },
+ {
+  "zh": "在系统设置里管 Homebrew 服务，2014 年后没再更新",
+  "en": "Manages Homebrew services from System Settings; not updated since 2014",
+  "file": "AddonKnown.swift"
+ },
+ {
+  "zh": "网络扩展",
+  "en": "Network Extensions",
+  "file": "AddonKnown.swift"
+ },
+ {
+  "zh": "端点安全性扩展",
+  "en": "Endpoint Security Extensions",
+  "file": "AddonKnown.swift"
+ },
+ {
+  "zh": "相机扩展",
+  "en": "Camera Extensions",
+  "file": "AddonKnown.swift"
+ },
+ {
+  "zh": "驱动程序扩展",
+  "en": "Driver Extensions",
+  "file": "AddonKnown.swift"
+ },
+ {
+  "zh": "从系统里拿掉 %@ 项",
+  "en": "Removed %@ items from macOS",
+  "file": "Addons.swift"
+ },
+ {
+  "zh": "原来的位置已经有新的了，没有放回。",
+  "en": "Newer files are already in place, so nothing was put back.",
+  "file": "Addons.swift"
+ },
+ {
+  "zh": "放回原处，重启后生效",
+  "en": "Put back; takes effect after a restart",
+  "file": "Addons.swift"
+ },
+ {
   "zh": "%@ 等 %@ 个",
   "en": "%@ and %@ more",
   "file": "BatchLine.swift"
@@ -6988,6 +7703,36 @@
   "zh": "从「软件库」安装，下载自开发者官方地址",
   "en": "Installed from the Library, downloaded from the developer",
   "file": "LibraryCatalog.swift"
+ },
+ {
+  "zh": "软件更新",
+  "en": "Software Update",
+  "file": "Permissions.swift"
+ },
+ {
+  "zh": "自动更新",
+  "en": "Automatic Updates",
+  "file": "Permissions.swift"
+ },
+ {
+  "zh": "安装系统数据文件和安全性更新",
+  "en": "Install system data files and security updates",
+  "file": "Permissions.swift"
+ },
+ {
+  "zh": "文件保险箱",
+  "en": "FileVault",
+  "file": "Permissions.swift"
+ },
+ {
+  "zh": "App Store 与已知开发者",
+  "en": "App Store & Known Developers",
+  "file": "Permissions.swift"
+ },
+ {
+  "zh": "隐私与安全",
+  "en": "Privacy & Security",
+  "file": "Permissions.swift"
  },
  {
   "zh": "看屏幕",

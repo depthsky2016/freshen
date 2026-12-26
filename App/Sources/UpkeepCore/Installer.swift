@@ -128,6 +128,8 @@ public final class Installer: @unchecked Sendable {
     public var onPendingFinished: (@Sendable (InstalledApp, Result<String, Error>) -> Void)?
     /// 没权限时请求管理员授权执行的命令（App 里用 AppleScript 实现；命令行为 nil）
     public var privilegedRunner: (@Sendable ([PrivOp]) -> Bool)?
+    /// 只走输密码的那几件（系统插件）
+    public var passwordRunner: (@Sendable ([PrivOp]) -> Bool)?
     /// 卸载前收回这些标识名下的权限登记（单测里换成记录用的假实现）
     public var resetPermissions: @Sendable (Set<String>) -> Bool = { PermissionStore.resetAll(clients: $0) }
     let records = RecordStore.shared

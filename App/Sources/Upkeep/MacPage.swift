@@ -99,6 +99,7 @@ struct SidebarFeed: ViewModifier {
                 // 开场正演着就先不量，别让它卡
                 while model.showIntro, !Task.isCancelled { try? await Task.sleep(nanoseconds: 1_000_000_000) }
                 if !Task.isCancelled { await model.loadSpace(all: false) }
+                if !Task.isCancelled { await model.loadAddons() }
             }
             .onChange(of: model.results.count) { _, _ in if !Env.snapshot { load(); model.measureFootprints(); if !model.showIntro { Task { await model.loadSpace(all: false) } } } }
             .onChange(of: model.macPart) { _, _ in if !Env.snapshot { Task { await model.glanceSpeed() } } }

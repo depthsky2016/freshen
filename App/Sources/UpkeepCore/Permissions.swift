@@ -22,7 +22,7 @@ public enum SystemNames {
     /// 每一项在表里的键，靠前的优先（15 起屏幕录制改叫「录屏与系统录音」，旧系统只有后一个键）
     static let keys: [(Capability, [String])] = [
         (.screen, ["SCREENANDAUDIOCAPTURE", "SCREEN_CAPTURE_HEADER", "SCREEN_CAPTURE"]),
-        (.control, ["ACCESSIBILITY_APPS"]),
+        (.control, ["ACCESSIBILITY_APPS"]),   // 27.3 起要看的是另一页，见 names
         (.allFiles, ["ALL_FILES", "FILES_FULL_DISK_ACCESS"]),
         (.keyboard, ["LISTEN_EVENT"]),
         (.microphone, ["MICROPHONE"]),
@@ -58,8 +58,24 @@ public enum SystemNames {
         for (cap, names) in keys {
             if let hit = names.lazy.compactMap({ strings[$0] as? String }).first(where: { !$0.isEmpty && $0.count <= 60 }) { out[cap] = hit }
         }
+        if isList(strings), let s = strings["ACCESSIBILITY"] as? String, !s.isEmpty, s.count <= 60 { out[.control] = s }
         return out
     }
+    /// 27.3 把「控制电脑」单独分成一页，列的是能控制整台 Mac 的 App，没有开关，只能加和减；原来的「无障碍」只剩读屏这类辅助工具
+    static func isList(_ strings: [String: Any]) -> Bool { strings["ACCESSIBILITY_ROW_GLOBAL"] is String }
+    public static let controlIsList = isList(picked)
+}
+
+/// 系统设置别处用到的几个原文
+public enum SystemWords {
+    static func table(_ n: String) -> [String: Any] { SystemNames.strings(url: URL(fileURLWithPath: "/System/Library/ExtensionKit/Extensions/\(n).appex/Contents/Resources/Localizable.loctable")) }
+    static let updates = table("SoftwareUpdateSettingsExtension")
+    public static let update = L10n.t("软件更新", "Software Update")
+    public static let autoUpdate = updates["Automatic Updates"] as? String ?? L10n.t("自动更新", "Automatic Updates")
+    public static let security = updates["Install system data files and security updates"] as? String ?? L10n.t("安装系统数据文件和安全性更新", "Install system data files and security updates")
+    public static let fileVault = SystemNames.picked["FileVault"] as? String ?? L10n.t("文件保险箱", "FileVault")
+    public static let knownDevelopers = SystemNames.picked["App Store & Known Developers"] as? String ?? L10n.t("App Store 与已知开发者", "App Store & Known Developers")
+    public static let privacy = L10n.t("隐私与安全", "Privacy & Security")
 }
 
 /// 一个 App 能做的事。用它能做的事来叫，不用系统的名词（系统的叫法放在 systemName 里，方便对照系统设置）。
