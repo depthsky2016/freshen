@@ -31,7 +31,7 @@ public enum TelemetryEvent {
         case menubar_open_main, menubar_update_all, menubar_check, menubar_quit, open_from_notification, login_prompt_yes, login_prompt_no
         case tab_tools, menubar_show, tool_awake, tool_mic, tool_wrap, tool_wrap_reopen, tool_drives, tool_wipe, tool_net, tool_ip, tool_check, tool_battery, tool_color, tool_copy, tool_recent, tool_recent_open
         case auto_prompt_yes, auto_prompt_no, reminder_on, reminder_off
-        case password_free_on, password_free_off, intro_start, intro_skip, intro_done, intro_replay, app_store_all, app_store_one
+        case password_free_on, password_free_off, intro_start, intro_skip, intro_done, intro_replay, steps_grant, steps_stay, steps_done, steps_close, app_store_all, app_store_one
     }
     public enum AIClient: String { case claude_code, claude_desktop, codex, cursor, other }
 

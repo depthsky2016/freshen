@@ -59,6 +59,8 @@ enum Snapshot {
             var shots: [(String, NSAppearance.Name, String)] = []
             for st in states.isEmpty ? [""] : states { for (n, a) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] where env["UPKEEP_SNAPSHOT_ONLY"] ?? n == n { shots.append((st.isEmpty ? n : "\(st)-\(n)", a, st)) } }
             for (name, appearance, state) in shots {
+                // UPKEEP_SNAPSHOT_STEPS=0|1|all：上手三步，一件没做 / 焕新过 / 都做完
+                if let v = env["UPKEEP_SNAPSHOT_STEPS"] { FirstSteps.shared.preview(v) }
                 if !intro.isEmpty { model.firstVisit = true; FirstLook.fixedT = Double(state.dropFirst()) ?? 0; model.showIntro = FirstLook.fixedT! < 5 + FirstLook.landFor }
                 else if env["UPKEEP_SNAPSHOT_PARTS"] != nil { ToolBox.shared.sample(env["UPKEEP_SNAPSHOT_TOOLS"] ?? ""); model.macPart = SnapshotFixture.parts[state] }
                 else if appearance == .aqua { SnapshotFixture.mac(model, state) }

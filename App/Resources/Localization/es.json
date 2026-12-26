@@ -1549,5 +1549,19 @@
  "Install system data files and security updates": "Instalar archivos de datos del sistema y actualizaciones de seguridad",
  "FileVault": "FileVault",
  "App Store & Known Developers": "App Store y desarrolladores conocidos",
- "Privacy & Security": "Privacidad y seguridad"
+ "Privacy & Security": "Privacidad y seguridad",
+ "New versions found: %@": "Nuevas versiones: %@",
+ "Freshen once": "Renovar una vez",
+ "Old versions are kept if you want to go back": "Las versiones anteriores se guardan por si quieres volver",
+ "Click the green button above to do it all at once": "El botón verde de arriba lo hace todo de una vez",
+ "See who has access": "Ver quién tiene acceso",
+ "Who can see your screen and files is under Permissions": "Quién ve tu pantalla y archivos está en Permisos",
+ "Allow it once in System Settings. Freshen takes you there": "Permítelo una vez en Ajustes del Sistema. Freshen te lleva",
+ "Keep it in the menu bar": "Tenerlo en la barra de menús",
+ "Keeps checking after you close the window": "Sigue comprobando al cerrar la ventana",
+ "Opens with your Mac and keeps checking for updates": "Se abre con el Mac y sigue buscando actualizaciones",
+ "Hide for good": "No volver a mostrar",
+ "You’re all set": "Todo listo",
+ "Click the Freshen icon in the menu bar any time for updates, a speed test or to mute your mic.": "Actualizaciones, test de velocidad o silenciar el micro: todo en el icono de Freshen de la barra de menús.",
+ "%@, done": "%@, hecho"
 }

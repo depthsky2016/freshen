@@ -1275,6 +1275,81 @@
   "file": "FindsBlock.swift"
  },
  {
+  "zh": "收起，不再出现",
+  "en": "Hide for good",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "焕新一次",
+  "en": "Freshen once",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "旧版本还留着，想退随时退",
+  "en": "Old versions are kept if you want to go back",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "按上面的绿按钮，几件事一起做完",
+  "en": "Click the green button above to do it all at once",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "看清谁有权限",
+  "en": "See who has access",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "谁能看屏幕、读文件，都在左边「隐私权限」里",
+  "en": "Who can see your screen and files is under Permissions",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "在系统设置里允许一次，常新带你过去",
+  "en": "Allow it once in System Settings. Freshen takes you there",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "去允许",
+  "en": "Open Settings",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "留在菜单栏",
+  "en": "Keep it in the menu bar",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "关掉窗口也会接着查，有新版本告诉你",
+  "en": "Keeps checking after you close the window",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "开机就在，关掉窗口也接着查新版本",
+  "en": "Opens with your Mac and keeps checking for updates",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "打开",
+  "en": "Turn On",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "都设好了",
+  "en": "You’re all set",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "平时点菜单栏上的常新图标：更新、测网速、静音麦克风都在里面。",
+  "en": "Click the Freshen icon in the menu bar any time for updates, a speed test or to mute your mic.",
+  "file": "FirstSteps.swift"
+ },
+ {
+  "zh": "%@，做好了",
+  "en": "%@, done",
+  "file": "FirstSteps.swift"
+ },
+ {
   "zh": "绕过系统保护",
   "en": "Bypass System Protections",
   "file": "GrantHelper.swift"
@@ -2515,6 +2590,11 @@
   "file": "MacPage.swift"
  },
  {
+  "zh": "%@ 个 App 有新版本",
+  "en": "New versions found: %@",
+  "file": "MacPage.swift"
+ },
+ {
   "zh": "先看看你的 Mac",
   "en": "First, a Look at Your Mac",
   "file": "MacPage.swift"
@@ -3077,11 +3157,6 @@
  {
   "zh": "点图标打勾，一次收回",
   "en": "Click icons to select, then take them back at once",
-  "file": "MacSections.swift"
- },
- {
-  "zh": "去允许",
-  "en": "Open Settings",
   "file": "MacSections.swift"
  },
  {

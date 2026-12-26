@@ -1549,5 +1549,19 @@
  "Install system data files and security updates": "システムデータファイルとセキュリティアップデートをインストール",
  "FileVault": "FileVault",
  "App Store & Known Developers": "App Store と既知のデベロッパ",
- "Privacy & Security": "プライバシーとセキュリティ"
+ "Privacy & Security": "プライバシーとセキュリティ",
+ "New versions found: %@": "新バージョン：%@ 件",
+ "Freshen once": "一度リフレッシュする",
+ "Old versions are kept if you want to go back": "前のバージョンは残してあり、いつでも戻せます",
+ "Click the green button above to do it all at once": "上の緑のボタンで、まとめて済ませます",
+ "See who has access": "アクセス権を確認する",
+ "Who can see your screen and files is under Permissions": "画面やファイルを見られる App は「権限」で確認できます",
+ "Allow it once in System Settings. Freshen takes you there": "システム設定で一度許可します。Freshen が案内します",
+ "Keep it in the menu bar": "メニューバーに置いておく",
+ "Keeps checking after you close the window": "ウインドウを閉じても確認を続け、新バージョンを知らせます",
+ "Opens with your Mac and keeps checking for updates": "Mac の起動時に開き、アップデートを確認し続けます",
+ "Hide for good": "今後表示しない",
+ "You’re all set": "準備ができました",
+ "Click the Freshen icon in the menu bar any time for updates, a speed test or to mute your mic.": "アップデート、速度テスト、マイクのミュートは、メニューバーの Freshen アイコンからいつでも使えます。",
+ "%@, done": "%@、完了"
 }

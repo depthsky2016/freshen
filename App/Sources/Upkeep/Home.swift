@@ -38,8 +38,7 @@ struct HomeView: View {
     var body: some View {
         HStack(spacing: 0) {
             // 开场时先收起来，落定了再出现
-            Sidebar(on: section, open: open)
-                .opacity(model.showIntro && !look.landing ? 0 : 1).disabled(model.showIntro)
+            Sidebar(on: section, shown: !model.showIntro || look.landing, open: open).disabled(model.showIntro)
             VStack(spacing: 0) {
                 if page.tab != page {
                     Button { back() } label: {
@@ -54,9 +53,7 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-            .overlayPreferenceValue(LandingKey.self) { spots in
-                if model.showIntro, page == .mac { GeometryReader { g in IntroLayer(look: look, at: spots.mapValues { g[$0] }) }.allowsHitTesting(false).transition(.opacity) }
-            }
+            .modifier(IntroStageLayers(look: look, on: model.showIntro && page == .mac))
             // 侧栏和内容同一片底色
             .background { Ambient() }
             .tint(UP.accent)
@@ -137,11 +134,7 @@ struct HomeView: View {
                 }
             }
             // 开场就在「这台 Mac」里放；这次是被带去别的页的，下次打开再放
-            .onAppear { 
-                guard IntroData.isFirst, page == .mac else { return }
-                model.firstVisit = true
-                if IntroData.still { IntroData.markSeen() } else { model.replaying = false; model.showIntro = true }
-            }
+            .onAppear { if page == .mac { model.greet() } }
             .onDisappear { model.firstVisit = false }
             .sheet(item: $model.uninstallPlan) { UninstallSheet(plan: $0).environmentObject(model) }
             .modifier(SidebarFeed())

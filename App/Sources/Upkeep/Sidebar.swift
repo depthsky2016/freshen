@@ -42,6 +42,8 @@ struct Sidebar: View {
     static let all: [HomePage] = [.mac] + parts + [.discover, .home]
     static let width: CGFloat = 208
     let on: HomePage?
+    /// 开场时收着，落定了一行行出来
+    var shown = true
     let open: (HomePage) -> Void
     enum Mark { case none, busy, done }
 
@@ -62,7 +64,8 @@ struct Sidebar: View {
         .background {
             let s = RoundedRectangle(cornerRadius: 18, style: .continuous)
             Color.clear.plate(18).clipShape(s)
-                .padding(.top, 8).ignoresSafeArea(edges: .top)
+                .padding(.top, 8).ignoresSafeArea(edges: .top).opacity(shown ? 1 : 0)
+                .animation(shown && model.showIntro && !Env.snapshot ? .easeOut(duration: 0.45).delay(0.75) : nil, value: shown)
         }
         .padding(.leading, 8).padding(.bottom, 8)
         .accessibilityElement(children: .contain).accessibilityLabel(L10n.t("侧边栏", "Sidebar"))
@@ -70,6 +73,8 @@ struct Sidebar: View {
 
     func row(_ p: HomePage, _ tight: Bool) -> some View {
         SideRow(part: p, name: Sidebar.name(p), line: [.discover, .home].contains(p) ? nil : line(p), calls: calls(p), mark: mark(p), on: on == p, tight: tight, mac: p == .mac ? scene.image : nil) { open(p) }
+            .opacity(shown ? 1 : 0).offset(x: shown ? 0 : -18)
+            .animation(shown && model.showIntro && !Env.snapshot ? .snappy(duration: 0.4).delay(0.6 + Double(Sidebar.all.firstIndex(of: p) ?? 0) * 0.05) : nil, value: shown)
     }
 
     static func name(_ p: HomePage) -> String {

@@ -74,7 +74,7 @@ extension Model {
         // 什么都没做成（取消了密码、别处正在装）：回到原来的样子，不说「焕新好了」
         let nothing = run.updated + run.waiting + run.failed + run.startup == 0 && run.freed == 0
         withAnimation(.snappy(duration: 0.35)) { freshRun = nothing ? nil : run; freshBusy = false }
-        if !nothing { firstVisit = false }
+        if !nothing { firstVisit = false; FirstSteps.shared.freshened = true }
     }
 
     var freshMonth: MacFresh.Month {
@@ -121,6 +121,7 @@ struct MacPage: View {
     @State private var picks = MacPicks()
     @State private var shine = 0
     @ObservedObject var look: FirstLook
+    @ObservedObject private var steps = FirstSteps.shared
 
     var body: some View {
         GeometryReader { g in
@@ -135,7 +136,8 @@ struct MacPage: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // 第一次查完问一次要不要开机照看；头一回打开先让他焕新一次，尝到好处再问
-                if model.notice == nil, model.macPart == nil, !(model.firstVisit && [.looking, .ready, .working].contains(model.macPhase)) { LoginPrompt(); AutoPrompt() }
+                if steps.on { if model.notice == nil, model.macPart == nil { FirstStepsBar(go: go) } }
+                else if model.notice == nil, model.macPart == nil, !(model.firstVisit && [.looking, .ready, .working].contains(model.macPhase)) { LoginPrompt(); AutoPrompt() }
             }
             .overlay(alignment: .bottomTrailing) {
                 if model.showIntro, !look.landing {
@@ -150,7 +152,7 @@ struct MacPage: View {
     }
 
     /// 落定时飞进侧栏「更新」「开机启动」两行的
-    var landIDs: [String] { model.sortedUpdates.prefix(24).map(\.result.app.path) + model.startupToOffer.prefix(24).compactMap(\.path) }
+    var landIDs: [String] { model.landUpdates(tick.live) + model.startupToOffer.prefix(24).compactMap(\.path) }
 
     /// 开场从头到尾：图标出来，等查完，落进侧栏，换成首页本身
     func firstLook() async {
@@ -184,6 +186,9 @@ struct MacPage: View {
         }
         HangWatch.log.notice("mark intro_end \(end, privacy: .public) \(s, privacy: .public)")
         if model.showIntro { withAnimation(.easeOut(duration: 0.3)) { model.showIntro = false } }
+        // 落定了再从底下升上来，不和开场抢
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        withAnimation(.snappy(duration: 0.5)) { steps.begin() }   // 查得慢的也记下，条子等查完再升上来
         model.replaying = false
         if end == "landed" { shine += 1 }
     }
@@ -206,8 +211,8 @@ struct MacPage: View {
             ScrollView {
                 VStack(spacing: 0) {
                     if model.showIntro, !look.landing { opening } else { header(phase).transition(.opacity) }
-                    MacPicture(shine: shine).frame(width: wide, height: wide / 1.68, alignment: .bottom).landing(LandingKey.mac, model.showIntro).padding(.top, 20)
-                    if model.showIntro { progress.opacity(look.landing ? 0 : 1).padding(.top, 22) } else { action(phase).padding(.top, 22).transition(.opacity) }
+                    MacPicture(shine: shine, dim: model.showIntro && !look.up).frame(width: wide, height: wide / 1.68, alignment: .bottom).landing(LandingKey.mac, model.showIntro).padding(.top, 20)
+                    if model.showIntro { Color.clear.frame(height: 46).padding(.top, 22) } else { action(phase).padding(.top, 22).transition(.opacity) }
                 }
                 .padding(.horizontal, 44).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: g.size.height)
@@ -220,22 +225,22 @@ struct MacPage: View {
 
     // MARK: 开场
 
+    /// 台上是暗的，字用白的。有新版本的一个个数出来，等着的时候就知道它在做什么
     var opening: some View {
-        VStack(spacing: 7) {
-            title(L10n.t("先看看你的 Mac", "First, a Look at Your Mac"))
+        let n = Set(tick.live.filter(\.value).keys).union(model.replaying || Env.snapshot ? Set(model.sortedUpdates.map(\.result.id)) : []).count
+        return VStack(spacing: 7) {
+            title(n > 0 ? L10n.t("\(n) 个 App 有新版本", "New versions found: \(n)") : L10n.t("先看看你的 Mac", "First, a Look at Your Mac")).foregroundStyle(.white)
+                .contentTransition(.numericText(value: Double(n))).animation(.snappy, value: n)
             note(tick.progress.total > 0 ? L10n.t("查新版本 \(tick.progress.done) / \(tick.progress.total)", "Checking for new versions, \(tick.progress.done) of \(tick.progress.total)")
                                          : L10n.t("装了哪些 App，哪些跟着开机启动", "Which apps are installed and which start by themselves"))
+            Capsule().fill(.white.opacity(0.16)).frame(width: 220, height: 4).overlay(alignment: .leading) {
+                let p = tick.progress
+                Capsule().fill(Color(red: 0.35, green: 0.95, blue: 0.72)).frame(width: 220 * (p.total > 0 ? max(0.03, Double(p.done) / Double(p.total)) : 0.03), height: 4).animation(.snappy, value: p.done)
+            }
+            .padding(.top, 5)
         }
+        .environment(\.colorScheme, .dark)
         .multilineTextAlignment(.center).frame(maxWidth: 720).transition(.opacity)
-    }
-
-    /// 真的查到哪了，不演
-    var progress: some View {
-        let p = tick.progress
-        return Capsule().fill(Color.primary.opacity(0.1)).frame(width: 240, height: 5).overlay(alignment: .leading) {
-            Capsule().fill(UP.accent).frame(width: 240 * (p.total > 0 ? max(0.03, Double(p.done) / Double(p.total)) : 0.03), height: 5)
-        }
-        .animation(.snappy, value: p.done).frame(height: 46)
     }
 
     // MARK: 上面两行字
