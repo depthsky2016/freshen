@@ -40,16 +40,16 @@ final class FirstLookTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(t), 2)
     }
 
-    /// 查到九成再过 3 秒才先摆出来；全查完了就不用它
+    /// 查到九成再过 1.5 秒才先摆出来；全查完了就不用它
     func testEarlyResults() {
         let e = EarlyResults(), t = Date()
         func r(_ i: Int) -> CheckResult { CheckResult(app: InstalledApp(path: "/Applications/A\(i).app", name: "A\(i)", bundleID: "x.y.a\(i)", version: "1", build: "1", minimumSystem: nil, hints: .init()), status: .unknown) }
         for i in 1...8 { e.add(.init(done: i, total: 10, last: r(i)), now: t) }
         XCTAssertNil(e.ready(now: t.addingTimeInterval(60)), "才八成，再久也不提前")
         e.add(.init(done: 9, total: 10, last: r(9)), now: t.addingTimeInterval(5))
-        XCTAssertNil(e.ready(now: t.addingTimeInterval(7)))
-        XCTAssertEqual(e.ready(now: t.addingTimeInterval(8.1))?.count, 9)
-        e.add(.init(done: 10, total: 10, last: r(10)), now: t.addingTimeInterval(8.2))
+        XCTAssertNil(e.ready(now: t.addingTimeInterval(6)))
+        XCTAssertEqual(e.ready(now: t.addingTimeInterval(6.6))?.count, 9)
+        e.add(.init(done: 10, total: 10, last: r(10)), now: t.addingTimeInterval(7))
         XCTAssertNil(e.ready(now: t.addingTimeInterval(20)))
     }
 

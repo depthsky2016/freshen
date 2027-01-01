@@ -12,21 +12,22 @@ final class FirstSteps: ObservableObject {
     private static let onKey = "firstSteps.on", doneKey = "firstSteps.freshened"
     @Published var on = UserDefaults.standard.bool(forKey: FirstSteps.onKey) { didSet { if sample == nil { UserDefaults.standard.set(on, forKey: Self.onKey) } } }
     @Published var freshened = UserDefaults.standard.bool(forKey: FirstSteps.doneKey) { didSet { if sample == nil { UserDefaults.standard.set(freshened, forKey: Self.doneKey) } } }
-    /// 开机照看开了没有：系统那边改了不会通知，回到窗口时看一眼
-    @Published var staying = LoginItem.isOn
+    /// 开机照看开了没有：系统那边改了不会通知，切回常新时后台看一眼（LoginState）
+    var staying: Bool { sample.map { $0 == "all" } ?? LoginItem.isOn }
     @Published var error: String?
 
     /// 开场走完，摆出来。已经用了很久、从帮助菜单重看的也摆，照实打勾
-    func begin() { error = nil; staying = LoginItem.isOn; on = true }
+    func begin() { error = nil; LoginState.shared.refresh(); on = true }
     /// 出图核对用，不写进设置
     private(set) var sample: String?
-    func preview(_ v: String) { sample = v; freshened = v != "0"; staying = v == "all"; on = true }
+    func preview(_ v: String) { sample = v; freshened = v != "0"; on = true }
     func close() { on = false; UserDefaults.standard.set(true, forKey: LoginPrompt.askedKey) }
 }
 
 struct FirstStepsBar: View {
     @EnvironmentObject var model: Model
     @ObservedObject private var steps = FirstSteps.shared
+    @ObservedObject private var login = LoginState.shared
     let go: (HomePage) -> Void
 
     private var fresh: Bool { steps.freshened || model.macPhase == .done || (model.macPhase == .fresh && !model.offline) }
@@ -50,7 +51,6 @@ struct FirstStepsBar: View {
             .frame(maxWidth: 940).padding(.horizontal, 24).padding(.bottom, 16)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .onChange(of: model.macPhase) { _, p in if p == .done { steps.freshened = true } }
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in if !Env.snapshot { steps.staying = LoginItem.isOn } }
         }
     }
 
@@ -111,8 +111,7 @@ struct FirstStepsBar: View {
 
     func stay() {
         model.ui(.steps_stay)
-        steps.error = LoginItem.set(true)
-        withAnimation(.snappy) { steps.staying = LoginItem.isOn }
+        withAnimation(.snappy) { steps.error = LoginItem.set(true) }
         if steps.staying { UserDefaults.standard.set(true, forKey: LoginPrompt.askedKey) }
         Telemetry.shared.track(.settingChanged(key: "open_at_login", on: LoginItem.isOn))
         Notify.request()

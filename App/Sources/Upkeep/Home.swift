@@ -78,12 +78,14 @@ struct HomeView: View {
                 }
             }
             .onAppear {
+                LaunchClock.mark("appear"); DispatchQueue.main.async { LaunchClock.mark("first_screen") }
                 model.openCheck()
                 model.wantIcons()
                 if let p = model.goToPage ?? AppDelegate.takePendingPage() { model.macPart = nil; page = p; model.goToPage = nil }
                 // 刚在权限页点过「去允许」、被系统退出重开的：直接回到权限页
                 else if PermissionsPage.resumeGrant() { page = .permissions }
             }
+            .onChange(of: section, initial: true) { _, s in HangWatch.page = page == .history ? .history : HangPage(rawValue: String(describing: s ?? page)) ?? .other }
             .onChange(of: model.goToPage) { _, p in if let p { model.macPart = nil; page = p; model.goToPage = nil } }
             // 这一页没有可搜的，打字就到「我的 App」里搜
             .onChange(of: query) { _, q in if page == .mac, !q.isEmpty { page = .home } }

@@ -11,6 +11,7 @@ struct NetworkPane: View {
     @State private var host = Settings.shared.proxyHost.isEmpty ? "127.0.0.1" : Settings.shared.proxyHost
     @State private var port = Settings.shared.proxyPort == 0 ? "" : String(Settings.shared.proxyPort)
     @State private var allApps = Settings.shared.proxyAllApps
+    @State private var ipKey = ""
     @State private var testing = false
     @State private var testResult: (ok: Bool, text: String)?
 
@@ -75,7 +76,23 @@ struct NetworkPane: View {
                     }
                 }
             }
+            FormGroup(title: L10n.t("IP 纯净度", "IP Reputation"),
+                      note: L10n.t("常用工具里的 IP 纯净度查的是 proxycheck.io 的记录，不填也能用。查得多、次数用完时，可以到它的网站免费申请一个密钥填在这里。密钥存在这台 Mac 的钥匙串里，只发给 proxycheck.io。",
+                                   "IP Reputation in Quick Tools uses records from proxycheck.io and works without a key. If you run out of lookups, get a free key on their site and enter it here. It’s kept in this Mac’s keychain and sent only to proxycheck.io.")) {
+                SettingRow(label: L10n.t("proxycheck.io 密钥", "proxycheck.io key"), first: true) {
+                    HStack(spacing: 8) {
+                        SecureField(L10n.t("可不填", "Optional"), text: $ipKey).textFieldStyle(.roundedBorder).frame(width: 160).onSubmit { saveKey() }
+                        Button(L10n.t("免费申请…", "Get a Key…")) { NSWorkspace.shared.open(URL(string: "https://proxycheck.io/dashboard/")!) }.fixedSize()
+                    }
+                }
+            }
         }
+        .onAppear { if !Env.snapshot { ipKey = Secret.get(.proxycheck) ?? "" } }
+        .onDisappear { saveKey() }
+    }
+    func saveKey() {
+        guard !Env.snapshot, ipKey.trimmingCharacters(in: .whitespacesAndNewlines) != Secret.get(.proxycheck) ?? "" else { return }
+        Secret.set(.proxycheck, ipKey)
     }
 
     var note: String {

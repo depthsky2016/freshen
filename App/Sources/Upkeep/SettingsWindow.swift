@@ -43,7 +43,7 @@ struct SettingsRoot: View {
 struct GeneralPane: View {
     @EnvironmentObject var model: Model
     @State private var language = InterfaceLanguage.stored()
-    @State private var loginOn = LoginItem.isOn
+    @ObservedObject private var login = LoginState.shared
     @State private var loginError: String?
     @State private var copied = false
     @State private var remindOn = Reminders.enabled
@@ -66,11 +66,10 @@ struct GeneralPane: View {
             }
             FormGroup(note: loginError ?? L10n.t("自动更新只在常新开着时进行；登录时打开，它会在后台照看，不弹窗口。", "Automatic updates only run while Freshen is open.")) {
                 SettingRow(label: L10n.t("登录时打开常新", "Open Freshen at login"), first: true) {
-                    if loginError != nil, LoginItem.waiting { Button(L10n.t("带我去开", "Show Me How")) { SystemGuide.shared.start(.loginItem { loginOn = LoginItem.isOn; if loginOn { loginError = nil } }) } }
-                    Toggle("", isOn: Binding(get: { loginOn }, set: { on in
+                    if loginError != nil, LoginItem.waiting { Button(L10n.t("带我去开", "Show Me How")) { SystemGuide.shared.start(.loginItem { if LoginItem.isOn { loginError = nil } }) } }
+                    Toggle("", isOn: Binding(get: { login.on }, set: { on in
                         loginError = LoginItem.set(on)
-                        loginOn = LoginItem.isOn
-                        Telemetry.shared.track(.settingChanged(key: "open_at_login", on: loginOn))
+                        Telemetry.shared.track(.settingChanged(key: "open_at_login", on: LoginItem.isOn))
                     })).toggleStyle(.switch).labelsHidden()
                 }
             }
@@ -128,9 +127,11 @@ struct PrivacyPane: View {
         Pane {
             FormGroup(title: L10n.t("在这台 Mac 上", "On this Mac")) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(L10n.t("常新读取应用程序文件夹里每个 App 的名称、版本和开发者签名，在本机比较新旧。检查更新时，它直接向各 App 自己的更新地址、Homebrew 公开目录、GitHub 和 App Store 查询，每次请求只带要查的那个 App 的标识，不带你的 App 列表。打开「严选」时，每天最多一次从常新官网取一份推荐目录，请求里不带本机信息。安装记录、旧版本和数据备份只存在这台 Mac 上。", "Freshen reads each app's name, version and developer signature and compares them on this Mac. To check for updates it asks each app's own update address, the public Homebrew catalog, GitHub and the App Store directly; each request carries only the identifier of the app being checked, never your list of apps. Opening Picks fetches the catalog from Freshen’s website at most once a day, without any information about your Mac. History, old versions and data backups stay on this Mac."))
+                    Text(L10n.t("常新读取应用程序文件夹里每个 App 的名称、版本和开发者签名，在本机比较新旧。检查更新时，它直接向各 App 自己的更新地址、Homebrew 公开目录、GitHub 和 App Store 查询，每次请求只带要查的那个 App 的标识，不带你的 App 列表。打开「严选」时，每天最多一次从常新官网取一份推荐目录，请求里不带本机信息。打开常新或回到它时，它还会从 gatheon.com 取一张公开的产品表，本机缺哪个图标就顺带取哪个，用来显示作者的其他作品和活动；请求里不带任何标识。安装记录、旧版本和数据备份只存在这台 Mac 上。", "Freshen reads each app's name, version and developer signature and compares them on this Mac. To check for updates it asks each app's own update address, the public Homebrew catalog, GitHub and the App Store directly; each request carries only the identifier of the app being checked, never your list of apps. Opening Picks fetches the catalog from Freshen’s website at most once a day, without any information about your Mac. When you open or return to Freshen, it also fetches a public product table from gatheon.com, plus any icons it doesn’t have yet, to show the developer’s other apps and offers; these requests carry no identifier. History, old versions and data backups stay on this Mac."))
                     Text(L10n.t("「隐私权限」页列出哪些 App 能看屏幕、控制电脑、读所有文件、记录键盘。这份清单由系统保管，你在系统设置的「\(Capability.allFiles.systemName)」里把常新打开之后才读得到；只在这台 Mac 上读，不上传。", "The Permissions page lists which apps can see the screen, control this Mac, read all files or record keystrokes. macOS keeps that list, and Freshen can read it only after you turn Freshen on under \(Capability.allFiles.systemName) in System Settings. It is read on this Mac only and never uploaded."))
                     Text(L10n.t("「开机启动」页读取这台 Mac 上开机会自己启动的项目和它们的开关，只在本机读，不上传。", "The Startup page reads which items start by themselves on this Mac and whether they are on. It is read on this Mac only and never uploaded."))
+                    Text(L10n.t("打开「常用工具」页时，常新会连一下 Apple 的网页，看网络通不通；连不上，再试你的路由器和 Apple、Cloudflare、阿里的公共服务，找出断在哪。其他要联网的，都是你点了才查。公网 IP 问的是常新官网。「IP 纯净度」把你要查的那个 IP 发给 proxycheck.io，别的都不带。「AI 服务」从这台 Mac 直接访问各家的网站和官方状态页，「查网站」直接访问你填的那个网站，和你用浏览器打开一样，它们会看到你的 IP。「换算」里看汇率时，向 api.frankfurter.dev 取一张当天的汇率表，不带你填的金额和币种。文件、文字和输入法都只在本机处理。常新不上传查的是哪个 IP、哪个网站。",
+                                "Opening the Quick Tools page loads one Apple page to see if your network works. If that fails, Freshen tries your router and public services from Apple, Cloudflare and Alibaba to find where the connection breaks. Everything else that needs the internet runs only when you click it. Your public IP comes from Freshen’s own site. IP Reputation sends the IP you look up to proxycheck.io and nothing else. AI Services connects from this Mac straight to each service’s site and official status page, and Check a Site connects straight to the site you enter. As with a browser, they see your IP. Converter downloads the day’s rate table from api.frankfurter.dev without the amount or currency you enter. Files, text and input sources are handled only on this Mac. Freshen never uploads which IP or site you checked."))
                 }
                 .font(UP.small).fixedSize(horizontal: false, vertical: true)
                 .padding(14)
@@ -205,11 +206,38 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable {
 
 // MARK: - 登录时打开
 
-enum LoginItem {
-    static var isOn: Bool { SMAppService.mainApp.status == .enabled }
-    static var waiting: Bool { SMAppService.mainApp.status == .requiresApproval }
+/// 系统说的「开机启动开了没有」要隔着进程问，系统忙或那个服务睡着时能等上一两秒。
+/// 原来界面每次重画、每次切回常新都在主线程当场问，窗口就跟着停住（12-31 遥测）。现在界面只读这里存的，切回来时在后台问一次，变了才重画。
+@MainActor final class LoginState: ObservableObject {
+    static let shared = LoginState()
+    private static let key = "loginItemLast"
+    @Published private(set) var on: Bool
+    @Published private(set) var waiting = false
+    /// 问到过没有：没问到之前不拿它去决定要不要弹那一问
+    @Published private(set) var known = false
+    private init() {
+        on = UserDefaults.standard.bool(forKey: Self.key)
+        if Env.snapshot { put(SMAppService.mainApp.status) } else { refresh() }
+    }
+    func refresh() { Task { await look() } }
+    @discardableResult func look() async -> Bool {
+        put(await Task.detached(priority: .userInitiated) { SMAppService.mainApp.status }.value)
+        return on
+    }
+    func put(_ s: SMAppService.Status) {
+        let o = s == .enabled, w = s == .requiresApproval
+        if on != o { on = o; if !Env.snapshot { UserDefaults.standard.set(o, forKey: Self.key) } }
+        if waiting != w { waiting = w }
+        if !known { known = true }
+    }
+}
+
+@MainActor enum LoginItem {
+    static var isOn: Bool { LoginState.shared.on }
+    static var waiting: Bool { LoginState.shared.waiting }
     /// 返回错误说明；成功返回 nil
     static func set(_ on: Bool) -> String? {
+        defer { LoginState.shared.put(SMAppService.mainApp.status) }
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             if on && SMAppService.mainApp.status == .requiresApproval {
@@ -230,7 +258,7 @@ struct MacInstallChecker: FamilyInstallChecker {
     static let previewKey = "FamilyPreviewIgnoreInstalled"
     func isInstalled(_ product: FamilyProduct) -> Bool {
         if UserDefaults.standard.bool(forKey: Self.previewKey) || Env.familyPreview { return false }
-        return product.bundleIds.contains { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+        return product.bundleIds.contains { InstalledLookup.shared.url(bundleID: $0) != nil }
     }
 }
 
@@ -353,38 +381,47 @@ struct AboutView: View {
                 Button(L10n.t("联系我们", "Contact")) { Telemetry.shared.track(.ui(.send_feedback)); AboutPanel.mailFeedback() }
             }
             .buttonStyle(UPLink()).font(UP.small).padding(.top, 8)
+            MoreWorks().padding(.top, 14)
             Spacer(minLength: 0)
             Text("© 2026 Gatheon").font(UP.tiny).foregroundStyle(.secondary).padding(.bottom, 16)
         }
-        .frame(width: 320, height: 380)
+        .frame(width: 320)
+        .frame(minHeight: 380)
+        .fixedSize(horizontal: false, vertical: true)
         .background(UP.window)
         .tint(UP.accent)
     }
 }
 
-/// 关于窗口：固定 320×380、只有关闭按钮。
+/// 关于窗口：宽 320、高随内容、只有关闭按钮。
 @MainActor
 enum AboutWindow {
     private static var window: NSWindow?
 
     static func show() {
         if let w = window { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
-        let w = NSWindow(contentViewController: NSHostingController(rootView: AboutView()))
-        w.styleMask = [.titled, .closable]
-        w.title = ""
-        w.isReleasedWhenClosed = false
+        let w = make()
         w.center()
         window = w
         w.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// 窗口本身（不上屏）；出图也用它，高度和真窗口一样按内容定
+    static func make() -> NSWindow {
+        let w = NSWindow(contentViewController: NSHostingController(rootView: AboutView()))
+        w.styleMask = [.titled, .closable]
+        w.title = ""
+        w.isReleasedWhenClosed = false
+        return w
     }
 }
 
 // MARK: - 免密更新
 
 struct PasswordFreeGroup: View {
-    @State private var on = PasswordFree.isOn
-    @State private var waiting = PasswordFree.waitingApproval
+    @State private var on = false
+    @State private var waiting = false
     let tick = NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
 
     var note: String {
@@ -410,9 +447,15 @@ struct PasswordFreeGroup: View {
         .onReceive(tick) { _ in refresh() }
         .task {
             // 用户在系统设置里点完回来，开关跟着变（最多看 3 分钟）
-            for _ in 0..<180 where !Task.isCancelled { refresh(); try? await Task.sleep(nanoseconds: 1_000_000_000) }
+            for _ in 0..<180 where !Task.isCancelled { await look(); try? await Task.sleep(nanoseconds: 1_000_000_000) }
         }
     }
 
-    func refresh() { on = PasswordFree.isOn; waiting = PasswordFree.waitingApproval }
+    func refresh() { Task { await look() } }
+    /// 要隔着进程问系统，放后台
+    func look() async {
+        let (o, w) = await Task.detached(priority: .userInitiated) { (PasswordFree.isOn, PasswordFree.waitingApproval) }.value
+        if on != o { on = o }
+        if waiting != w { waiting = w }
+    }
 }

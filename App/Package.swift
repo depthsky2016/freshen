@@ -13,6 +13,6 @@ let package = Package(
         .target(name: "GatheonFamily", path: "Sources/GatheonFamily"),
         .executableTarget(name: "Upkeep", dependencies: ["UpkeepCore", "GatheonFamily"], path: "Sources/Upkeep"),
         .executableTarget(name: "upk", dependencies: ["UpkeepCore"], path: "Sources/upk"),
-        .testTarget(name: "UpkeepCoreTests", dependencies: ["UpkeepCore", "HelperShared"], path: "Tests/UpkeepCoreTests"),
+        .testTarget(name: "UpkeepCoreTests", dependencies: ["UpkeepCore", "HelperShared", "GatheonFamily"], path: "Tests/UpkeepCoreTests"),
     ]
 )

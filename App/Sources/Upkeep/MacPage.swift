@@ -135,6 +135,7 @@ struct MacPage: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !model.showIntro, !steps.on, model.notice == nil, model.macPart == nil, !model.firstVisit { SpotLine() }
                 // 第一次查完问一次要不要开机照看；头一回打开先让他焕新一次，尝到好处再问
                 if steps.on { if model.notice == nil, model.macPart == nil { FirstStepsBar(go: go) } }
                 else if model.notice == nil, model.macPart == nil, !(model.firstVisit && [.looking, .ready, .working].contains(model.macPhase)) { LoginPrompt(); AutoPrompt() }

@@ -45,9 +45,8 @@ extension Model {
         startupStale = false
         defer { loadingStartup = false; if startupStale { startupStale = false; loadStartup(seen: seen) } }
         let installed = results.map { (bundleID: $0.app.bundleID, path: $0.app.path) }
-        let runningNow = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.path }.compactMap(PermissionStore.topApp))
         let turnedOff = StartupLog.turnedOff(startupLog)
-        let (o, used): (StartupOverview, [String: Date]) = await Task.detached(priority: .userInitiated) {
+        let (o, used, runningNow): (StartupOverview, [String: Date], Set<String>) = await Task.detached(priority: .userInitiated) {
             _ = StartupNames.pane
             var o = StartupStore.overview(installed: installed, user: StartupStore.launchd(StartupStore.userDomain), system: StartupStore.launchd("system"),
                                           list: Env.snapshotStartupNoList ? nil : StartupStore.lists(), turnedOff: turnedOff,
@@ -55,7 +54,7 @@ extension Model {
             o.loginListDenied = !o.loginListRead && (Env.snapshotStartupNoList || !StartupStore.canReadDatabase())
             var used: [String: Date] = [:]
             for w in o.owners where w.kind == .app { if let p = w.path, let t = AppFootprint.lastUsed(URL(fileURLWithPath: p)) { used[p] = t } }
-            return (o, used)
+            return (o, used, PermissionStore.openApps())
         }.value
         let (shown, opened) = Env.snapshotStartupFake ? Self.fakeStartup(o, used) : (o, used)
         if startup != shown { startup = shown }

@@ -51,7 +51,7 @@ enum IntroData {
     /// 系统图标在主线程取，缩放和去色可以放后台
     static func source(_ path: String) -> CGImage? {
         var r = CGRect(x: 0, y: 0, width: 112, height: 112)
-        return NSWorkspace.shared.icon(forFile: path).cgImage(forProposedRect: &r, context: nil, hints: nil)
+        return IconCache.system(path).cgImage(forProposedRect: &r, context: nil, hints: nil)
     }
 
     nonisolated static func make(_ path: String, _ src: CGImage) -> IntroIcon? {

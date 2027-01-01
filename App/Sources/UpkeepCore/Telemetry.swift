@@ -29,7 +29,7 @@ public enum TelemetryEvent {
         case tab_speed, speed_quit, speed_startup_off, speed_boost, speed_reopen, speed_eject, speed_awake_quit, speed_intel_site, speed_autoquit_on, speed_autoquit_off, space_big, space_shots, space_twice, space_trash_empty, space_twins, space_mac_installer, select_group, site_window, site_browser, site_install, site_skip, tab_space, space_clear, space_sort, space_downloads, tab_system, system_fix, tab_addons, addon_clear, addon_settings, addon_browser, addon_keep, guide_start, guide_done
         case tab_startup, startup_open_settings, startup_show_scripts, startup_grant, startup_clean, startup_quit_now, startup_undo_all
         case menubar_open_main, menubar_update_all, menubar_check, menubar_quit, open_from_notification, login_prompt_yes, login_prompt_no
-        case tab_tools, menubar_show, tool_awake, tool_mic, tool_wrap, tool_wrap_reopen, tool_drives, tool_wipe, tool_net, tool_ip, tool_check, tool_battery, tool_color, tool_copy, tool_recent, tool_recent_open
+        case tab_tools, menubar_show, tool_awake, tool_mic, tool_wrap, tool_wrap_reopen, tool_drives, tool_wipe, tool_net, tool_ip, tool_check, tool_battery, tool_color, tool_copy, tool_recent, tool_recent_open, tool_traffic, tool_traffic_quit, tool_sound, tool_off, tool_desk, tool_qr, tool_more, tool_translate, tool_timer, tool_password, tool_shrink, tool_read_text, tool_popular, tool_ai, tool_pure, tool_site, tool_tip, tool_tip_close, tool_convert, tool_zones, tool_days, tool_words, tool_opens, tool_opens_set, tool_fix, tool_fix_run, tool_about, tool_pixels, tool_file, tool_video, tool_audio, tool_pdf, tool_zip, tool_holder, tool_qr_read, tool_find, tool_typing, tool_typing_app
         case auto_prompt_yes, auto_prompt_no, reminder_on, reminder_off
         case password_free_on, password_free_off, intro_start, intro_skip, intro_done, intro_replay, steps_grant, steps_stay, steps_done, steps_close, app_store_all, app_store_one
     }
@@ -48,6 +48,9 @@ public enum TelemetryEvent {
     /// 家族卡（作者的其他作品）：target 是登记表里的产品 key（公开的产品代号），slot 是卡的位置
     case familyImpression(target: String, slot: String, primary: Bool)
     case familyClick(target: String, slot: String, primary: Bool)
+    case familyClose(target: String, slot: String)
+    /// 做成第一件事（记录里第一次出现成功的）：kind 是哪一种操作
+    case firstWin(kind: String)
     /// 卸载：残留项数、残留清单是否来自 Homebrew
     case uninstall(leftovers: Int, fromCatalog: Bool, initiator: Initiator)
     case uninstallRestored(hoursSince: Double)
@@ -56,8 +59,8 @@ public enum TelemetryEvent {
     /// 软件库：打开某个分类的完整列表或搜索（group 是分类 key，搜索记 search），装了哪一个（公开的 cask 名）
     case libraryOpen(group: String)
     case libraryInstall(target: String, ok: Bool, reason: Reason)
-    /// 界面卡住（主线程超过 0.5 秒没响应）：卡了多久（分桶）、当时在检查 / 在装没有（2026-12-11 起）
-    case uiHang(seconds: Double, checking: Bool, installing: Bool)
+    /// 界面卡住（主线程超过 0.5 秒没响应）：卡了多久（分桶）、当时在检查 / 在装没有（2026-12-11 起）、在哪一页、是不是刚切回常新 3 秒内（2026-12-31 起）
+    case uiHang(seconds: Double, checking: Bool, installing: Bool, page: HangPage, back: Bool)
     /// 权限页读到的现状：有那四项之一的 App 数、其中超过 1 个月没打开的、删了还列在系统设置里的。只报分桶后的数量，不报是哪些 App。
     case permissionsSeen(access: String, holding: Int, idle: Int, gone: Int)
     /// 一次收回：几个 App、收回了几项、系统没让收回的几项、收回后还剩几个很久没打开的
@@ -70,6 +73,8 @@ public enum TelemetryEvent {
     /// 打开窗口时第一屏内容从哪来：cached 上次的结果直接摆出来 / fresh 没有可用的上次结果、等整轮查完；
     /// age 是上次检查离现在多久，away 是离上次打开隔了几天，rhythm 是常来 / 每周 / 隔很久（2026-12-24 起）
     case openReady(cached: Bool, ageHours: Double, awayDays: Int, rhythm: String)
+    /// 从点开常新到第一屏画出来用了多久（0.15.0 起，分桶）；开机拉起、过后才开窗口的不算
+    case launchReady(ms: Int)
     /// 排好的提醒：几条、当时有几个待更新、通知是允许 / 静默送达 / 没有权限
     case reminderPlan(count: Int, pending: Int, auth: String)
     /// 第一次打开的开场（0.11.0 起，重看的不报）：end 是 landed 看完 / skipped 跳过 / slow 太久没等到 / offline 没连上网；seconds 从打开到落定；updates、startup 是摆出来能一下做掉的各几个
@@ -91,6 +96,8 @@ public enum TelemetryEvent {
         case .aiCall: return "ai_call"
         case .familyImpression: return "family_impression"
         case .familyClick: return "family_click"
+        case .familyClose: return "family_close"
+        case .firstWin: return "first_win"
         case .uninstall: return "uninstall"
         case .uninstallRestored: return "uninstall_restored"
         case .pickInstall: return "pick_install"
@@ -102,6 +109,7 @@ public enum TelemetryEvent {
         case .startupSeen: return "startup_seen"
         case .startupChange: return "startup_change"
         case .openReady: return "open_ready"
+        case .launchReady: return "launch_ready"
         case .reminderPlan: return "reminder_plan"
         case .firstLook: return "first_look"
         case .sourceRequest: return "source_request"
@@ -122,17 +130,20 @@ public enum TelemetryEvent {
         "ai_call": ["tool", "client", "allowed"],
         "family_impression": ["target", "slot", "primary"],
         "family_click": ["target", "slot", "primary"],
+        "family_close": ["target", "slot"],
+        "first_win": ["kind"],
         "uninstall": ["leftovers", "from_catalog", "initiator"],
         "uninstall_restored": ["hours_since"],
         "pick_install": ["target", "ok", "reason"],
         "library_open": ["group"],
         "library_install": ["target", "ok", "reason"],
-        "ui_hang": ["ms", "checking", "installing"],
+        "ui_hang": ["ms", "checking", "installing", "page", "back"],
         "permissions_seen": ["access", "holding", "idle", "gone"],
         "permission_revoke": ["apps", "caps", "refused", "idle_left"],
         "startup_seen": ["list", "at_login", "idle", "gone", "back"],
         "startup_change": ["action", "apps", "items", "refused", "at_login_left"],
         "open_ready": ["cached", "age", "away", "rhythm"],
+        "launch_ready": ["ms"],
         "reminder_plan": ["count", "pending", "auth"],
         "first_look": ["end", "seconds", "updates", "startup"],
     ]
@@ -160,17 +171,20 @@ public enum TelemetryEvent {
         case let .aiCall(t, c, a): return ["tool": t, "client": c.rawValue, "allowed": a]
         case let .familyImpression(t, slot, p): return ["target": Self.safeKey(t), "slot": Self.safeKey(slot), "primary": p]
         case let .familyClick(t, slot, p): return ["target": Self.safeKey(t), "slot": Self.safeKey(slot), "primary": p]
+        case let .familyClose(t, slot): return ["target": Self.safeKey(t), "slot": Self.safeKey(slot)]
+        case let .firstWin(k): return ["kind": Self.safeKey(k)]
         case let .uninstall(n, c, ini): return ["leftovers": Bucket.count(n), "from_catalog": c, "initiator": ini.rawValue]
         case let .uninstallRestored(h): return ["hours_since": Bucket.hours(h)]
         case let .pickInstall(t, ok, r): return ["target": Self.safeKey(t), "ok": ok, "reason": r.rawValue]
         case let .libraryOpen(g): return ["group": Self.safeKey(g)]
         case let .libraryInstall(t, ok, r): return ["target": Self.safeKey(t), "ok": ok, "reason": r.rawValue]
-        case let .uiHang(sec, c, i): return ["ms": Bucket.hang(sec), "checking": c, "installing": i]
+        case let .uiHang(sec, c, i, p, b): return ["ms": Bucket.hang(sec), "checking": c, "installing": i, "page": p.rawValue, "back": b]
         case let .permissionsSeen(a, h, i, g): return ["access": Self.safeKey(a), "holding": Bucket.count(h), "idle": Bucket.count(i), "gone": Bucket.count(g)]
         case let .permissionRevoke(a, c, r, l): return ["apps": Bucket.count(a), "caps": Bucket.count(c), "refused": Bucket.count(r), "idle_left": Bucket.count(l)]
         case let .startupSeen(l, a, i, g, b): return ["list": l, "at_login": Bucket.count(a), "idle": Bucket.count(i), "gone": Bucket.count(g), "back": Bucket.count(b)]
         case let .startupChange(act, a, n, r, l): return ["action": Self.safeKey(act), "apps": Bucket.count(a), "items": Bucket.count(n), "refused": Bucket.count(r), "at_login_left": Bucket.count(l)]
         case let .openReady(c, age, away, rhythm): return ["cached": c, "age": Bucket.hours(age), "away": Bucket.count(away), "rhythm": Self.safeKey(rhythm)]
+        case let .launchReady(ms): return ["ms": ms < 500 ? "0-499" : Bucket.hang(Double(ms) / 1000)]
         case let .firstLook(end, s, u, st): return ["end": Self.safeKey(end), "seconds": Bucket.seconds(s), "updates": Bucket.count(u), "startup": Bucket.count(st)]
         case let .reminderPlan(n, p, auth): return ["count": Bucket.count(n), "pending": Bucket.count(p), "auth": Self.safeKey(auth)]
         }
@@ -392,4 +406,9 @@ public final class PostHogSink: TelemetrySink, @unchecked Sendable {
         // 命令行进程很快退出：最多等 2 秒让请求发出去；App 里在后台线程调用，不卡界面
         if !Thread.isMainThread { _ = sem.wait(timeout: .now() + 2) }
     }
+}
+
+/// 卡住时用户在常新的哪一处。只有这几个固定的词，不带任何内容
+public enum HangPage: String, CaseIterable, Sendable {
+    case mac, discover, home, updates, permissions, startup, uninstall, history, speed, space, system, tools, addons, settings, menubar, other
 }

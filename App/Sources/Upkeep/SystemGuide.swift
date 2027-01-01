@@ -374,11 +374,11 @@ extension GuideTask {
     }
     static func helper(then: @escaping @MainActor () -> Void = {}) -> GuideTask {
         mine(StartupNames.pane, "com.apple.LoginItems-Settings.extension", [(L10n.t("在「**\(StartupNames.background)**」那一段找到它", "Find it under **\(StartupNames.background)**"), nil), (switchOn, nil)],
-             note: L10n.t("免密更新", "Password-free updates"), ok: { PasswordFree.isOn }, then: then)
+             note: L10n.t("免密更新", "Password-free updates"), ok: { await Task.detached { PasswordFree.isOn }.value }, then: then)
     }
     static func loginItem(then: @escaping @MainActor () -> Void) -> GuideTask {
         mine(StartupNames.pane, "com.apple.LoginItems-Settings.extension", [(L10n.t("在「**\(StartupNames.background)**」那一段找到它", "Find it under **\(StartupNames.background)**"), nil), (switchOn, nil)],
-             note: L10n.t("登录时打开常新", "Open Freshen at login"), ok: { LoginItem.isOn }, then: then)
+             note: L10n.t("登录时打开常新", "Open Freshen at login"), ok: { await LoginState.shared.look() }, then: then)
     }
     static func notifications(then: @escaping @MainActor () -> Void) -> GuideTask {
         mine(L10n.t("通知", "Notifications"), "com.apple.Notifications-Settings.extension?id=" + (Bundle.main.bundleIdentifier ?? "dev.local.freshen"), [(L10n.t("打开最上面的开关", "Turn on the switch at the top"), nil)],

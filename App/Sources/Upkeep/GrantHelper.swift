@@ -352,7 +352,7 @@ final class AppDragView: NSView, NSDraggingSource {
         guard let start = down else { return }
         down = nil
         let item = NSDraggingItem(pasteboardWriter: url as NSURL)
-        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        let icon = IconCache.system(url.path)
         icon.size = NSSize(width: 56, height: 56)
         let p = convert(start.locationInWindow, from: nil)
         item.setDraggingFrame(NSRect(x: p.x - 28, y: p.y - 28, width: 56, height: 56), contents: icon)

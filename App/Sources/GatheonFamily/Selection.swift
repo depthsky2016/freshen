@@ -102,13 +102,7 @@ public enum FamilyPicker {
         var seen = Set<String>()
         let eligible: [String] = indexed.filter { key in
             guard seen.insert(key).inserted, let p = registry.products[key] else { return false }
-            if key == context.host { return false }                                   // 规则 1：自己
-            if !p.onSale { return false }
-            if host.platform != .mac && (p.storeId ?? "").isEmpty { return false }    // 规则 1：ios / mas 宿主只指向商店里的产品
-            if let langs = p.languages, !langs.contains(langClass) { return false }   // 规则 1：语言
-            if let r = context.region, p.regionsExclude.contains(r) { return false }  // 规则 1：商店不在该区上架
-            if host.platform != .mac && familyIsSimplifiedChinese(context.uiLanguage) && p.regionsExclude.contains("CN") { return false }  // 简体中文界面链接走 /cn/，中国区查不到的产品不展示
-            if installed.isInstalled(p) { return false }                              // 规则 2
+            guard fits(key, p, hostPlatform: host.platform, context: context, installed: installed) else { return false }   // 规则 1、2
             if state.dismissed.contains(key) { return false }                         // 规则 3
             if !context.iconReady(key) { return false }                               // 图标没下到不显示
             return true
@@ -130,6 +124,17 @@ public enum FamilyPicker {
         return FamilyPick(host: context.host, position: host.position, primary: main, others: rest.compactMap { entry($0, primary: false) })
     }
 
+    /// 规则 1、2：这一款能不能出现在这个宿主里（不看「不再显示」和图标）。活动位也用它。
+    static func fits(_ key: String, _ p: FamilyProduct, hostPlatform: FamilyPlatform, context: FamilyContext, installed: FamilyInstallChecker) -> Bool {
+        if key == context.host { return false }                                   // 自己
+        if !p.onSale { return false }
+        if hostPlatform != .mac && (p.storeId ?? "").isEmpty { return false }     // ios / mas 宿主只指向商店里的产品
+        if let langs = p.languages, !langs.contains(familyLanguageClass(context.uiLanguage)) { return false }   // 只有英文的产品不进中文界面
+        if let r = context.region, p.regionsExclude.contains(r) { return false }  // 商店不在该区上架
+        if hostPlatform != .mac && familyIsSimplifiedChinese(context.uiLanguage) && p.regionsExclude.contains("CN") { return false }  // 简体中文界面链接走 /cn/，中国区查不到的产品不展示
+        return !installed.isInstalled(p)
+    }
+
     /// 设置页打开一次且展示了主卡：主卡未点次数 +1。若全员轮满，下一次先清零重新来。
     public static func recordImpression(of pick: FamilyPick, state: inout FamilyState, eligibleKeys: [String]? = nil) {
         let keys = eligibleKeys ?? pick.all.map(\.key)
@@ -142,31 +147,43 @@ public enum FamilyPicker {
     public static func recordClick(key: String, state: inout FamilyState) { state.misses[key] = 0 }
     public static func dismiss(key: String, state: inout FamilyState) { state.dismissed.insert(key) }
 
-    static func isActive(_ c: FamilyCampaign, now: Date) -> Bool {
+    static func isActive(_ c: FamilyCampaign, now: Date) -> Bool { FamilyDay.covers(from: c.from, until: c.until, now: now) }
+}
+
+/// 表里的日子一律是北京时间 yyyy-MM-dd，`until` 当天算在内
+enum FamilyDay {
+    static func date(_ s: String) -> Date? {
         let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "Asia/Shanghai")
         f.dateFormat = "yyyy-MM-dd"
-        guard let until = f.date(from: c.until) else { return false }
-        if now >= until.addingTimeInterval(86_400) { return false }
-        if let from = c.from, let d = f.date(from: from), now < d { return false }
+        return f.date(from: s)
+    }
+    static func covers(from: String?, until: String, now: Date) -> Bool {
+        guard let u = date(until), now < u.addingTimeInterval(86_400) else { return false }
+        if let from, let d = date(from), now < d { return false }
         return true
+    }
+    /// 今天是最后一天时为 1
+    static func left(until: String, now: Date) -> Int? {
+        guard let u = date(until) else { return nil }
+        return max(1, Int((u.addingTimeInterval(86_400).timeIntervalSince(now) / 86_400).rounded(.up)))
     }
 }
 
 public enum FamilyLink {
     /// 设计第三节 4：商店链接带 `pt=128474688&ct=<宿主>-app&mt=8`，官网链接带 `utm_source=<宿主>&utm_medium=app&utm_campaign=family`
     /// ios / mas 宿主一律商店链接；mac 宿主指向 iOS 产品时用商店链接，其余指向官网。
-    public static func url(host: String, hostPlatform: FamilyPlatform, target: FamilyProduct, uiLanguage: String) -> URL? {
+    public static func url(host: String, hostPlatform: FamilyPlatform, target: FamilyProduct, uiLanguage: String, slot: String = "app") -> URL? {
         let useStore = hostPlatform != .mac || target.platform == .ios
         if useStore {
             guard let id = target.storeId, !id.isEmpty else { return nil }
             // iPhone / MAS 宿主：简体中文界面走 /cn/app/（直进中国区商店页），其余走无区域前缀
             let region = hostPlatform != .mac && familyIsSimplifiedChinese(uiLanguage) ? "/cn" : ""
-            return URL(string: "https://apps.apple.com\(region)/app/id\(id)?pt=128474688&ct=\(host)-app&mt=8")
+            return URL(string: "https://apps.apple.com\(region)/app/id\(id)?pt=128474688&ct=\(host)-\(slot)&mt=8")
         }
         let cls = familyLanguageClass(uiLanguage)
         guard let base = target.site[cls] ?? target.site["en"], var c = URLComponents(string: base) else { return nil }
         var q = c.queryItems ?? []
-        q += [URLQueryItem(name: "utm_source", value: host), URLQueryItem(name: "utm_medium", value: "app"), URLQueryItem(name: "utm_campaign", value: "family")]
+        q += [URLQueryItem(name: "utm_source", value: host), URLQueryItem(name: "utm_medium", value: slot), URLQueryItem(name: "utm_campaign", value: "family")]
         c.queryItems = q
         return c.url
     }

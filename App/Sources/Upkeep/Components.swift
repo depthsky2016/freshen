@@ -39,12 +39,15 @@ final class IconCache: @unchecked Sendable {
     private var queued = Set<String>()
     private let queue = DispatchQueue(label: "freshen.icons", qos: .utility)
 
+    /// /Applications/Safari.app 在系统里是个替身，直接取图标左下角会带小箭头：先找到真身再取
+    static func system(_ path: String) -> NSImage { NSWorkspace.shared.icon(forFile: URL(fileURLWithPath: path).resolvingSymlinksInPath().path) }
+
     func icon(_ path: String, size: CGFloat = 28) -> NSImage {
         lock.lock()
         if size <= IconCache.smallPoints, let s = small[path] { lock.unlock(); return s }
         if let f = full[path] { lock.unlock(); return f }
         lock.unlock()
-        let i = NSWorkspace.shared.icon(forFile: path)
+        let i = IconCache.system(path)
         lock.lock(); full[path] = i; lock.unlock()
         return i
     }
@@ -58,7 +61,7 @@ final class IconCache: @unchecked Sendable {
             for p in todo {
                 // 一个一放：系统给的原图有好几兆，几百个攒到最后一起放内存会冲很高
                 autoreleasepool {
-                    let big = NSWorkspace.shared.icon(forFile: p)
+                    let big = IconCache.system(p)
                     guard let s = IconCache.shrink(big) else { return }
                     self.lock.lock()
                     if self.queued.contains(p) { self.small[p] = s }   // 取的过程中被 forget 了（换了版本）就不写回旧图

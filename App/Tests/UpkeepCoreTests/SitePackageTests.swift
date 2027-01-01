@@ -68,7 +68,7 @@ func liveKeyRotation() async throws {
     try Data("x".utf8).write(to: src.appendingPathComponent("a.txt"))
     let mark = "pwned-\(UUID().uuidString.prefix(6))"
     let dmg = dir.appendingPathComponent("a';cd $TMPDIR;touch \(mark);'.dmg"), plain = dir.appendingPathComponent("p.dmg")
-    #expect(Shell.run("/usr/bin/hdiutil", ["create", "-srcfolder", src.path, "-volname", "T", plain.path], timeout: 60)?.status == 0)
+    #expect(makeImage(plain, from: src, name: "T"))
     try FileManager.default.moveItem(at: plain, to: dmg)
     do { _ = try Installer.shared.extractApp(dmg, kind: .dmg, bundleID: "x.y", into: dir); Issue.record("里面没有 App，不该成功") }
     catch Installer.InstallError.appNotFoundInArchive {} catch { Issue.record("应当能打开、只是里面没有 App：\(error)") }

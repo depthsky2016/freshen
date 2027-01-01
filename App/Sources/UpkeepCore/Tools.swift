@@ -81,19 +81,19 @@ public enum Mic {
     public static func leave() { if !inUse { release() } }
     public static var held: Bool { !ours.isEmpty }
     nonisolated(unsafe) private static var heard = Set<AudioObjectID>()
-    /// 换了麦克风、别的 App 改了静音：告诉一声。面板上说静音就得是真的静音。只在主线程用
-    public static func watch(_ f: @escaping @Sendable () -> Void) {
+    /// 换了麦克风、别的 App 改了静音：告诉一声。面板上说静音就得是真的静音。调用和回话都在 q 这一条线上
+    public static func watch(on q: DispatchQueue = .main, _ f: @escaping @Sendable () -> Void) {
         for s in [kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDevices] {
             var a = addr(s, input: false)
-            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &a, .main) { _, _ in hear(f); f() }
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &a, q) { _, _ in hear(q, f); f() }
         }
-        hear(f)
+        hear(q, f)
     }
-    private static func hear(_ f: @escaping @Sendable () -> Void) {
+    private static func hear(_ q: DispatchQueue, _ f: @escaping @Sendable () -> Void) {
         let now = inputs()
         for d in now where canMute(d) && !heard.contains(d) {
             var a = addr(kAudioDevicePropertyMute)
-            AudioObjectAddPropertyListenerBlock(d, &a, .main) { _, _ in f() }
+            AudioObjectAddPropertyListenerBlock(d, &a, q) { _, _ in f() }
         }
         heard = Set(now)
     }
@@ -140,7 +140,7 @@ public struct Accessory: Hashable, Sendable, Identifiable {
 }
 
 /// 网速：用系统自带的 networkQuality，连的是苹果的服务器
-public struct NetSpeed: Hashable, Sendable {
+public struct NetSpeed: Hashable, Codable, Sendable {
     /// 每秒多少兆比特
     public let down: Double, up: Double, delay: Int?, proxied: Bool
     public enum Verdict: Sendable { case fast, fine, slow }
@@ -151,6 +151,12 @@ public struct NetSpeed: Hashable, Sendable {
         guard let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let dl = j["dl_throughput"] as? Double, let ul = j["ul_throughput"] as? Double, dl > 0 else { return nil }
         let px = ((j["other"] as? [String: Any])?["proxy_state"] as? [String: Any])?["proxied"] != nil
         return .init(down: dl / 1e6, up: ul / 1e6, delay: (j["base_rtt"] as? Double).map { Int($0.rounded()) }, proxied: px)
+    }
+    /// 上次测的，下回打开还看得到
+    public struct Last: Codable, Sendable { public var speed: NetSpeed, at: Date; public init(speed: NetSpeed, at: Date) { self.speed = speed; self.at = at } }
+    public static var last: Last? {
+        get { UserDefaults.standard.data(forKey: "netSpeedLast").flatMap { try? JSONDecoder().decode(Last.self, from: $0) } }
+        set { UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "netSpeedLast") }
     }
     public static func measure() -> NetSpeed? { Shell.run("/usr/bin/networkQuality", ["-c", "-M", "10"], timeout: 40).flatMap { parse(Data($0.stdout.utf8)) } }
 }

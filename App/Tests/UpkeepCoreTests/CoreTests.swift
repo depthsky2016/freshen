@@ -208,13 +208,14 @@ final class TelemetryTests: XCTestCase {
             .aiCall(tool: "status", client: .claude_code, allowed: true),
             .familyImpression(target: "zapthen", slot: "bottom", primary: true),
             .familyClick(target: "voiceinput", slot: "bottom", primary: false),
+            .familyClose(target: "shotbox", slot: "home"), .firstWin(kind: "update"),
             .ui(.send_feedback),
             .libraryOpen(group: "dev"), .libraryInstall(target: "docker-desktop", ok: false, reason: .checksum),
-            .uiHang(seconds: 1.4, checking: true, installing: false),
+            .uiHang(seconds: 1.4, checking: true, installing: false, page: .tools, back: true),
             .permissionsSeen(access: "ready", holding: 85, idle: 7, gone: 11), .permissionRevoke(apps: 3, caps: 5, refused: 0, idleLeft: 4),
             .startupSeen(list: true, atLogin: 12, idle: 3, gone: 1, back: 0), .startupChange(action: "off", apps: 2, items: 3, refused: 0, atLoginLeft: 10),
             .openReady(cached: true, ageHours: 30, awayDays: 6, rhythm: "weekly"), .reminderPlan(count: 4, pending: 12, auth: "quiet"),
-            .firstLook(end: "landed", seconds: 12, updates: 9, startup: 3),
+            .firstLook(end: "landed", seconds: 12, updates: 9, startup: 3), .launchReady(ms: 445),
         ]
         for e in events {
             let allowed = TelemetryEvent.allowedKeys[e.name]
@@ -236,9 +237,12 @@ final class TelemetryTests: XCTestCase {
 
     /// 2026-12-11：卡顿只发分桶时长和两个开关，键集合正好是白名单
     func testUIHangBucketsAndKeys() {
-        let p = TelemetryEvent.uiHang(seconds: 0.7, checking: false, installing: true).properties
+        let p = TelemetryEvent.uiHang(seconds: 0.7, checking: false, installing: true, page: .mac, back: true).properties
         XCTAssertEqual(Set(p.keys), TelemetryEvent.allowedKeys["ui_hang"]!)
         XCTAssertEqual(p["ms"] as? String, "500-999")
+        XCTAssertEqual(p["page"] as? String, "mac")
+        XCTAssertEqual(p["back"] as? Bool, true)
+        for q in HangPage.allCases { XCTAssertTrue(q.rawValue.allSatisfy(\.isLowercase), q.rawValue) }
         XCTAssertEqual(Bucket.hang(1.5), "1000-1999")
         XCTAssertEqual(Bucket.hang(3), "2000-4999")
         XCTAssertEqual(Bucket.hang(12), "5000+")

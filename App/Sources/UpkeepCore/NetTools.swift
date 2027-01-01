@@ -96,6 +96,11 @@ public enum NetCheck {
         let (x, y) = await (a, b); f.direct = x || y
         return judge(f)
     }
+    /// 网页打得开就不往下查
+    public static func quick() async -> Result {
+        if let ms = await page() { return .fine(ms: ms) }
+        return await run()
+    }
     /// 照系统的走法打开一个网页，几毫秒
     static func page() async -> Int? {
         let c = URLSessionConfiguration.ephemeral; c.timeoutIntervalForRequest = 6; c.timeoutIntervalForResource = 6

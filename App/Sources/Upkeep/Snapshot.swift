@@ -71,6 +71,10 @@ enum Snapshot {
                     model.settingsTab = SettingsTab(rawValue: String(t.dropFirst(9))) ?? .general
                     view = AnyView(SettingsRoot().environmentObject(model))
                 case "about": view = AnyView(AboutView())
+                case "phone":    // 严选里 iPhone App 点开的码
+                    view = AnyView(HStack(spacing: 20) { ForEach(DiscoverCatalog.cached.filter { ["ahmo", "farsheep"].contains($0.id) }) { PhoneCode(item: $0).background(RoundedRectangle(cornerRadius: 14).fill(Color(nsColor: .windowBackgroundColor))) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(nsColor: .underPageBackgroundColor)))
+                case "timeup":   // 倒计时到点浮出来的那一块
+                    view = AnyView(TimeUp(minutes: 25, again: { _ in }, close: {}).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(nsColor: .underPageBackgroundColor)))
                 case "grant-panel":   // 授权时跟在系统设置旁边的小窗
                     let st = GrantPanelState()
                     st.side = .right
@@ -145,6 +149,20 @@ enum Snapshot {
                     let content = ContentView(page: page, selected: sel).environmentObject(model)
                     view = env["UPKEEP_SNAPSHOT_SCROLL"] == "bottom" ? AnyView(content.defaultScrollAnchor(.bottom)) : AnyView(content)
                 }
+                // 「关于」用真窗口的建法，高度按内容定
+                if env["UPKEEP_SNAPSHOT_SHEET"] == "about" {
+                    let w = AboutWindow.make()
+                    w.appearance = NSAppearance(named: appearance)
+                    w.layoutIfNeeded()
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    w.layoutIfNeeded()
+                    guard let v = w.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { continue }
+                    v.cacheDisplay(in: v.bounds, to: rep)
+                    let url = URL(fileURLWithPath: dir).appendingPathComponent("about-\(name).png")
+                    try? rep.representation(using: .png, properties: [:])?.write(to: url)
+                    print("wrote \(url.path) \(v.bounds.size)")
+                    continue
+                }
                 let host = NSHostingView(rootView: view)
                 host.appearance = NSAppearance(named: appearance)
                 let h = Double(ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_H"] ?? "") ?? 820
@@ -168,6 +186,17 @@ enum Snapshot {
                 let url = URL(fileURLWithPath: dir).appendingPathComponent("main-\(name).png")
                 try? rep.representation(using: .png, properties: [:])?.write(to: url)
                 print("wrote \(url.path)")
+                // 有活动样例表时接着点掉活动位，再出一张关掉后的
+                if env["UPKEEP_SNAPSHOT_SPOT"] != nil, let item = Chain.shared.spot.item(for: .home) {
+                    Chain.shared.spot.close(item, at: .home)
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    host.layoutSubtreeIfNeeded()
+                    guard let after = shot.bitmapImageRepForCachingDisplay(in: shot.bounds) else { continue }
+                    shot.cacheDisplay(in: shot.bounds, to: after)
+                    let u = URL(fileURLWithPath: dir).appendingPathComponent("main-\(name)-closed.png")
+                    try? after.representation(using: .png, properties: [:])?.write(to: u)
+                    print("wrote \(u.path)")
+                }
             }
             exit(0)
         }

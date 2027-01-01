@@ -9,8 +9,22 @@ import UpkeepCore
 
 enum Tool: String, CaseIterable, Identifiable {
     case mic, awake, wrap, net, ip, check, drives, wipe, battery, color
+    case sound, desk, off, traffic, qr
+    case translate, timer, password
+    case ai, pure, site
+    case convert, zones, days, words, opens, fix, about, pixels, typing
     /// 摆出来的九个：有电池的看电池，台式机换成取色
     static let shown: [Tool] = [.mic, .awake, .wrap, .net, .ip, .check, .drives, .wipe, Battery.exists ? .battery : .color]
+    /// 菜单栏面板第二屏：位置固定，前九个不挪地方，手熟的人不用重新找
+    static let deskWorks = Env.snapshot ? ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT_NODESK"] == nil : DeskIcons.works
+    static let canTranslate: Bool = { if #available(macOS 15, *) { return true }; return false }()
+    static let more: [[Tool]] = [[.ai, .pure, .site, .traffic], (canTranslate ? [.translate] : []) + [.words, .convert, .zones, .days, .timer, .qr, .password] + (Battery.exists ? [.color] : []), [.typing, .fix, .opens, .about, .pixels, .sound, .off] + (deskWorks ? [.desk] : [])]
+    /// 主窗口里按场合分的四组；测网速、文件、固定输入法、AI 服务在最上面单独放
+    static let online: [Tool] = [.check, .traffic, .pure]
+    static let away: [Tool] = [.mic] + (deskWorks ? [.desk] : []) + [.sound, .awake, .off, .wrap]
+    static let daily: [Tool] = (canTranslate ? [.translate] : []) + [.words, .convert, .zones, .days, .timer, .qr, .password, .color]
+    static let cares: [Tool] = [.fix, .drives, .wipe, .opens, .about, .pixels]
+    static let listed = online + away + daily + cares
     var id: String { rawValue }
     var icon: String {
         switch self {
@@ -24,6 +38,26 @@ enum Tool: String, CaseIterable, Identifiable {
         case .check: return "stethoscope"
         case .battery: return "battery.75percent"
         case .color: return "eyedropper"
+        case .sound: return "speaker.wave.2"
+        case .desk: return "menubar.dock.rectangle"
+        case .off: return "display"
+        case .traffic: return "arrow.up.arrow.down"
+        case .qr: return "qrcode"
+        case .translate: return "character.bubble"
+        case .timer: return "timer"
+        case .ai: return "bubble.left.and.text.bubble.right"
+        case .pure: return "checkmark.shield"
+        case .site: return "globe"
+        case .password: return "key"
+        case .convert: return "arrow.left.arrow.right"
+        case .zones: return "clock"
+        case .days: return "calendar"
+        case .words: return "text.alignleft"
+        case .opens: return "cursorarrow.click.2"
+        case .fix: return "bandage"
+        case .about: return "laptopcomputer"
+        case .pixels: return "circle.grid.3x3"
+        case .typing: return "keyboard"
         }
     }
     var lit: String { self == .mic ? "mic.slash.fill" : self == .awake ? "cup.and.saucer.fill" : self == .wrap ? "moon.stars.fill" : icon }
@@ -39,6 +73,26 @@ enum Tool: String, CaseIterable, Identifiable {
         case .check: return L10n.t("断网自查", "Network Check")
         case .battery: return L10n.t("电池", "Battery")
         case .color: return L10n.t("取色", "Pick Color")
+        case .sound: return L10n.t("声音输出", "Sound Output")
+        case .desk: return L10n.t("藏桌面图标", "Hide Desktop Icons")
+        case .off: return L10n.t("关屏幕", "Screen Off")
+        case .traffic: return L10n.t("谁在用网", "Network Use")
+        case .qr: return L10n.t("二维码", "QR Code")
+        case .translate: return L10n.t("翻译", "Translate")
+        case .timer: return L10n.t("倒计时", "Timer")
+        case .password: return L10n.t("生成密码", "New Password")
+        case .ai: return L10n.t("AI 服务", "AI Services")
+        case .pure: return L10n.t("IP 纯净度", "IP Reputation")
+        case .site: return L10n.t("查网站", "Check a Site")
+        case .convert: return L10n.t("换算", "Converter")
+        case .zones: return L10n.t("那边几点", "Time Zones")
+        case .days: return L10n.t("算日子", "Count Days")
+        case .words: return L10n.t("整理文字", "Tidy Text")
+        case .opens: return L10n.t("默认用谁打开", "Default Apps")
+        case .fix: return L10n.t("小毛病", "Quick Fixes")
+        case .about: return L10n.t("本机信息", "About This Mac")
+        case .pixels: return L10n.t("查屏幕", "Check Screen")
+        case .typing: return L10n.t("固定输入法", "Keep My Keyboard")
         }
     }
     /// 主窗口里多说一句：什么时候用、会怎样
@@ -54,6 +108,26 @@ enum Tool: String, CaseIterable, Identifiable {
         case .check: return L10n.t("打不开网页时，看断在 Wi‑Fi、宽带还是代理", "When pages won’t load, see if it’s Wi‑Fi, your provider or a proxy")
         case .battery: return L10n.t("充电有多快、还能用多久、电池老了多少", "How fast it charges, how long it lasts and how it has aged")
         case .color: return L10n.t("点屏幕上任何一处，颜色值就拷贝好了", "Click anywhere on screen to copy its color value")
+        case .sound: return L10n.t("在音箱、耳机和显示器之间换", "Switch between speakers, headphones and displays")
+        case .desk: return L10n.t("投屏、截图时桌面是干净的，文件都还在", "A clean desktop for sharing and screenshots. Your files stay put")
+        case .off: return L10n.t("屏幕马上黑，接着电源时下载和任务接着跑", "The screen goes dark at once. On power, downloads and tasks keep running")
+        case .traffic: return L10n.t("看哪个 App 正在占着网速", "See which apps are using your bandwidth")
+        case .qr: return L10n.t("粘贴一个网址，手机一扫就打开", "Paste a link, then scan it with your phone")
+        case .translate: return L10n.t("粘贴一段外语，马上看懂；写中文就翻成外语", "Paste foreign text to read it, or write yours to translate it")
+        case .timer: return L10n.t("菜单栏里倒着数，到点在屏幕上叫你", "Counts down in the menu bar and tells you on screen when time’s up")
+        case .ai: return L10n.t("ChatGPT、Claude、Gemini 这些现在能不能用，一次看完", "See at once which AI services work from this Mac right now")
+        case .pure: return L10n.t("看你的 IP 会不会被网站当成机房、代理或坏人", "See if sites may treat your IP as a server, a proxy or an attacker")
+        case .site: return L10n.t("某个网站打不开，看是它坏了还是你这边的事", "When one site won’t open, see if it’s them or you")
+        case .password: return L10n.t("随机生成一个好密码，拷贝走就行，常新不留底", "Make a strong random password and copy it. Freshen never keeps it")
+        case .convert: return L10n.t("汇率、尺寸、重量、温度，填个数就换好", "Currency, size, weight and temperature. Type a number and it’s done")
+        case .zones: return L10n.t("几个城市一起看，拖一下就知道约几点合适", "See several cities at once and drag to find a time that works")
+        case .days: return L10n.t("两个日子隔几天，过多少天是哪天", "Days between two dates, or the date after so many days")
+        case .words: return L10n.t("去掉格式、接上断行、数字数", "Drop formatting, join broken lines and count words")
+        case .opens: return L10n.t("双击 PDF、图片、网页时，由你定用哪个 App", "Choose which app opens PDFs, images, web pages and more")
+        case .fix: return L10n.t("输入法、访达、粘贴卡住了，只重启那一处，不用重启 Mac", "When input, Finder or paste gets stuck, restart just that part, not the Mac")
+        case .about: return L10n.t("型号、芯片、内存、序列号，报修和转卖时一次拷走", "Model, chip, memory and serial number to copy for repairs or resale")
+        case .typing: return L10n.t("切到哪个 App，都先换成你要的输入法", "Switch to any app and your input source is already selected")
+        case .pixels: return L10n.t("整屏换颜色，坏点和漏光看得清，买新屏时用", "Full‑screen colors reveal dead pixels and glow. Handy for a new display")
         }
     }
 }
@@ -69,11 +143,26 @@ enum Tool: String, CaseIterable, Identifiable {
     @Published var drives: [Drives.Drive] = []
     @Published var ejecting = false
     @Published var stuck: [String] = []
+    /// 推不出时是谁占着
+    @Published var holders: [String] = []
     @Published var ejected = 0
     @Published var testing = false
     @Published var net: NetSpeed?
     @Published var netAsk = false
     @Published var netFailed = false
+    @Published var netLast: NetSpeed.Last?
+    @Published var users: [NetUse.User]?
+    @Published var usersFailed = false
+    @Published var outs: [SoundOut.Device] = []
+    @Published var out: String?
+    @Published var deskHidden = false
+    @Published var deskFailed = false
+    @Published var qrText = ""
+    /// 菜单栏面板翻到第二屏
+    @Published var second = false
+    /// 正在量谁在用网
+    @Published var measuring = false
+    private var glancing = false, glancedAt = Date.distantPast
     @Published var accessories: [Accessory] = []
     @Published var recent: [Recent.File] = []
     @Published var recentOn = UserDefaults.standard.bool(forKey: "toolRecent") || UserDefaults.standard.bool(forKey: Model.spaceDownloadsKey)
@@ -104,20 +193,79 @@ enum Tool: String, CaseIterable, Identifiable {
         guard !began else { return }
         began = true
         path.start(queue: .global(qos: .utility))
-        readMic()
-        Mic.watch { MainActor.assumeIsolated {
-            // 静音时新接上的耳机也跟着静音
-            if Mic.held, ToolBox.shared.muted, Mic.muted == false { _ = Mic.mute() }
-            ToolBox.shared.readMic()
-        } }
+        readAudio(); Clock.shared.resume(); TypingBox.shared.begin()
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { _ in ScreenOff.shared.release() }
+        AudioWork.queue.async {
+            SoundOut.watch(on: AudioWork.queue) { AudioWork.read() }
+            Mic.watch(on: AudioWork.queue) {
+                // 静音时新接上的耳机也跟着静音
+                if Mic.held, AudioWork.wasMuted, Mic.muted == false { _ = Mic.mute() }
+                AudioWork.read()
+            }
+        }
     }
-    private func readMic() { let m = Mic.muted; if micReady != (m != nil) { micReady = m != nil }; if muted != (m == true) { muted = m == true } }
+    /// 麦克风静没静音、声音从哪出来。要隔着进程问系统的声音服务，刚插拔耳机、蓝牙刚连上时能等一两秒，所以都在后台那一条线上问
+    func readAudio() { AudioWork.queue.async { AudioWork.read() } }
+    fileprivate func heard(_ m: Bool?, _ l: [SoundOut.Device], _ c: String?) {
+        if micReady != (m != nil) { micReady = m != nil }
+        if muted != (m == true) { muted = m == true }
+        if outs != l { outs = l }
+        if out != c { out = c }
+    }
+    var outName: String? { outs.first { $0.id == out }?.name }
+    func play(_ d: SoundOut.Device) { ui(.tool_sound); AudioWork.queue.async { SoundOut.use(d.id); AudioWork.read() } }
+
+    func setDesk(_ on: Bool) {
+        ui(.tool_desk)
+        let ok = DeskIcons.hide(on)
+        withAnimation(.snappy(duration: 0.2)) { deskFailed = !ok; deskHidden = DeskIcons.hidden }
+    }
+    /// 接着电源才让任务接着跑；没接电源照常睡，不把电池耗光
+    var onPower: Bool { battery?.plugged ?? !Battery.exists }
+    func screenOff() {
+        ui(.tool_off)
+        if Battery.exists ? Battery.look(health: battery?.health ?? 0)?.plugged == true : true { ScreenOff.shared.hold() }
+        // 等手离开鼠标，不然刚黑就又亮了
+        Task { try? await Task.sleep(nanoseconds: 1_200_000_000); await Task.detached { ScreenOff.dark() }.value }
+    }
+    /// 谁在用网：点开量一次，不一直跟着量
+    func lookUsers(after: Double = 0) {
+        guard !measuring, !Env.snapshot else { return }
+        measuring = true
+        if after == 0 { users = nil; usersFailed = false }
+        Task {
+            if after > 0 { try? await Task.sleep(nanoseconds: UInt64(after * 1_000_000_000)) }
+            let r = await Task.detached(priority: .userInitiated) { NetUse.look() }.value
+            withAnimation(.snappy(duration: 0.3)) { usersFailed = r == nil; users = r ?? users; measuring = false }
+        }
+    }
+    func quit(_ u: NetUse.User) {
+        ui(.tool_traffic_quit)
+        NSWorkspace.shared.runningApplications.filter { $0.bundleURL?.path == u.id }.forEach { $0.terminate() }
+        lookUsers(after: 1.5)
+    }
+    func canQuit(_ u: NetUse.User) -> Bool {
+        u.app && u.id != Bundle.main.bundlePath && NSWorkspace.shared.runningApplications.contains { $0.bundleURL?.path == u.id && $0.activationPolicy == .regular }
+    }
+    /// 主窗口那一页打开时：通不通、信号怎么样自己看好，不用点。半分钟内不重查；公网地址要问外面，等他点
+    func glance() {
+        guard !Env.snapshot, !glancing, !checking, Date().timeIntervalSince(glancedAt) > 30 else { return }
+        glancing = true
+        Task {
+            var i = await Task.detached(priority: .userInitiated) { NetInfo.look() }.value
+            if let o = info, o.local == i.local, o.router == i.router { i.wide = o.wide; i.country = o.country }
+            info = i
+            let r = await NetCheck.quick()
+            withAnimation(.snappy(duration: 0.25)) { checked = r }
+            glancing = false; glancedAt = Date()
+        }
+    }
 
     /// 每次打开面板看一眼现在的样子
     func refresh() {
-        readMic()
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.path })
-        if !wrapping { comeBack = WrapUp.toReopen(WrapUp.last, running: running) }
+        readAudio()
+        deskFailed = false
+        if netLast == nil { netLast = NetSpeed.last }
         if focus == .wrap, !wrapping { readOpen() }
         copied = nil
         if Battery.exists { readBattery() }
@@ -126,6 +274,9 @@ enum Tool: String, CaseIterable, Identifiable {
         let wantRecent = recentOn, wantBattery = Date().timeIntervalSince(batteryAt) > 180
         if wantBattery { batteryAt = Date() }
         Task {
+            let (h, b) = await Task.detached(priority: .userInitiated) { (DeskIcons.hidden, WrapUp.toReopen(WrapUp.last, running: Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.path }))) }.value
+            if !wrapping, comeBack != b { comeBack = b }
+            if deskHidden != h { deskHidden = h }
             let (d, r) = await Task.detached(priority: .userInitiated) { (Drives.look(), wantRecent ? Recent.look() : []) }.value
             if !ejecting { drives = d }
             recent = r
@@ -133,8 +284,8 @@ enum Tool: String, CaseIterable, Identifiable {
         }
     }
 
-    func isOn(_ t: Tool) -> Bool { t == .mic ? muted : t == .awake ? awake : false }
-    func isBusy(_ t: Tool) -> Bool { t == .drives ? ejecting : t == .net ? testing : t == .ip ? asking : t == .check ? checking : t == .wrap ? wrapping : false }
+    func isOn(_ t: Tool) -> Bool { t == .mic ? muted : t == .awake ? awake : t == .desk ? deskHidden : t == .timer ? Clock.shared.left != nil : t == .typing ? TypingBox.shared.rules.on : false }
+    func isBusy(_ t: Tool) -> Bool { t == .drives ? ejecting : t == .net ? testing : t == .ip ? asking : t == .check ? checking : t == .wrap ? wrapping : t == .ai ? NetDesk.shared.aiBusy : t == .traffic ? measuring : t == .pure ? NetDesk.shared.pureBusy : t == .site ? NetDesk.shared.siteBusy : false }
     /// 图标底下那行：现在的样子
     func state(_ t: Tool) -> String {
         switch t {
@@ -144,20 +295,43 @@ enum Tool: String, CaseIterable, Identifiable {
         case .drives: return drives.isEmpty ? L10n.t("没有插着", "None") : L10n.t("插着 \(drives.count) 个", "\(drives.count) connected")
         case .wipe: return L10n.t("和键盘", "And keys")
         case .net: return testing ? L10n.t("正在测", "Testing") : net.map { L10n.t("\(Int($0.down)) 兆", "\(Int($0.down)) Mbps") } ?? L10n.t("十秒", "10 seconds")
+        case .sound: return outName ?? L10n.t("没有", "None")
+        case .desk: return deskHidden ? L10n.t("藏着", "Hidden") : L10n.t("关着", "Off")
+        case .off: return onPower ? L10n.t("任务接着跑", "Tasks keep going") : L10n.t("省电", "Saves power")
+        case .traffic: return focus == .traffic && !measuring ? users?.first.map(name) ?? L10n.t("点开看", "Show") : L10n.t("点开看", "Show")
+        case .qr: return L10n.t("网址传到手机", "Link to phone")
+        case .translate: return L10n.t("粘贴就翻", "Paste and read")
+        case .timer: return Clock.shared.left.map(Countdown.text) ?? L10n.t("到点叫你", "Alerts you")
+        case .password: return L10n.t("不留底", "Never kept")
+        case .ai: return NetDesk.shared.aiLine
+        case .pure: return NetDesk.shared.pureLine
+        case .site: return L10n.t("它坏了还是我", "Them or you")
+        case .convert: return L10n.t("汇率和单位", "Money and units")
+        case .zones: return L10n.t("约时间用", "Plan a call")
+        case .days: return L10n.t("隔几天", "Days between")
+        case .words: return L10n.t("去格式、接断行", "Plain and joined")
+        case .opens: return L10n.t("双击归谁", "Who opens what")
+        case .fix: return L10n.t("哪卡重启哪", "Restart one part")
+        case .about: return L10n.t("报配置用", "Specs to share")
+        case .pixels: return L10n.t("找坏点", "Find dead pixels")
+        case .typing: return TypingBox.shared.rules.on ? L10n.t("开着", "On") : L10n.t("关着", "Off")
         case .ip: return info?.local ?? L10n.t("点开看", "Show")
         case .check: return checking ? L10n.t("正在查", "Checking") : checked.map { if case .fine = $0 { return L10n.t("正常", "Fine") }; return L10n.t("有问题", "Problem") } ?? L10n.t("断在哪", "Find the break")
         case .battery: return battery.map { $0.charging ? L10n.t("\($0.percent)% 充电中", "\($0.percent)% charging") : "\($0.percent)%" } ?? L10n.t("点开看", "Show")
         case .color: return hex ?? L10n.t("拷贝色值", "Copy value")
         }
     }
+    func name(_ u: NetUse.User) -> String { u.system ? L10n.t("系统后台", "macOS") : u.app ? Model.current?.appName(u.id) ?? PermissionsPage.fileName(u.id) : u.id }
     /// 侧栏那一行
     var line: String {
         if muted { return L10n.t("麦克风已静音", "Mic muted") }
         if awake { return L10n.t("屏幕一直亮着", "Staying awake") }
-        return L10n.t("静音、网速、IP", "Mute, speed, IP")
+        if deskHidden { return L10n.t("桌面图标藏着", "Desktop icons hidden") }
+        return L10n.t("网络、文件、换算", "Network, files, more")
     }
 
     func tap(_ t: Tool) {
+        Tips.shared.used(t)
         withAnimation(.snappy(duration: 0.25)) {
             switch t {
             case .mic: toggleMic()
@@ -171,6 +345,26 @@ enum Tool: String, CaseIterable, Identifiable {
                 if path.currentPath.isExpensive { netAsk = true } else { test() }
             case .ip: if focus == .ip { focus = nil } else { focus = .ip; readInfo() }
             case .check: focus = .check; checkNet()
+            case .sound: focus = focus == .sound ? nil : .sound; readAudio()
+            case .desk: setDesk(!deskHidden); focus = deskFailed ? .desk : nil
+            case .off: focus = nil; screenOff()
+            case .traffic: if focus == .traffic { focus = nil } else { focus = .traffic; ui(.tool_traffic); lookUsers() }
+            case .qr: if focus == .qr { focus = nil } else { focus = .qr; ui(.tool_qr) }
+            case .translate: if focus == .translate { focus = nil } else { focus = .translate; ui(.tool_translate) }
+            case .timer: focus = focus == .timer ? nil : .timer
+            case .password: if focus == .password { focus = nil } else { focus = .password; ui(.tool_password); PasswordPane.fresh() }
+            case .ai: if focus == .ai { focus = nil } else { focus = .ai; NetDesk.shared.openAI() }
+            case .pure: if focus == .pure { focus = nil } else { focus = .pure; NetDesk.shared.openPure() }
+            case .site: focus = focus == .site ? nil : .site
+            case .convert: if focus == .convert { focus = nil } else { focus = .convert; ui(.tool_convert); DeskBox.shared.readRates() }
+            case .zones: if focus == .zones { focus = nil } else { focus = .zones; ui(.tool_zones); DeskBox.shared.ahead = 0 }
+            case .days: if focus == .days { focus = nil } else { focus = .days; ui(.tool_days) }
+            case .words: if focus == .words { focus = nil } else { focus = .words; ui(.tool_words) }
+            case .opens: if focus == .opens { focus = nil } else { focus = .opens; ui(.tool_opens); DeskBox.shared.readOpens() }
+            case .fix: if focus == .fix { focus = nil } else { focus = .fix; ui(.tool_fix); DeskBox.shared.fixed = [:] }
+            case .about: if focus == .about { focus = nil } else { focus = .about; ui(.tool_about); DeskBox.shared.readMac() }
+            case .typing: focus = focus == .typing ? nil : .typing
+            case .pixels: focus = nil; ui(.tool_pixels); PixelCheck.shared.start()
             case .battery: if focus == .battery { focus = nil } else { focus = .battery; ui(.tool_battery); readBattery() }
             case .color:
                 focus = nil; ui(.tool_color)
@@ -186,8 +380,13 @@ enum Tool: String, CaseIterable, Identifiable {
     func toggleMic() {
         guard micReady else { focus = .mic; return }
         ui(.tool_mic); focus = nil
-        if muted { Mic.unmute() } else if !Mic.mute() { focus = .mic }
-        readMic()
+        let was = muted
+        AudioWork.queue.async {
+            var ok = true
+            if was { Mic.unmute() } else { ok = Mic.mute() }
+            AudioWork.read()
+            if !ok { DispatchQueue.main.async { MainActor.assumeIsolated { withAnimation(.snappy(duration: 0.25)) { ToolBox.shared.focus = .mic } } } }
+        }
     }
 
     func startAwake(_ h: Double) {
@@ -205,6 +404,7 @@ enum Tool: String, CaseIterable, Identifiable {
         Task {
             let r = await Task.detached(priority: .userInitiated) { () -> (Int, [Drives.Drive]) in let l = Drives.look(); return (l.count, l.isEmpty ? [] : Drives.eject(l)) }.value
             if r.0 > 0 { ui(.tool_drives) }
+            holders = await Task.detached(priority: .userInitiated) { Array(NSOrderedSet(array: r.1.flatMap { FileJob.holding(URL(fileURLWithPath: $0.path)) })) as? [String] ?? [] }.value
             withAnimation(.snappy(duration: 0.25)) { ejected = r.0 - r.1.count; stuck = r.1.map(\.name); drives = r.1; ejecting = false }
         }
     }
@@ -214,6 +414,7 @@ enum Tool: String, CaseIterable, Identifiable {
         ui(.tool_net); netAsk = false; netFailed = false; net = nil; testing = true
         Task {
             let r = await Task.detached(priority: .userInitiated) { NetSpeed.measure() }.value
+            if let r { netLast = .init(speed: r, at: Date()); NetSpeed.last = netLast }
             withAnimation(.snappy(duration: 0.25)) { net = r; netFailed = r == nil; testing = false }
         }
     }
@@ -237,8 +438,10 @@ enum Tool: String, CaseIterable, Identifiable {
         let h = battery?.health
         Task { battery = await Task.detached(priority: .utility) { Battery.look(health: h) }.value }
     }
-    func copy(_ s: String) {
+    /// 密码打上记号，剪贴板历史一类的 App 就不会存下来
+    func copy(_ s: String, secret: Bool = false) {
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(s, forType: .string)
+        if secret { NSPasteboard.general.setString("", forType: .init("org.nspasteboard.ConcealedType")) }
         withAnimation(.snappy(duration: 0.2)) { copied = s }
         Task { try? await Task.sleep(nanoseconds: 1_600_000_000); if copied == s { withAnimation(.snappy(duration: 0.2)) { copied = nil } } }
     }
@@ -295,10 +498,15 @@ enum Tool: String, CaseIterable, Identifiable {
         let files: [(String, Double)] = [("户型图.pdf", 300), ("装修预算.xlsx", 5000), ("京都行程.zip", 40000), ("全家福.jpg", 90000)]
         recent = !recentOn ? [] : files.map { f in Recent.File(path: h + "/Downloads/" + f.0, added: now.addingTimeInterval(-f.1)) }
         var i = NetInfo(); i.local = "192.168.1.23"; i.router = "192.168.1.1"; i.wide = "203.0.113.42"; i.country = "CN"; i.signal = -58; i.rate = 866; i.band = 5
-        info = s == "ip" ? i : nil
         battery = .init(percent: 64, plugged: true, charging: true, watts: 41.2, adapter: 70, minutes: 52, health: 86, cycles: 248)
-        checked = s == "check" ? .deadProxy("127.0.0.1:7890") : nil
-        if s == "net" { net = .init(down: 234, up: 81, delay: 32, proxied: false) }
+        checked = s == "check" ? .deadProxy("127.0.0.1:7890") : .fine(ms: 128)
+        net = s == "net" ? .init(down: 234, up: 81, delay: 32, proxied: false) : nil
+        netLast = s == "first" ? nil : .init(speed: .init(down: 234, up: 81, delay: 32, proxied: false), at: now.addingTimeInterval(-7300))
+        if s != "ip" { i.wide = nil; i.country = nil }
+        info = i
+        users = [("/System/Applications/App Store.app", 18.2, 0.4), ("/Applications/Safari.app", 2.4, 0.2), ("/System/Applications/TV.app", 1.1, 0), ("/System/Applications/Mail.app", 0.1, 0.3)].map { .init(id: $0.0, app: true, system: false, down: $0.1, up: $0.2) }
+        outs = [.init(id: "a", name: "AirPods Pro"), .init(id: "b", name: "MacBook Pro 扬声器"), .init(id: "c", name: "LG UltraFine")]; out = "a"
+        deskHidden = s == "desk"; qrText = s == "qr" ? "https://freshen.gatheon.com/" : ""; second = s == "more"
         if s == "drives" { ejected = 1; drives = []; stuck = [] }
         if s == "wrap" || s == "back" {
             open = ["Safari", "Mail", "Notes", "Calendar", "Music", "Preview", "Maps", "Photos"].map { n in OpenApp(path: "/System/Applications/\(n).app", name: n, busy: n == "Music") }
@@ -307,6 +515,7 @@ enum Tool: String, CaseIterable, Identifiable {
         }
         comeBack = s == "back" ? open.map(\.path) : []
         if s == "back" { focus = .wrap }
+        MoreSample.set(s); DeskBox.shared.sample(s); TypingBox.shared.sample(s); if s == "units" { focus = .convert }; if let f = focus, Tool.more.joined().contains(f) { second = true }; NetDesk.shared.sample(s); Tips.shared.sample(s)
     }
 }
 
@@ -315,44 +524,24 @@ enum Tool: String, CaseIterable, Identifiable {
 /// 一块能按的：铝，开着是绿玻璃
 struct ToolKey: View {
     @ObservedObject private var box = ToolBox.shared
+    @ObservedObject private var clock = Clock.shared
     let t: Tool
-    /// 主窗口里大一些，多一句话
-    var large = false
     @State private var hover = false
     var body: some View {
         let on = box.isOn(t)
         Button { box.tap(t) } label: {
-            Group {
-                if large {
-                    HStack(alignment: .top, spacing: 14) {
-                        glyph(on, 19).frame(width: 46, height: 46).background(Circle().fill(on ? Color.white.opacity(0.35) : UP.accentSoft))
-                        VStack(alignment: .leading, spacing: 4) {
-                            // 外语长，一行放不下就把现在的样子挪到名字下面
-                            ViewThatFits(in: .horizontal) {
-                                HStack(alignment: .firstTextBaseline, spacing: 8) { title; Spacer(minLength: 0); now(on) }
-                                VStack(alignment: .leading, spacing: 2) { title; now(on) }
-                            }
-                            Text(t.story).font(UP.body).foregroundStyle(.secondary).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .padding(16).frame(maxWidth: .infinity, minHeight: 92, maxHeight: .infinity, alignment: .topLeading)
-                } else {
-                    VStack(spacing: 3) {
-                        glyph(on, 18).frame(height: 24)
-                        Text(t.name).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75)
-                        Text(box.state(t)).font(.system(size: 10.5)).foregroundStyle(.secondary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
-                    }
-                    .padding(.horizontal, 5).frame(maxWidth: .infinity).frame(height: 74)
-                }
+            VStack(spacing: 3) {
+                glyph(on, 18).frame(height: 24)
+                Text(t.name).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(box.state(t)).font(.system(size: 10.5)).foregroundStyle(.secondary).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
             }
-            .background { Slab(radius: large ? 20 : 14, lit: on).brightness(hover ? 0.02 : 0) }
+            .padding(.horizontal, 5).frame(maxWidth: .infinity).frame(height: 74)
+            .background { Slab(radius: 14, lit: on).brightness(hover ? 0.02 : 0) }
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressIn()).onHover { hover = $0 }
+        .buttonStyle(PressIn()).onHover { hover = $0 }.help(t.story)
         .accessibilityLabel(t.name).accessibilityValue(box.state(t)).accessibilityAddTraits(on ? .isSelected : [])
     }
-    var title: some View { Text(t.name).font(.system(size: 16, weight: .semibold)).lineLimit(1) }
-    func now(_ on: Bool) -> some View { Text(box.state(t)).font(UP.small).foregroundStyle(on ? UP.accent : .secondary).monospacedDigit().lineLimit(1) }
     @ViewBuilder func glyph(_ on: Bool, _ size: CGFloat) -> some View {
         if box.isBusy(t) { Spinner(line: 2.2).frame(width: size, height: size) }
         else { Image(systemName: on ? t.lit : t.icon).font(.system(size: size, weight: .medium)).foregroundStyle(UP.accent).contentTransition(.symbolEffect(.replace)) }
@@ -362,13 +551,67 @@ private struct PressIn: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { configuration.label.scaleEffect(configuration.isPressed ? 0.965 : 1).animation(.snappy(duration: 0.15), value: configuration.isPressed) }
 }
 
+/// 第二屏里的一格：图标和名字，开着的亮起来
+private struct SlimKey: View {
+    @ObservedObject private var box = ToolBox.shared
+    @ObservedObject private var clock = Clock.shared
+    @ObservedObject private var typing = TypingBox.shared
+    let t: Tool
+    @State private var hover = false
+    var body: some View {
+        let on = box.isOn(t)
+        Button { box.tap(t) } label: {
+            HStack(spacing: 7) {
+                Group { if box.isBusy(t) { Spinner(line: 2).frame(width: 13, height: 13) } else { Image(systemName: on ? t.lit : t.icon).font(.system(size: 13, weight: .medium)).foregroundStyle(UP.accent) } }.frame(width: 20)
+                let n = Text(t == .timer ? clock.left.map(Countdown.text) ?? t.name : t.name).monospacedDigit()
+                ViewThatFits(in: .horizontal) {
+                    n.font(.system(size: 12, weight: .medium)).lineLimit(1)
+                    n.font(.system(size: 11, weight: .medium)).lineLimit(1)
+                    n.font(.system(size: 10, weight: .medium)).lineLimit(2).lineSpacing(-1).minimumScaleFactor(0.85).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 7).frame(height: 30).background { Slab(radius: 9, lit: on).brightness(hover ? 0.02 : 0) }.contentShape(Rectangle())
+        }
+        .buttonStyle(PressIn()).onHover { hover = $0 }.help(t.story).accessibilityLabel(t.name).accessibilityValue(box.state(t)).accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
 /// 菜单栏面板里的那一段
 struct ToolPanel: View {
     @ObservedObject private var box = ToolBox.shared
+    /// 第二屏里点开的那一个占住整块，不和二十几个名字挤在一起
+    private var open: Tool? { box.second ? box.focus.flatMap { Tool.more.joined().contains($0) && $0 != .off && $0 != .pixels && $0 != .color ? $0 : nil } : nil }
+    private func opened(_ f: Tool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) { Image(systemName: f.icon).foregroundStyle(UP.accent); Text(f.name) }.font(.system(size: 14, weight: .semibold))
+            ToolNote()
+        }
+    }
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(zip([L10n.t("上网", "Online"), L10n.t("手边的事", "Everyday"), L10n.t("这台 Mac", "This Mac")], Tool.more)), id: \.0) { n, l in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(n).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 5) { ForEach(l) { SlimKey(t: $0) } }
+                }
+            }
+        }
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) { ForEach(Tool.shown) { ToolKey(t: $0) } }
-            ToolNote()
+            if !box.second { LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) { ForEach(Tool.shown) { ToolKey(t: $0) } } }
+            else if let f = open { opened(f) } else { list }
+            Button { if !box.second { box.ui(.tool_more) }; withAnimation(.snappy(duration: 0.25)) { if open != nil { box.focus = nil } else { box.second.toggle(); box.focus = nil } } } label: {
+                HStack(spacing: 5) {
+                    if box.second { Image(systemName: "chevron.left") }
+                    Text(box.second ? L10n.t("返回", "Back") : L10n.t("还有 \(Tool.more.joined().count) 个", "\(Tool.more.joined().count) More Tools"))
+                    if !box.second { Image(systemName: "chevron.right") }
+                }
+                .font(UP.small).foregroundStyle(UP.accent).frame(maxWidth: .infinity).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if open == nil { ToolNote() }
             DownloadRow()
             Batteries()
         }
@@ -379,7 +622,7 @@ struct ToolPanel: View {
 struct ToolNote: View {
     @ObservedObject private var box = ToolBox.shared
     var body: some View {
-        if let f = box.focus, f != .wipe {
+        if let f = box.focus, ![.wipe, .color, .off, .pixels].contains(f) {
             VStack(alignment: .leading, spacing: 8) { content(f) }
                 .font(UP.small).frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.05)))
@@ -406,7 +649,7 @@ struct ToolNote: View {
             say(L10n.t("合上盖子还是会睡。", "Closing the lid still puts it to sleep.")).foregroundStyle(.secondary)
         case .drives:
             if box.ejecting { say(L10n.t("正在推出…", "Ejecting…")) }
-            else if !box.stuck.isEmpty { say(L10n.t("「\(box.stuck.joined(separator: "、"))」还有文件开着，关掉再推出。", "Files are still open on \(box.stuck.joined(separator: ", ")). Close them, then eject.")).foregroundStyle(UP.warning) }
+            else if !box.stuck.isEmpty { say(L10n.t("「\(box.stuck.joined(separator: "、"))」还有文件开着，关掉再推出。", "Files are still open on \(box.stuck.joined(separator: ", ")). Close them, then eject.")).foregroundStyle(UP.warning); if !box.holders.isEmpty { HolderLine(l: box.holders, none: "") }; Button(L10n.t("再推一次", "Eject Again")) { box.ejectAll() }.buttonStyle(UPLink()) }
             else if box.ejected > 0 { say(L10n.t("推出了 \(box.ejected) 个，可以拔了。", "Ejected: \(box.ejected). Safe to unplug.")) }
             else { say(L10n.t("现在没有插着外接磁盘。", "No external disks are connected.")) }
         case .net:
@@ -419,7 +662,25 @@ struct ToolNote: View {
                 say(verdict(n)).foregroundStyle(.secondary)
             } else if box.netFailed { say(L10n.t("没测出来，先看看有没有连上网。", "The test didn’t finish. Check that you’re online.")) }
         case .wrap: wrap
-        case .wipe, .color: EmptyView()
+        case .wipe, .color, .off, .pixels: EmptyView()
+        case .desk: say(L10n.t("系统没有照做，请在系统设置的「桌面与程序坞」里关掉「显示项目」。", "macOS didn’t apply it. In System Settings, open Desktop & Dock and turn off Show Items."))
+        case .sound: SoundList()
+        case .traffic: NetUsers()
+        case .qr: QRPane()
+        case .translate: TranslatePane()
+        case .timer: TimerPane()
+        case .password: PasswordPane()
+        case .ai: AIPane()
+        case .pure: PurePane()
+        case .site: SitePane()
+        case .convert: ConvertPane()
+        case .zones: ZonesPane()
+        case .days: DaysPane()
+        case .words: WordsPane()
+        case .opens: OpensPane()
+        case .fix: FixPane()
+        case .about: AboutPane()
+        case .typing: TypingPane()
         case .ip:
             if let i = box.info {
                 VStack(spacing: 5) {
@@ -429,6 +690,7 @@ struct ToolNote: View {
                     if let s = i.strength { row("Wi‑Fi") { Text(signal(s) + (i.band.map { " · " + ($0 == 2 ? "2.4" : "\($0)") + " GHz" } ?? "")) } }
                 }
                 if i.tunnel || i.proxy != nil { say(L10n.t("开着代理或 VPN，公网地址是它的出口。", "A proxy or VPN is on, so the public address is its exit.")).foregroundStyle(.secondary) }
+                if i.wide != nil { Button(L10n.t("查这个 IP 干不干净", "Check This IP’s Reputation")) { box.second = true; box.tap(.pure) }.buttonStyle(UPLink()) }
             } else { say(L10n.t("正在看…", "Looking…")) }
         case .check:
             if let r = box.checked {
@@ -438,6 +700,7 @@ struct ToolNote: View {
                     Text(t).font(.system(size: 13, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 }
                 say(more).foregroundStyle(.secondary)
+                if isFine(r) { SitePane() }
                 HStack(spacing: 14) {
                     if go, let g = GuideTask.network(r, then: { box.checkNet() }) { Button(L10n.t("带我去设置", "Show Me How")) { SystemGuide.shared.start(g) }.buttonStyle(UPLink()) }
                     if r == .signIn { Button(L10n.t("打开登录页", "Open Sign‑In Page")) { if let u = URL(string: "http://captive.apple.com") { NSWorkspace.shared.open(u) } }.buttonStyle(UPLink()) }
@@ -528,7 +791,7 @@ struct ToolNote: View {
                         .accessibilityLabel(a.name).accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
-                Button { box.wrapUp() } label: { Text(L10n.t("退出 \(box.going.count) 个", "Quit \(box.going.count)")).monospacedDigit().frame(maxWidth: .infinity) }
+                Button { box.wrapUp() } label: { Text(L10n.t("退出 \(box.going.count) 个", "Quit \(box.going.count)")).monospacedDigit().frame(maxWidth: 260) }
                     .buttonStyle(PillStyle(prominent: true)).disabled(box.going.isEmpty)
             }
         }
@@ -594,59 +857,44 @@ struct Batteries: View {
     }
 }
 
+/// 跟系统声音服务打交道的都排在这一条后台线上，读完才回主线程
+enum AudioWork {
+    static let queue = DispatchQueue(label: "freshen.audio", qos: .userInitiated)
+    /// 上次读到的是不是静音。只在那条线上碰
+    nonisolated(unsafe) static var wasMuted = false
+    static func read() {
+        let m = Mic.muted, l = SoundOut.list().sorted { ($0.made ? 1 : 0, $0.name) < ($1.made ? 1 : 0, $1.name) }, c = SoundOut.current
+        wasMuted = m == true
+        DispatchQueue.main.async { MainActor.assumeIsolated { ToolBox.shared.heard(m, l, c) } }
+    }
+}
+
 extension MacDetail {
     @ViewBuilder var tools: some View {
-        stage(L10n.t("常用工具", "Quick Tools"), L10n.t("点菜单栏上的常新图标，随时都在", "Click Freshen in the menu bar to use them anytime")) { EmptyView() } act: { ToolKeep() } content: { _ in
-            ToolGrid(narrow: narrow)
-            ToolShelf()
+        stage(L10n.t("常用工具", "Quick Tools"), L10n.t("点菜单栏上的常新图标，随时都在", "Click Freshen in the menu bar to use them anytime")) { EmptyView() } act: { ToolKeep() } content: { to in
+            ToolPage(to: to)
         }
-        .onAppear { if !Env.snapshot { ToolBox.shared.refresh() } }
+        .onAppear { if !Env.snapshot {
+            // 每次进来都是收着的，想看哪个再点
+            if let f = ToolBox.shared.focus, f == .ai || f == .typing || Tool.online.contains(f) { ToolBox.shared.focus = nil }
+            ToolBox.shared.refresh(); ToolBox.shared.glance() } }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in if !Env.snapshot { ToolBox.shared.refresh(); ToolBox.shared.glance() } }
     }
 }
 /// 开机不在菜单栏里的人，天天就用不上：在这里一下打开
 private struct ToolKeep: View {
     @EnvironmentObject var model: Model
-    @State private var on = LoginItem.isOn
+    @ObservedObject private var login = LoginState.shared
     @State private var error: String?
     var body: some View {
-        if !on || Env.snapshot {
+        if login.known && !login.on || Env.snapshot {
             VStack(alignment: .trailing, spacing: 6) {
-                Button { error = LoginItem.set(true); on = LoginItem.isOn; model.ui(.login_prompt_yes); Telemetry.shared.track(.settingChanged(key: "open_at_login", on: on)) } label: { Text(L10n.t("开机就在菜单栏", "Keep in the Menu Bar")).padding(.vertical, 4) }.buttonStyle(PillStyle(prominent: true)).fixedSize()
+                Button { error = LoginItem.set(true); model.ui(.login_prompt_yes); Telemetry.shared.track(.settingChanged(key: "open_at_login", on: LoginItem.isOn)) } label: { Text(L10n.t("开机就在菜单栏", "Keep in the Menu Bar")).padding(.vertical, 4) }.buttonStyle(PillStyle(prominent: true)).fixedSize()
                 if let error { Text(error).font(UP.small).foregroundStyle(.secondary).multilineTextAlignment(.trailing).frame(maxWidth: 260, alignment: .trailing) }
             }
         }
     }
 }
-private struct ToolGrid: View {
-    @ObservedObject private var box = ToolBox.shared
-    let narrow: Bool
-    var body: some View {
-        VStack(spacing: 14) {
-            ForEach(0..<3, id: \.self) { r in
-                let row = Array(Tool.shown[(r * 3)..<(r * 3 + 3)])
-                HStack(spacing: 14) { ForEach(row) { ToolKey(t: $0, large: true) } }.fixedSize(horizontal: false, vertical: true)
-                // 结果紧跟在点的那一格底下
-                if let f = box.focus, let c = row.firstIndex(of: f) {
-                    ToolNote().frame(maxWidth: 440).frame(maxWidth: .infinity, alignment: c == 0 ? .leading : c == 1 ? .center : .trailing)
-                }
-            }
-        }
-    }
-}
-private struct ToolShelf: View {
-    @ObservedObject private var box = ToolBox.shared
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(L10n.t("刚下载的", "Recent Downloads")).font(.system(size: 17, weight: .semibold))
-                DownloadRow(large: true)
-            }
-            if !box.accessories.isEmpty { Divider(); Batteries(large: true) }
-        }
-        .padding(22).frame(maxWidth: .infinity, alignment: .topLeading).plate(22)
-    }
-}
-
 // MARK: - 擦屏幕
 
 /// 每块屏幕盖一层黑。按住 Esc 两秒结束；怎么都会在两分钟后自己结束，不会把人关在里面。

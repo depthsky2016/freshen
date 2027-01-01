@@ -7,14 +7,40 @@ public struct FamilyRegistry: Codable, Equatable, Sendable {
     public var products: [String: FamilyProduct]
     public var hosts: [String: FamilyHost]
     public var campaigns: [FamilyCampaign]
+    /// 作者的联系方式；老表没有这一段，解不出也按没有处理
+    public var contact: FamilyContact?
+    /// 活动位要放的亮点（上新、新版本、半价、免费领）；老表没有这一段，坏掉的一条只丢这一条
+    public var spots: [FamilySpotCampaign]
+    /// 活动位的规矩（先出谁、出几天、关掉后歇多久）；老表没有这一段，就用代码里的默认
+    public var spotPolicy: FamilySpotPolicyFile?
 
-    public init(version: Int = 1, updated: String = "", products: [String: FamilyProduct], hosts: [String: FamilyHost], campaigns: [FamilyCampaign] = []) {
-        self.version = version; self.updated = updated; self.products = products; self.hosts = hosts; self.campaigns = campaigns
+    public init(version: Int = 1, updated: String = "", products: [String: FamilyProduct], hosts: [String: FamilyHost], campaigns: [FamilyCampaign] = [], contact: FamilyContact? = nil, spots: [FamilySpotCampaign] = [], spotPolicy: FamilySpotPolicyFile? = nil) {
+        self.version = version; self.updated = updated; self.products = products; self.hosts = hosts; self.campaigns = campaigns; self.contact = contact; self.spots = spots; self.spotPolicy = spotPolicy
+    }
+
+    enum CodingKeys: String, CodingKey { case version, updated, products, hosts, campaigns, contact, spots, spotPolicy = "spot_policy" }
+
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        updated = try c.decode(String.self, forKey: .updated)
+        products = try c.decode([String: FamilyProduct].self, forKey: .products)
+        hosts = try c.decode([String: FamilyHost].self, forKey: .hosts)
+        campaigns = try c.decode([FamilyCampaign].self, forKey: .campaigns)
+        contact = (try? c.decodeIfPresent(FamilyContact.self, forKey: .contact)) ?? nil
+        spots = ((try? c.decodeIfPresent([Lossy<FamilySpotCampaign>].self, forKey: .spots)) ?? nil)?.compactMap(\.value) ?? []
+        spotPolicy = (try? c.decodeIfPresent(FamilySpotPolicyFile.self, forKey: .spotPolicy)) ?? nil
     }
 
     public static func decode(_ data: Data) throws -> FamilyRegistry {
         try JSONDecoder().decode(FamilyRegistry.self, from: data)
     }
+}
+
+/// 数组里一条解不出只丢这一条
+private struct Lossy<T: Decodable>: Decodable {
+    let value: T?
+    init(from d: Decoder) throws { value = try? T(from: d) }
 }
 
 public enum FamilyPlatform: String, Codable, Sendable { case ios, mac, mas }
@@ -30,7 +56,7 @@ public struct FamilyProduct: Codable, Equatable, Sendable {
     public var site: [String: String]
     public var bundleIds: [String]
     public var urlScheme: String?
-    /// nil = 所有界面语言；["en"] = 仅非中文界面
+    /// nil = 所有界面语言；["en"] = 仅非中文界面（只有英文的产品）
     public var languages: [String]?
     public var regionsExclude: [String]
 

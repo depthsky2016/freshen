@@ -153,6 +153,7 @@ final class Model: ObservableObject {
     let settings = Settings.shared
     private var timer: Timer?
     private var idleTimer: Timer?
+    private var storeLooking = false
     /// 离屏出图时关掉自动安装
     var allowAuto = true
 
@@ -161,7 +162,8 @@ final class Model: ObservableObject {
     private(set) static weak var current: Model?
 
     init() {
-        defer { Model.current = self }
+        LaunchClock.mark("model_begin")
+        defer { Model.current = self; LaunchClock.mark("model_ready") }
         // 上次是自己更新后重新打开的：告诉用户一声
         if let from = LaunchKind.selfUpdatedFrom {
             UserDefaults.standard.removeObject(forKey: Model.justUpdatedKey)
@@ -171,7 +173,7 @@ final class Model: ObservableObject {
         installer.privilegedRunner = { ops in PasswordFree.run(ops) }
         installer.passwordRunner = { ops in PasswordFree.password(ops) }
         checker.useStaleCatalog = true
-        if ProcessInfo.processInfo.environment["UPKEEP_SNAPSHOT"] == nil { installer.restorePending() }
+        if !Env.snapshot, !Env.bench { installer.restorePending() }
         // 上次检查的结果先摆出来（见 CheckCache）。出图自检不用，它每次都现查
         if !Env.snapshot, let snap = CheckCache.load() {
             // 常新关着时本机的规则可能变了（upk / AI 加的忽略、下载后发现和本机同版的），不联网过一遍
@@ -214,16 +216,17 @@ final class Model: ObservableObject {
         // 从 App Store 回来时看一眼：装好了的从「App Store 的更新」里拿掉
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
-                // 切回常新时，用户可能在别处装了或删了 App：装没装的缓存清掉重问
-                InstalledLookup.shared.reset()
-                AppJobs.shared.objectWillChange.send()
+                // 切回常新时，用户可能在别处装了或删了 App：装没装的重问一遍
+                // 都在后台看，真有变化才动界面：原来不管变没变都当场重问、整张表重写一遍，窗口就停一下（12-31）
+                LoginState.shared.refresh()
                 self?.refreshAppStore()
+                if await InstalledLookup.shared.recheck() { AppJobs.shared.objectWillChange.send() }
             }
         }
         reloadRecords()
         // 清过期备份要逐个量目录大小，放后台做，不压着启动（12-11 卡顿体检里启动时主线程有 3% 耗在这）
         let inst = installer
-        Task.detached(priority: .utility) { inst.pruneBackups() }
+        if !Env.bench { Task.detached(priority: .utility) { inst.pruneBackups() } }
         // 开着的时候每 6 小时查一次
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.check(trigger: "timer") }
@@ -443,22 +446,30 @@ final class Model: ObservableObject {
 
     /// 重新读一遍磁盘上的版本，App Store 已经装好的改成「已是最新」。
     func refreshAppStore() {
-        guard !checking, !(appStoreUpdates.isEmpty && siteUpdates.isEmpty) else { return }
-        var n = 0
-        results = results.map { r in
-            // 到官网装好的：本机版本跟上了就改成已是最新
-            if case .manual(let i) = r.status, let now = Inventory.read(r.app.url), now.version != r.app.version || now.build != r.app.build,
-               !Checker.openOutdated(now, remote: i.version) {
-                return CheckResult(app: now, status: .upToDate(i.source))
+        guard !checking, !storeLooking else { return }
+        let wait = results.filter { switch $0.status { case .manual, .managedByAppStore(.some): return true; default: return false } }
+        guard !wait.isEmpty else { return }
+        storeLooking = true
+        Task {
+            // 逐个读 App 里的文件，放后台
+            let found = await Task.detached(priority: .userInitiated) { () -> [String: (old: CheckResult, new: CheckResult)] in
+                var d: [String: (old: CheckResult, new: CheckResult)] = [:]
+                for r in wait { if let now = Inventory.read(r.app.url), let n = r.caughtUp(now) { d[r.id] = (r, n) } }
+                return d
+            }.value
+            storeLooking = false
+            // 看的工夫里又整轮查了、那一行已经变了的，以新的为准
+            guard !checking, !found.isEmpty else { return }
+            var cur = results, n = 0, any = false
+            for i in cur.indices {
+                guard let f = found[cur[i].id], cur[i] == f.old else { continue }
+                cur[i] = f.new; any = true
+                if case .managedByAppStore = f.new.status { n += 1 }
             }
-            guard case .managedByAppStore(let i?) = r.status, let now = Inventory.read(r.app.url) else { return r }
-            guard !Version.isOutdated(installedVersion: now.version, installedBuild: now.build, remoteVersion: i.version, remoteBuild: nil) else { return r }
-            n += 1
-            return CheckResult(app: now, status: .managedByAppStore(nil))
+            if any { results = cur }
+            if n > 0 { notice = L10n.t("App Store 刚更新好 \(n) 个 App。", "The App Store just updated \(n) apps.") }
         }
-        if n > 0 { notice = L10n.t("App Store 刚更新好 \(n) 个 App。", "The App Store just updated \(n) apps.") }
     }
-
     nonisolated static func hasUpdate(_ s: AppStatus) -> Bool {
         switch s { case .updateAvailable, .managedByAppStore(.some): return true; default: return false }
     }
@@ -621,7 +632,7 @@ final class Model: ObservableObject {
     }
 
     private func saveCache() {
-        guard !Env.snapshot, cacheOK, let when = cacheDate else { return }
+        guard !Env.snapshot, !Env.bench, cacheOK, let when = cacheDate else { return }
         let r = results
         Task.detached(priority: .utility) { CheckCache.save(r, date: when) }
     }
@@ -690,7 +701,7 @@ final class Model: ObservableObject {
         await installDueNewReleases()
     }
 
-    /// 手上还没有结果的那一轮：查到九成、又过了 3 秒，先把查到的摆出来，剩下几个多半卡在连不上的服务器上，查完再补。
+    /// 手上还没有结果的那一轮：查到九成、又过了 1.5 秒，先把查到的摆出来，剩下几个多半卡在连不上的服务器上，查完再补。
     /// 一个能装的都还没有就不提前，免得先说「都好了」又冒出来。
     func showEarly(_ e: EarlyResults) async {
         while !Task.isCancelled {
@@ -927,6 +938,7 @@ final class Model: ObservableObject {
     func reloadRecords() {
         InstalledLookup.shared.reset()   // 装完、卸完、还原后都会走到这里
         records = RecordStore.shared.all()
+        Chain.shared.see(records)
         revokes = PermissionLog.shared.all()
         startupLog = StartupLog.shared.all()
         if selectedRecord == nil || !records.contains(where: { $0.id == selectedRecord }) { selectedRecord = records.first?.id }
@@ -1017,8 +1029,7 @@ final class Model: ObservableObject {
         defer { if permissionStale { permissionStale = false; Task { await refreshPermissions(seen: seen) } } }
         let installed = results.map { (bundleID: $0.app.bundleID, path: $0.app.path) }
         let listed = libraryApps.map(\.app.path)
-        let runningNow = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.path }.compactMap(PermissionStore.topApp))
-        let (o, used, needs): (PermissionOverview, [String: Date], Bool) = await Task.detached(priority: .userInitiated) {
+        let (o, used, needs, runningNow): (PermissionOverview, [String: Date], Bool, Set<String>) = await Task.detached(priority: .userInitiated) {
             _ = SystemNames.current   // 在后台先把系统设置的叫法读进内存，界面用到时不卡
             let snap = Env.snapshotNoAccess ? PermissionSnapshot(needsAccess: true) : PermissionStore.snapshot()
             var declared: [String: Set<Capability>] = [:]
@@ -1030,7 +1041,7 @@ final class Model: ObservableObject {
                                              locate: { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)?.path })
             var opened: [String: Date] = [:]
             for p in o.apps.keys { if let t = AppFootprint.lastUsed(URL(fileURLWithPath: p)) { opened[p] = t } }
-            return (o, opened, snap.needsAccess)
+            return (o, opened, snap.needsAccess, PermissionStore.openApps())
         }.value
         // 每进一次权限页、每切回一次常新都会重读；读到的和手上一样就不发布，不让整页白算一遍
         if o != permissions { permissions = o }

@@ -140,7 +140,7 @@ private func fake(_ code: String, name: String = "Demo", id: String = "com.x.dem
     try FileManager.default.copyItem(at: helper.url, to: src.appendingPathComponent("Demo Update Helper.app"))
     func unpack(_ n: String) throws -> URL {
         let dmg = d.appendingPathComponent(n + ".dmg"), job = d.appendingPathComponent(n)
-        #expect(Shell.run("/usr/bin/hdiutil", ["create", "-quiet", "-srcfolder", src.path, "-volname", n, dmg.path])?.status == 0)
+        #expect(makeImage(dmg, from: src, name: n))
         return try Installer.shared.extractApp(dmg, kind: .dmg, bundleID: "com.demo.app", name: "Demo", into: job)
     }
     #expect { _ = try unpack("a") } throws: { if case Installer.InstallError.renamed = $0 { true } else { false } }

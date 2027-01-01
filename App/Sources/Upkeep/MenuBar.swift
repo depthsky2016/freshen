@@ -96,6 +96,7 @@ struct MenuBarPanel: View {
     func shown() {
         guard !Env.snapshot, Date().timeIntervalSince(ToolBox.shared.shownAt) > 2 else { return }
         ToolBox.shared.shownAt = Date()
+        TranslatePane.openMain = { openMain(.mac); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { model.macPart = .tools; ToolBox.shared.focus = .translate } }
         model.ui(.menubar_show)
         ToolBox.shared.refresh()
     }
@@ -276,6 +277,7 @@ struct MenuLine: View {
 /// 菜单栏图标：哪种样子由 MenuGlance.icon 定
 struct MenuBarLabel: View {
     @EnvironmentObject var model: Model
+    @ObservedObject private var clock = Clock.shared
     @ObservedObject private var box = ToolBox.shared
     var body: some View {
         let i = MenuGlance.icon(phase: model.menuPhase, pending: model.pendingCount, done: model.batch?.done ?? 0, total: model.batch?.total ?? 0, modern: Self.modern)
@@ -285,6 +287,7 @@ struct MenuBarLabel: View {
             // 静音和不睡开着的时候，不用点开也看得到
             if box.muted { Image(systemName: "mic.slash.fill") }
             if box.awake { Image(systemName: "cup.and.saucer.fill") }
+            if let l = clock.left { Text(Countdown.text(l)).monospacedDigit() }
         }
     }
     static let modern: Bool = { if #available(macOS 26, *) { return true }; return false }()
@@ -304,6 +307,7 @@ struct LoginPrompt: View {
     @EnvironmentObject var model: Model
     static let askedKey = "loginPromptAsked"
     @AppStorage(LoginPrompt.askedKey) private var asked = false
+    @ObservedObject private var login = LoginState.shared
     @State private var error: String?
     /// 离屏出图核对用：不看条件直接出
     var force = false
@@ -311,7 +315,7 @@ struct LoginPrompt: View {
     static var shouldAsk: Bool { !UserDefaults.standard.bool(forKey: askedKey) && !LoginItem.isOn && !Env.snapshot }
 
     var body: some View {
-        if force || (!asked && !LoginItem.isOn && !Env.snapshot && model.lastChecked != nil && !model.showIntro) {
+        if force || (!asked && login.known && !login.on && !Env.snapshot && model.lastChecked != nil && !model.showIntro) {
             HStack(spacing: 12) {
                 Image(systemName: "menubar.arrow.up.rectangle").font(.system(size: 18)).foregroundStyle(UP.accent)
                 VStack(alignment: .leading, spacing: 2) {

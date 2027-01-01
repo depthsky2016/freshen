@@ -62,7 +62,7 @@ import AppKit
     try FileManager.default.createDirectory(at: src, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: dir) }
     try Data("x".utf8).write(to: src.appendingPathComponent("a.txt"))
-    #expect(Shell.run("/usr/bin/hdiutil", ["create", "-srcfolder", src.path, "-volname", "Q", dmg.path], timeout: 100)?.status == 0)
+    #expect(makeImage(dmg, from: src, name: "Q"))
     _ = try? Installer.shared.extractApp(dmg, kind: .dmg, bundleID: "x.y", into: dir)
     let info = Shell.run("/usr/bin/hdiutil", ["info"], timeout: 30)?.stdout ?? ""
     #expect(!info.isEmpty && !info.contains(dir.lastPathComponent))

@@ -23,6 +23,9 @@ public final class Checker: @unchecked Sendable {
     /// 目录过期不到 3 天时先用旧的、后台下新的（常新 App 设成 true；upk 不设）
     public var useStaleCatalog = false
 
+    /// 最近一轮各段到哪一刻做完（秒），量速度时看
+    nonisolated(unsafe) public private(set) var phases: [(String, Double)] = []
+
     /// 上一轮连目录都没拿到（断网的新用户）：没有可信的结论
     public private(set) var blind: Bool {
         get { openLock.withLock { _blind } }
@@ -38,12 +41,18 @@ public final class Checker: @unchecked Sendable {
 
     /// trigger：open（打开窗口时）/ timer（开着时定时查，多半窗口没开）/ login（开机拉起）/ manual（点了重新检查）/ cli
     public func run(trigger: String = "cli", progress: (@Sendable (Progress) -> Void)? = nil) async -> [CheckResult] {
+        let t0 = Date(); var marks: [(String, Double)] = []
+        func mark(_ n: String) { marks.append((n, Date().timeIntervalSince(t0))) }
         async let openLoad = OpenCatalog.load(allowStale: useStaleCatalog)
         let catalog = await HomebrewCatalog.load(allowStale: useStaleCatalog)
+        mark("brew")
         open = await openLoad
+        mark("open")
         blind = catalog.count == 0
         let brewTokens = Brew.installedCasks()
+        mark("tokens")
         let apps = Inventory.scan(roots: roots, brewCasks: catalog.installedCaskApps(tokens: brewTokens))
+        mark("scan"); phases = marks
         let start = Date()
         FeedHealth.shared.beginRun()
         let results = await check(apps, catalog: catalog, progress: progress)
@@ -86,18 +95,63 @@ public final class Checker: @unchecked Sendable {
     }
 
     func check(_ apps: [InstalledApp], catalog: HomebrewCatalog, progress: (@Sendable (Progress) -> Void)?) async -> [CheckResult] {
-        // App Store 一次批量查完
+        // App Store 一次批量查完。只有从 App Store 装的要等它，别的先查（2027-01-01 实测：原来全体等它，头 2.4 秒一个都没开始）
         let masIDs = apps.filter { $0.hints.isAppStore }.map(\.bundleID)
-        let mas = await AppStoreSource.lookup(masIDs)
-        let counter = Counter()
+        async let mas = AppStoreSource.lookup(masIDs)
+        let counter = Counter(), clock = slow, pace = Pace.shared
         let total = apps.count
-        return await concurrentMap(apps, limit: Checker.parallel) { app in
+        @Sendable func one(_ app: InstalledApp, _ mas: [String: AppStoreSource.Hit]) async -> CheckResult {
+            let t = Date()
             let r = await self.check(app, catalog: catalog, mas: mas)
+            clock?.add(app.name, Date().timeIntervalSince(t))
+            pace.note(app.bundleID, Date().timeIntervalSince(t))
             let n = counter.increment()
             progress?(Progress(done: n, total: total, last: r))
             return r
         }
+        // 位置跟着原来的顺序走，交回去的次序不变
+        let store = apps.indices.filter { apps[$0].hints.isAppStore }
+        // 上一轮慢的早点开始，不然排在后面的那几个会把整轮拖长
+        let rest = Pace.order(apps.indices.filter { !apps[$0].hints.isAppStore }, by: pace.last) { apps[$0].bundleID }
+        async let others = concurrentMap(rest, limit: Checker.parallel) { i in (i, await one(apps[i], [:])) }
+        let hits = await mas
+        let stored = await concurrentMap(store, limit: Checker.parallel) { i in (i, await one(apps[i], hits)) }
+        let done = await others + stored
+        pace.save()
+        return done.sorted { $0.0 < $1.0 }.map(\.1)
     }
+
+    /// 每个 App 上一轮查了多久（只记一秒以上的），存在缓存目录
+    public final class Pace: @unchecked Sendable {
+        static let shared = Pace(file: HomebrewCatalog.cacheURL.deletingLastPathComponent().appendingPathComponent("pace.json"))
+        private let file: URL?, l = NSLock(); private var now: [String: Double]?
+        public init(file: URL?) { self.file = file }
+        private func loaded() -> [String: Double] {
+            if let n = now { return n }
+            let m = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode([String: Double].self, from: $0) } ?? [:]
+            now = m; return m
+        }
+        public var last: [String: Double] { l.withLock { loaded() } }
+        public func note(_ id: String, _ s: Double) { l.withLock { var m = loaded(); m[id] = s >= 1 ? (s * 10).rounded() / 10 : nil; now = m } }
+        public func save() { l.withLock { if let f = file, let n = now, let d = try? JSONEncoder().encode(n) { try? d.write(to: f, options: .atomic) } } }
+        /// 慢的和快的一个隔一个开始：慢的不拖尾，进度也不会停在开头不动
+        public static func order<T>(_ xs: [T], by last: [String: Double], id: (T) -> String) -> [T] {
+            let slow = xs.enumerated().compactMap { x in last[id(x.element)].map { (x.offset, x.element, $0) } }.sorted { $0.2 != $1.2 ? $0.2 > $1.2 : $0.0 < $1.0 }.map(\.1)
+            let rest = xs.filter { last[id($0)] == nil }
+            var out: [T] = []; out.reserveCapacity(xs.count)
+            for i in 0..<max(slow.count, rest.count) { if i < slow.count { out.append(slow[i]) }; if i < rest.count { out.append(rest[i]) } }
+            return out
+        }
+    }
+
+    /// 量速度时记每个 App 查了多久；平时是 nil
+    public final class Slow: @unchecked Sendable {
+        private let l = NSLock(); private var all: [(String, Double)] = []
+        public init() {}
+        func add(_ n: String, _ s: Double) { l.withLock { all.append((n, s)) } }
+        public var top: [(String, Double)] { l.withLock { Array(all.sorted { $0.1 > $1.1 }.prefix(25)) } }
+    }
+    nonisolated(unsafe) public var slow: Slow?
 
     func report(_ results: [CheckResult], seconds: TimeInterval, trigger: String) {
         var safe = 0, major = 0, fresh = 0, ignored = 0, store = 0, unknown = 0, failed = 0, manual = 0, catalogHits = 0, sited = 0
@@ -521,6 +575,8 @@ public enum Shell {
 /// 头一轮检查边查边攒的结果，够九成以后过一会儿就能先摆出来
 public final class EarlyResults: @unchecked Sendable {
     private let lock = NSLock()
+    /// 查到九成以后再等这么久就先摆出来（2027-01-01 从 3 秒减到 1.5 秒：剩下的多半卡在连不上的服务器上）
+    public static let grace: TimeInterval = 1.5
     public init() {}
     private var got: [CheckResult] = [], total = 0, nearlyAt: Date?
     public func add(_ p: Checker.Progress, now: Date = Date()) {
@@ -531,6 +587,20 @@ public final class EarlyResults: @unchecked Sendable {
         }
     }
     public func ready(now: Date = Date()) -> [CheckResult]? {
-        lock.withLock { nearlyAt.map { now.timeIntervalSince($0) >= 3 } == true && got.count < total ? got : nil }
+        lock.withLock { nearlyAt.map { now.timeIntervalSince($0) >= EarlyResults.grace } == true && got.count < total ? got : nil }
+    }
+}
+
+public extension CheckResult {
+    /// 本机版本跟上了就是已是最新；没跟上是 nil
+    func caughtUp(_ now: InstalledApp) -> CheckResult? {
+        switch status {
+        case .manual(let i):   // 到官网装好的
+            guard now.version != app.version || now.build != app.build, !Checker.openOutdated(now, remote: i.version) else { return nil }
+            return CheckResult(app: now, status: .upToDate(i.source))
+        case .managedByAppStore(let i?):
+            return Version.isOutdated(installedVersion: now.version, installedBuild: now.build, remoteVersion: i.version, remoteBuild: nil) ? nil : CheckResult(app: now, status: .managedByAppStore(nil))
+        default: return nil
+        }
     }
 }

@@ -30,6 +30,25 @@ final class InstalledLookup: @unchecked Sendable {
         return e
     }
 
+    /// 问过的都在后台重问一遍，返回有没有变。界面这期间照旧用手上的
+    func recheck() async -> Bool {
+        let (ids, paths) = asked()
+        return await Task.detached(priority: .userInitiated) { () -> Bool in
+            let a = ids.map { ($0, NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)) }
+            let b = paths.map { ($0, FileManager.default.fileExists(atPath: $0)) }
+            return self.put(a, b)
+        }.value
+    }
+    private func asked() -> ([String], [String]) { lock.lock(); defer { lock.unlock() }; return (Array(byID.keys), Array(byPath.keys)) }
+    private func put(_ a: [(String, URL?)], _ b: [(String, Bool)]) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        var changed = false
+        // 问的工夫里被整个清掉的不写回：那是装完、卸完，下次现问
+        for (k, v) in a { if let old = byID[k], old != v { byID[k] = .some(v); changed = true } }
+        for (k, v) in b { if let old = byPath[k], old != v { byPath[k] = v; changed = true } }
+        return changed
+    }
+
     func reset() {
         lock.lock(); byID.removeAll(keepingCapacity: true); byPath.removeAll(keepingCapacity: true); lock.unlock()
     }
@@ -53,6 +72,8 @@ enum Env {
     private static let all = ProcessInfo.processInfo.environment
     static let snapshot = all["UPKEEP_SNAPSHOT"] != nil || CommandLine.arguments.contains("--snapshot-selftest")
     static let snapshotFresh = all["UPKEEP_SNAPSHOT_FRESH"] != nil
+    /// 量卡不卡的时候不写本机的结果、不碰等着换上的新版
+    static let bench = CommandLine.arguments.contains("--idle-bench")
     static let familyPreview = all["UPKEEP_FAMILY_PREVIEW"] != nil
     /// 出图核对「还没授权常新」的权限页
     static let snapshotNoAccess = all["UPKEEP_SNAPSHOT_NOACCESS"] != nil
@@ -82,16 +103,47 @@ enum Env {
 /// 卡顿看门狗（2026-12-11 作者「常新太卡了」，之前数据里看不到卡不卡）：
 /// 后台线程每 0.1 秒往主线程丢一个空活，主线程超过 0.5 秒才接到就记一次 ui_hang（时长分桶、当时在检查 / 在装没有）。
 /// 一次打开最多记 20 次，只发布构建发（DEBUG 不装 sink）。
+/// 从进程起来到各个节点过了多少毫秒，写系统日志（只有毫秒数）；第一屏出来的那个数分桶上报 launch_ready
+enum LaunchClock {
+    static let born: Date = {
+        var i = kinfo_proc(), n = MemoryLayout<kinfo_proc>.stride, m: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&m, 4, &i, &n, nil, 0) == 0 else { return Date() }
+        let t = i.kp_proc.p_starttime
+        return Date(timeIntervalSince1970: Double(t.tv_sec) + Double(t.tv_usec) / 1e6)
+    }()
+    @MainActor private static var seen = Set<String>()
+    @MainActor static func mark(_ s: String) {
+        guard !Env.snapshot, seen.insert(s).inserted else { return }
+        let ms = Int(Date().timeIntervalSince(born) * 1000)
+        // 一分钟以上的是开机先在菜单栏待着、后来才开窗口，不是在等
+        if s == "first_screen", ms < 60_000 { Telemetry.shared.track(.launchReady(ms: ms)) }
+        HangWatch.log.notice("mark launch \(s, privacy: .public) \(ms, privacy: .public)")
+        if Env.bench { print("  \(s) \(ms) ms") }
+    }
+}
+
 final class HangWatch: @unchecked Sendable {
     static let shared = HangWatch()
     static let log = Logger(subsystem: "dev.local.freshen", category: "hang")
     private var started = false
     private var sent = 0
+    /// 主窗口现在在哪一页（HomeView 换页时写），和上次切回常新的时刻
+    @MainActor static var page = HangPage.other
+    @MainActor static var activeAt = Date.distantPast
+    /// 正对着用户的是哪一处：设置、菜单栏面板在前面时算它们的
+    @MainActor static var here: HangPage {
+        if let k = NSApp.keyWindow, k.isVisible {
+            if MenuBarPanel.isPanel(k) { return .menubar }
+            if k.identifier?.rawValue.contains("Settings") == true { return .settings }
+        }
+        return NSApp.windows.contains { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true } ? page : NSApp.windows.contains { MenuBarPanel.isPanel($0) && $0.isVisible } ? .menubar : .other
+    }
 
     /// 启动就开（applicationDidFinishLaunching），第一次铺窗口也算进去
     @MainActor func start() {
         guard !started, !Env.snapshot else { return }
         started = true
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in MainActor.assumeIsolated { HangWatch.activeAt = Date() } }
         let t = Thread {
             var wasSeen = false
             while true {
@@ -99,11 +151,13 @@ final class HangWatch: @unchecked Sendable {
                 let t0 = Date()
                 let sem = DispatchSemaphore(value: 0)
                 var state = (false, false)
-                var seen = false
+                var seen = false, page = HangPage.other, back = false
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
                         state = Model.current.map { ($0.checking, $0.installingAll || $0.anyWorking) } ?? (false, false)
                         seen = !NSApp.isHidden && NSApp.windows.contains { $0.isVisible && $0.occlusionState.contains(.visible) }
+                        page = HangWatch.here
+                        back = t0.timeIntervalSince(HangWatch.activeAt) < 3 && HangWatch.activeAt.timeIntervalSince(t0) < 60
                     }
                     sem.signal()
                 }
@@ -117,7 +171,7 @@ final class HangWatch: @unchecked Sendable {
                 wasSeen = seen
                 if counts, dt >= 0.5, self.sent < 20 {
                     self.sent += 1
-                    Telemetry.shared.track(.uiHang(seconds: dt, checking: state.0, installing: state.1))
+                    Telemetry.shared.track(.uiHang(seconds: dt, checking: state.0, installing: state.1, page: page, back: back))
                 }
                 Thread.sleep(forTimeInterval: 0.1)
             }

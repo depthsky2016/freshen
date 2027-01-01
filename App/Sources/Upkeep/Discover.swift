@@ -44,7 +44,10 @@ struct DiscoverItem: Identifiable {
         return product.bundleIds.lazy.compactMap { InstalledLookup.shared.url(bundleID: $0) }.first
     }
     var link: URL? {
-        FamilyLink.url(host: FamilyCard.host, hostPlatform: .mac, target: product, uiLanguage: L10n.isChinese ? "zh-Hans" : "en")
+        let u = FamilyLink.url(host: FamilyCard.host, hostPlatform: .mac, target: product, uiLanguage: L10n.isChinese ? "zh-Hans" : "en")
+        guard product.platform == .ios, let u else { return u }
+        // 不带地区的商店链接在电脑浏览器里会落到「Today」首页（12-31 实测），带上才到这一款
+        return StoreLink.inRegion(u, L10n.lang == .zhHans ? "CN" : Locale.current.region?.identifier)
     }
 }
 
@@ -57,11 +60,13 @@ enum DiscoverCatalog {
               var reg = try? JSONDecoder().decode(FamilyRegistry.self, from: data) else { return [] }
         reg.products.merge(DiscoverSources.extra) { listed, _ in listed }
         let order = ["zapthen", "voiceinput", "shotbox", "filewise", "innerhours", "twinsub",
-                     "voiceinput-ios", "screenstack", "screennote", "snapcal", "daylumen", "focusflow", "potpal", "signet", "geozine", "mindphant", "ahmo", "longgame"]
+                     "ahmo", "farsheep", "mindphant", "quietpage", "screenstack", "focusflow", "daylumen", "screennote", "snapcal", "potpal", "geozine", "voiceinput-ios", "shuque", "weatherpane", "signet", "longgame"]
         let keys = reg.products.keys.sorted { (order.firstIndex(of: $0) ?? 999, $0) < (order.firstIndex(of: $1) ?? 999, $1) }
         return keys.compactMap { k in
             guard let p = reg.products[k], p.onSale, k != FamilyCard.host else { return nil }
             if let langs = p.languages, !langs.contains(L10n.isChinese ? "zh" : "en") { return nil }
+            // 商店没在他那儿上架的不给看，扫了也打不开；简体中文界面按中国区算
+            if p.platform == .ios, p.regionsExclude.contains(Locale.current.region?.identifier ?? "") || (L10n.lang == .zhHans && p.regionsExclude.contains("CN")) { return nil }
             return DiscoverItem(id: k, product: p)
         }
     }
@@ -434,7 +439,7 @@ final class AppJobs: ObservableObject {
 // 第十六轮方向 A「橱窗」（12-05 作者「主界面有点太过于简单，像 AI 了」→「用 A 橱窗」，推导见 product-thinking 第十六轮）：
 // 顶上一张整宽大横幅，底色取自图标自己的颜色，大图标斜放，下一张从右边露出一截，8 秒换一张；
 // 下面每组是一排横向翻页的卡片，第 4 张露出一截，组标题右边能翻页，也能一次装好这组里还没装的。
-// 我们自己做的 Mac App 单列一排（12-26 作者「严选里要加上我自己的产品推荐」；原来散在各组里，装过的又排在最后，看不见），分类页里照样有；iPhone App 在设置里。每一项点开是介绍页（AppDetailView）。「我的 App」和「更新」两页不插推荐。
+// 我们自己做的 Mac App 单列一排（12-26 作者「严选里要加上我自己的产品推荐」；原来散在各组里，装过的又排在最后，看不见），分类页里照样有；iPhone App 紧跟着一排（12-31 作者「怎么没有我自己的 iOS 产品的那个界面呢」；原来只在设置最底下，他自己都找不到）。每一项点开是介绍页（AppDetailView）。「我的 App」和「更新」两页不插推荐。
 struct DiscoverView: View {
     private var model: Model { Model.current! }   // 只发动作，不订阅（见 Model.current）
     @ObservedObject private var lib = PickLibrary.shared
@@ -504,6 +509,7 @@ struct DiscoverView: View {
                 if !feats.isEmpty { HeroCarousel(items: feats) { open($0) }.padding(.top, 4) }
                 let mine = oursEntries()
                 if !mine.isEmpty { Shelf(title: L10n.t("我们做的 App", "Made by Us"), apps: mine, bulk: false, open: open) { groupAsk = $0 } }
+                PhoneShelf(items: items.filter { $0.product.platform == .ios })
                 CategoryGrid(groups: c.groups.map { ($0, contents($0)) }.filter { !$0.1.all.isEmpty }, open: openCategory)
                 // 最近加入：只放装的人最多的 12 款（12-05 一次加了 100 多款，全放进来这一排就没法看）；各分类里照样列全
                 let recent = c.picks.filter { $0.isRecent() }
@@ -858,8 +864,6 @@ private struct Shelf: View {
     @ObservedObject private var jobs = AppJobs.shared
     @State private var lead: String?
 
-    static let gap: CGFloat = 16
-    var index: Int { lead.flatMap { id in apps.firstIndex { $0.id == id } } ?? 0 }
     /// 这组里还没装、能在常新里直接装的
     var missing: [ShelfApp] {
         apps.filter { a in
@@ -894,36 +898,56 @@ private struct Shelf: View {
                     Button(L10n.t("全部获取（\(m.count)）", "Get All (\(m.count))")) { getAll(m) }
                         .buttonStyle(UPLink()).font(UP.small)
                 }
-                if apps.count > 3 {
-                    HStack(spacing: 6) {
-                        arrow("chevron.left", enabled: index > 0) { page(-1) }
-                        arrow("chevron.right", enabled: index < apps.count - 3) { page(1) }
-                    }
-                }
+                ShelfArrows(ids: apps.map(\.id), lead: $lead)
             }
             .padding(.top, 32).padding(.bottom, 12)
-            ScrollView(.horizontal, showsIndicators: false) {
-                // 只建看得见的卡片（12-11 卡顿：主窗口第一次出来时要把 12 组几百张卡片全建好，最长卡过 3.9 秒）
-                LazyHStack(spacing: Self.gap) {
-                    ForEach(apps) { a in
-                        ShelfCard(app: a) { open(a) }
-                            .containerRelativeFrame(.horizontal) { w, _ in
-                                let n: CGFloat = w > 1040 ? 4 : 3
-                                return (w - (n - 1) * Self.gap - 40) / n
-                            }
-                            .id(a.id)
-                    }
+            ShelfRow(items: apps, lead: $lead) { a in ShelfCard(app: a) { open(a) } }
+        }
+    }
+}
+
+/// 横着一排卡片，第 4 张露出一截
+struct ShelfRow<T: Identifiable, C: View>: View where T.ID == String {
+    let items: [T]
+    @Binding var lead: String?
+    @ViewBuilder let card: (T) -> C
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            // 只建看得见的卡片（12-11 卡顿：主窗口第一次出来时要把 12 组几百张卡片全建好，最长卡过 3.9 秒）
+            LazyHStack(spacing: 16) {
+                ForEach(items) { a in
+                    card(a)
+                        .containerRelativeFrame(.horizontal) { w, _ in
+                            let n: CGFloat = w > 1040 ? 4 : w > 760 ? 3 : 2   // 窄窗放三张，字长的语言会互相压住
+                            return (w - (n - 1) * 16 - 40) / n
+                        }
+                        .id(a.id)
                 }
-                .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $lead)
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $lead)
+    }
+}
+
+/// 一排的左右翻页键
+struct ShelfArrows: View {
+    let ids: [String]
+    @Binding var lead: String?
+    var index: Int { lead.flatMap { ids.firstIndex(of: $0) } ?? 0 }
+    var body: some View {
+        if ids.count > 3 {
+            HStack(spacing: 6) {
+                arrow("chevron.left", enabled: index > 0) { page(-1) }
+                arrow("chevron.right", enabled: index < ids.count - 3) { page(1) }
+            }
         }
     }
 
     func page(_ d: Int) {
-        let to = max(0, min(apps.count - 1, index + d * 3))
-        withAnimation(.easeInOut(duration: 0.4)) { lead = apps[to].id }
+        let to = max(0, min(ids.count - 1, index + d * 3))
+        withAnimation(.easeInOut(duration: 0.4)) { lead = ids[to] }
     }
 
     func arrow(_ name: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {

@@ -725,6 +725,11 @@
   "file": "CategoryPage.swift"
  },
  {
+  "zh": "作者的其他作品",
+  "en": "More by the same developer",
+  "file": "Chain.swift"
+ },
+ {
   "zh": "正在查最新的…",
   "en": "Checking for the latest…",
   "file": "Components.swift"
@@ -3600,6 +3605,31 @@
   "file": "NetworkPane.swift"
  },
  {
+  "zh": "IP 纯净度",
+  "en": "IP Reputation",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "常用工具里的 IP 纯净度查的是 proxycheck.io 的记录，不填也能用。查得多、次数用完时，可以到它的网站免费申请一个密钥填在这里。密钥存在这台 Mac 的钥匙串里，只发给 proxycheck.io。",
+  "en": "IP Reputation in Quick Tools uses records from proxycheck.io and works without a key. If you run out of lookups, get a free key on their site and enter it here. It’s kept in this Mac’s keychain and sent only to proxycheck.io.",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "proxycheck.io 密钥",
+  "en": "proxycheck.io key",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "可不填",
+  "en": "Optional",
+  "file": "NetworkPane.swift"
+ },
+ {
+  "zh": "免费申请…",
+  "en": "Get a Key…",
+  "file": "NetworkPane.swift"
+ },
+ {
   "zh": "有些 App 的更新包放在 GitHub 等海外地址，直连慢或连不上；又不想开系统代理时，在这里填你的代理（例如 Clash、Surge 本机端口）。只影响常新自己的请求，不改系统设置。",
   "en": "Some apps host updates on servers that are slow or unreachable from your network. Enter a proxy here (for example a local Clash or Surge port) without turning on a system proxy. Only Freshen's own requests use it.",
   "file": "NetworkPane.swift"
@@ -4070,6 +4100,36 @@
   "file": "PermissionsPage.swift"
  },
  {
+  "zh": "我们做的 iPhone App",
+  "en": "Our iPhone apps",
+  "file": "PhoneShelf.swift"
+ },
+ {
+  "zh": "用手机扫码下载",
+  "en": "Scan with your iPhone to download",
+  "file": "PhoneShelf.swift"
+ },
+ {
+  "zh": "扫码",
+  "en": "Scan",
+  "file": "PhoneShelf.swift"
+ },
+ {
+  "zh": "%@ 的下载二维码",
+  "en": "QR code for %@",
+  "file": "PhoneShelf.swift"
+ },
+ {
+  "zh": "用 iPhone 相机扫一下",
+  "en": "Scan with your iPhone camera",
+  "file": "PhoneShelf.swift"
+ },
+ {
+  "zh": "在 App Store 查看",
+  "en": "View in App Store",
+  "file": "PhoneShelf.swift"
+ },
+ {
   "zh": "以后这类更新，常新直接装上？",
   "en": "Install updates like these automatically from now on?",
   "file": "Reminders.swift"
@@ -4190,8 +4250,8 @@
   "file": "SettingsWindow.swift"
  },
  {
-  "zh": "常新读取应用程序文件夹里每个 App 的名称、版本和开发者签名，在本机比较新旧。检查更新时，它直接向各 App 自己的更新地址、Homebrew 公开目录、GitHub 和 App Store 查询，每次请求只带要查的那个 App 的标识，不带你的 App 列表。打开「严选」时，每天最多一次从常新官网取一份推荐目录，请求里不带本机信息。安装记录、旧版本和数据备份只存在这台 Mac 上。",
-  "en": "Freshen reads each app's name, version and developer signature and compares them on this Mac. To check for updates it asks each app's own update address, the public Homebrew catalog, GitHub and the App Store directly; each request carries only the identifier of the app being checked, never your list of apps. Opening Picks fetches the catalog from Freshen’s website at most once a day, without any information about your Mac. History, old versions and data backups stay on this Mac.",
+  "zh": "常新读取应用程序文件夹里每个 App 的名称、版本和开发者签名，在本机比较新旧。检查更新时，它直接向各 App 自己的更新地址、Homebrew 公开目录、GitHub 和 App Store 查询，每次请求只带要查的那个 App 的标识，不带你的 App 列表。打开「严选」时，每天最多一次从常新官网取一份推荐目录，请求里不带本机信息。打开常新或回到它时，它还会从 gatheon.com 取一张公开的产品表，本机缺哪个图标就顺带取哪个，用来显示作者的其他作品和活动；请求里不带任何标识。安装记录、旧版本和数据备份只存在这台 Mac 上。",
+  "en": "Freshen reads each app's name, version and developer signature and compares them on this Mac. To check for updates it asks each app's own update address, the public Homebrew catalog, GitHub and the App Store directly; each request carries only the identifier of the app being checked, never your list of apps. Opening Picks fetches the catalog from Freshen’s website at most once a day, without any information about your Mac. When you open or return to Freshen, it also fetches a public product table from gatheon.com, plus any icons it doesn’t have yet, to show the developer’s other apps and offers; these requests carry no identifier. History, old versions and data backups stay on this Mac.",
   "file": "SettingsWindow.swift"
  },
  {
@@ -4202,6 +4262,11 @@
  {
   "zh": "「开机启动」页读取这台 Mac 上开机会自己启动的项目和它们的开关，只在本机读，不上传。",
   "en": "The Startup page reads which items start by themselves on this Mac and whether they are on. It is read on this Mac only and never uploaded.",
+  "file": "SettingsWindow.swift"
+ },
+ {
+  "zh": "打开「常用工具」页时，常新会连一下 Apple 的网页，看网络通不通；连不上，再试你的路由器和 Apple、Cloudflare、阿里的公共服务，找出断在哪。其他要联网的，都是你点了才查。公网 IP 问的是常新官网。「IP 纯净度」把你要查的那个 IP 发给 proxycheck.io，别的都不带。「AI 服务」从这台 Mac 直接访问各家的网站和官方状态页，「查网站」直接访问你填的那个网站，和你用浏览器打开一样，它们会看到你的 IP。「换算」里看汇率时，向 api.frankfurter.dev 取一张当天的汇率表，不带你填的金额和币种。文件、文字和输入法都只在本机处理。常新不上传查的是哪个 IP、哪个网站。",
+  "en": "Opening the Quick Tools page loads one Apple page to see if your network works. If that fails, Freshen tries your router and public services from Apple, Cloudflare and Alibaba to find where the connection breaks. Everything else that needs the internet runs only when you click it. Your public IP comes from Freshen’s own site. IP Reputation sends the IP you look up to proxycheck.io and nothing else. AI Services connects from this Mac straight to each service’s site and official status page, and Check a Site connects straight to the site you enter. As with a browser, they see your IP. Converter downloads the day’s rate table from api.frankfurter.dev without the amount or currency you enter. Files, text and input sources are handled only on this Mac. Freshen never uploads which IP or site you checked.",
   "file": "SettingsWindow.swift"
  },
  {
@@ -4252,11 +4317,6 @@
  {
   "zh": "没设成：%@",
   "en": "Could not change: %@",
-  "file": "SettingsWindow.swift"
- },
- {
-  "zh": "我们做的 iPhone App",
-  "en": "Our iPhone apps",
   "file": "SettingsWindow.swift"
  },
  {
@@ -5107,11 +5167,6 @@
  {
   "zh": "iPhone · App Store",
   "en": "iPhone · App Store",
-  "file": "SoftwareLibrary.swift"
- },
- {
-  "zh": "在 App Store 查看",
-  "en": "View in App Store",
   "file": "SoftwareLibrary.swift"
  },
  {
@@ -6480,6 +6535,101 @@
   "file": "ToolBox.swift"
  },
  {
+  "zh": "声音输出",
+  "en": "Sound Output",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "藏桌面图标",
+  "en": "Hide Desktop Icons",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "关屏幕",
+  "en": "Screen Off",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "谁在用网",
+  "en": "Network Use",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "二维码",
+  "en": "QR Code",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "翻译",
+  "en": "Translate",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "倒计时",
+  "en": "Timer",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "生成密码",
+  "en": "New Password",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "AI 服务",
+  "en": "AI Services",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "查网站",
+  "en": "Check a Site",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "换算",
+  "en": "Converter",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "那边几点",
+  "en": "Time Zones",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "算日子",
+  "en": "Count Days",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "整理文字",
+  "en": "Tidy Text",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "默认用谁打开",
+  "en": "Default Apps",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "小毛病",
+  "en": "Quick Fixes",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "本机信息",
+  "en": "About This Mac",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "查屏幕",
+  "en": "Check Screen",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "固定输入法",
+  "en": "Keep My Keyboard",
+  "file": "ToolBox.swift"
+ },
+ {
   "zh": "哪个会议软件都听不到你，换了耳机也一样",
   "en": "No meeting app can hear you, even if you switch headsets",
   "file": "ToolBox.swift"
@@ -6527,6 +6677,106 @@
  {
   "zh": "点屏幕上任何一处，颜色值就拷贝好了",
   "en": "Click anywhere on screen to copy its color value",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "在音箱、耳机和显示器之间换",
+  "en": "Switch between speakers, headphones and displays",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "投屏、截图时桌面是干净的，文件都还在",
+  "en": "A clean desktop for sharing and screenshots. Your files stay put",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "屏幕马上黑，接着电源时下载和任务接着跑",
+  "en": "The screen goes dark at once. On power, downloads and tasks keep running",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "看哪个 App 正在占着网速",
+  "en": "See which apps are using your bandwidth",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "粘贴一个网址，手机一扫就打开",
+  "en": "Paste a link, then scan it with your phone",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "粘贴一段外语，马上看懂；写中文就翻成外语",
+  "en": "Paste foreign text to read it, or write yours to translate it",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "菜单栏里倒着数，到点在屏幕上叫你",
+  "en": "Counts down in the menu bar and tells you on screen when time’s up",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "ChatGPT、Claude、Gemini 这些现在能不能用，一次看完",
+  "en": "See at once which AI services work from this Mac right now",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "看你的 IP 会不会被网站当成机房、代理或坏人",
+  "en": "See if sites may treat your IP as a server, a proxy or an attacker",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "某个网站打不开，看是它坏了还是你这边的事",
+  "en": "When one site won’t open, see if it’s them or you",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "随机生成一个好密码，拷贝走就行，常新不留底",
+  "en": "Make a strong random password and copy it. Freshen never keeps it",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "汇率、尺寸、重量、温度，填个数就换好",
+  "en": "Currency, size, weight and temperature. Type a number and it’s done",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "几个城市一起看，拖一下就知道约几点合适",
+  "en": "See several cities at once and drag to find a time that works",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "两个日子隔几天，过多少天是哪天",
+  "en": "Days between two dates, or the date after so many days",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "去掉格式、接上断行、数字数",
+  "en": "Drop formatting, join broken lines and count words",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "双击 PDF、图片、网页时，由你定用哪个 App",
+  "en": "Choose which app opens PDFs, images, web pages and more",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "输入法、访达、粘贴卡住了，只重启那一处，不用重启 Mac",
+  "en": "When input, Finder or paste gets stuck, restart just that part, not the Mac",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "型号、芯片、内存、序列号，报修和转卖时一次拷走",
+  "en": "Model, chip, memory and serial number to copy for repairs or resale",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "切到哪个 App，都先换成你要的输入法",
+  "en": "Switch to any app and your input source is already selected",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "整屏换颜色，坏点和漏光看得清，买新屏时用",
+  "en": "Full‑screen colors reveal dead pixels and glow. Handy for a new display",
   "file": "ToolBox.swift"
  },
  {
@@ -6590,8 +6840,88 @@
   "file": "ToolBox.swift"
  },
  {
+  "zh": "藏着",
+  "en": "Hidden",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "任务接着跑",
+  "en": "Tasks keep going",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "省电",
+  "en": "Saves power",
+  "file": "ToolBox.swift"
+ },
+ {
   "zh": "点开看",
   "en": "Show",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "网址传到手机",
+  "en": "Link to phone",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "粘贴就翻",
+  "en": "Paste and read",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "到点叫你",
+  "en": "Alerts you",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "不留底",
+  "en": "Never kept",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "它坏了还是我",
+  "en": "Them or you",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "汇率和单位",
+  "en": "Money and units",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "约时间用",
+  "en": "Plan a call",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "隔几天",
+  "en": "Days between",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "去格式、接断行",
+  "en": "Plain and joined",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "双击归谁",
+  "en": "Who opens what",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "哪卡重启哪",
+  "en": "Restart one part",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "报配置用",
+  "en": "Specs to share",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "找坏点",
+  "en": "Find dead pixels",
   "file": "ToolBox.swift"
  },
  {
@@ -6625,6 +6955,11 @@
   "file": "ToolBox.swift"
  },
  {
+  "zh": "系统后台",
+  "en": "macOS",
+  "file": "ToolBox.swift"
+ },
+ {
   "zh": "麦克风已静音",
   "en": "Mic muted",
   "file": "ToolBox.swift"
@@ -6635,8 +6970,28 @@
   "file": "ToolBox.swift"
  },
  {
-  "zh": "静音、网速、IP",
-  "en": "Mute, speed, IP",
+  "zh": "桌面图标藏着",
+  "en": "Desktop icons hidden",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "网络、文件、换算",
+  "en": "Network, files, more",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "上网",
+  "en": "Online",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "手边的事",
+  "en": "Everyday",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "还有 %@ 个",
+  "en": "%@ More Tools",
   "file": "ToolBox.swift"
  },
  {
@@ -6670,6 +7025,11 @@
   "file": "ToolBox.swift"
  },
  {
+  "zh": "再推一次",
+  "en": "Eject Again",
+  "file": "ToolBox.swift"
+ },
+ {
   "zh": "推出了 %@ 个，可以拔了。",
   "en": "Ejected: %@. Safe to unplug.",
   "file": "ToolBox.swift"
@@ -6700,6 +7060,11 @@
   "file": "ToolBox.swift"
  },
  {
+  "zh": "系统没有照做，请在系统设置的「桌面与程序坞」里关掉「显示项目」。",
+  "en": "macOS didn’t apply it. In System Settings, open Desktop & Dock and turn off Show Items.",
+  "file": "ToolBox.swift"
+ },
+ {
   "zh": "本机",
   "en": "This Mac",
   "file": "ToolBox.swift"
@@ -6727,6 +7092,11 @@
  {
   "zh": "开着代理或 VPN，公网地址是它的出口。",
   "en": "A proxy or VPN is on, so the public address is its exit.",
+  "file": "ToolBox.swift"
+ },
+ {
+  "zh": "查这个 IP 干不干净",
+  "en": "Check This IP’s Reputation",
   "file": "ToolBox.swift"
  },
  {
@@ -7023,6 +7393,1686 @@
   "zh": "音量、亮度和电源键还会起作用",
   "en": "Volume, brightness and power keys still work",
   "file": "ToolBox.swift"
+ },
+ {
+  "zh": "视频太大",
+  "en": "video",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "数量",
+  "en": "Amount",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "对调",
+  "en": "Swap",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@ 欧洲央行参考价，银行和刷卡的价会差一点。",
+  "en": "European Central Bank reference rate, %@. Banks and cards differ a little.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "正在取汇率…",
+  "en": "Getting rates…",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "汇率没取到，先看看有没有连上网。",
+  "en": "Couldn’t get rates. Check that you’re online.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "汇率",
+  "en": "Currency",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "长度",
+  "en": "Length",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "重量",
+  "en": "Weight",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "温度",
+  "en": "Temperature",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "面积",
+  "en": "Area",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "容量",
+  "en": "Volume",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "速度",
+  "en": "Speed",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "文件和网速",
+  "en": "Data",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "毫米",
+  "en": "mm",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "厘米",
+  "en": "cm",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "米",
+  "en": "m",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "公里",
+  "en": "km",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "英寸",
+  "en": "in",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "英尺",
+  "en": "ft",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "码",
+  "en": "yd",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "英里",
+  "en": "mi",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "克",
+  "en": "g",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "公斤",
+  "en": "kg",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "吨",
+  "en": "t",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "盎司",
+  "en": "oz",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "磅",
+  "en": "lb",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "两",
+  "en": "liang",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "摄氏度",
+  "en": "°C",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "华氏度",
+  "en": "°F",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "开尔文",
+  "en": "K",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "平方米",
+  "en": "m²",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "公顷",
+  "en": "ha",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "平方公里",
+  "en": "km²",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "平方英尺",
+  "en": "ft²",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "英亩",
+  "en": "acre",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "亩",
+  "en": "mu",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "毫升",
+  "en": "ml",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "升",
+  "en": "L",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "立方米",
+  "en": "m³",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "美制杯",
+  "en": "US cup",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "美制液盎司",
+  "en": "US fl oz",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "美制加仑",
+  "en": "US gal",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "公里/时",
+  "en": "km/h",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "英里/时",
+  "en": "mph",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "米/秒",
+  "en": "m/s",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "节",
+  "en": "kn",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "Mbps（宽带说的兆）",
+  "en": "Mbps",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "MB（文件的兆）",
+  "en": "MB",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "挪到几点",
+  "en": "Shift time",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "拖着约时间",
+  "en": "Drag to plan",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "回到现在",
+  "en": "Now",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "加一个城市",
+  "en": "Add a City",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "后一天",
+  "en": "next day",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "前一天",
+  "en": "day before",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "白天",
+  "en": "Daytime",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "夜里",
+  "en": "Night",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "这边",
+  "en": "Here",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "从",
+  "en": "From",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "到",
+  "en": "To",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@ 天",
+  "en": "%@ days",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "去掉周末 %@ 天",
+  "en": "%@ without weekends",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "过",
+  "en": "plus",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "几天",
+  "en": "Days",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "天",
+  "en": "days",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "填负数就是往前数。放假和调休没有算进去。",
+  "en": "Use a negative number to count back. Public holidays aren’t taken out.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "粘贴进来就去掉了格式",
+  "en": "Paste here to drop the formatting",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@ 字，%@ 个字符",
+  "en": "%@ words, %@ characters",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "退回",
+  "en": "Undo",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "清空",
+  "en": "Clear",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "接上断行",
+  "en": "Join Lines",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "去掉空行",
+  "en": "Remove Blank Lines",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "排好 JSON",
+  "en": "Format JSON",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "转简体",
+  "en": "To Simplified",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "转繁体",
+  "en": "To Traditional",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "全大写",
+  "en": "UPPERCASE",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "全小写",
+  "en": "lowercase",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@以后用%@打开。",
+  "en": "%@ now open in %@.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "换回去",
+  "en": "Undo",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@没换成，系统没同意。",
+  "en": "macOS didn’t allow the change for %@.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "网页",
+  "en": "Web pages",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "邮件链接",
+  "en": "Email links",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "图片",
+  "en": "Images",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "视频",
+  "en": "Videos",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "音乐",
+  "en": "Music files",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "纯文本",
+  "en": "Text files",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "Word 文档",
+  "en": "Word documents",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "表格",
+  "en": "Spreadsheets",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "压缩包",
+  "en": "Archives",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "只重启卡住的那一处，你开着的 App 不受影响。",
+  "en": "Only the stuck part restarts. Your open apps aren’t touched.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "好了",
+  "en": "Done",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "重启它",
+  "en": "Restart",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "重启好了。还不行就重启这台 Mac。",
+  "en": "Restarted. If it’s still stuck, restart this Mac.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "它没自己起来，请重启这台 Mac。",
+  "en": "It didn’t come back. Please restart this Mac.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "它现在没在运行，问题不在这里。",
+  "en": "It isn’t running, so this isn’t the cause.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "正在拷贝大文件时先等它拷完",
+  "en": "Wait if a large copy is in progress",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "现在拷贝着的内容会清掉",
+  "en": "Clears what you copied last",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "文件不会丢，会接着同步",
+  "en": "Files are safe and syncing continues",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "输入法切不动、不出候选字",
+  "en": "Keyboard input is stuck",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "拷贝粘贴没反应",
+  "en": "Copy and paste stopped working",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "访达卡住、桌面图标不见了",
+  "en": "Finder is stuck or desktop icons are gone",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "程序坞或调度中心卡住",
+  "en": "The Dock or Mission Control is stuck",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "右上角图标不见了、点不动",
+  "en": "Menu bar icons are missing or stuck",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "通知不弹，或卡在屏幕上",
+  "en": "Notifications don’t show or won’t go away",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "按空格预览是空白",
+  "en": "Quick Look previews are blank",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "隔空投送找不到人",
+  "en": "AirDrop can’t find anyone",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "iCloud 文件不同步",
+  "en": "iCloud files aren’t syncing",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "：",
+  "en": ": ",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "查保修",
+  "en": "Check Warranty",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "序列号会先拷贝好，到苹果网站粘贴",
+  "en": "Copies the serial number so you can paste it on Apple’s site",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "「全部拷贝」不带序列号，发给别人放心。",
+  "en": "Copy All leaves out the serial number, so it’s safe to share.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "序列号",
+  "en": "Serial Number",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "型号",
+  "en": "Model",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "芯片",
+  "en": "Chip",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "内存",
+  "en": "Memory",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "磁盘",
+  "en": "Storage",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@，剩 %@",
+  "en": "%@, %@ free",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "系统",
+  "en": "System",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "型号代码",
+  "en": "Model ID",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "上次开机",
+  "en": "Last Restart",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "拷贝好了",
+  "en": "Copied",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "全部拷贝",
+  "en": "Copy All",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "看有没有不一样的小点。点一下换颜色，按 Esc 结束",
+  "en": "Look for odd dots. Click for the next color, Esc to end",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": " 压小",
+  "en": " small",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "合并",
+  "en": "Combined",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "打包",
+  "en": "Archive",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@ 已经够小了。",
+  "en": "%@ is already small.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@ 有密码保护，先在预览里解开。",
+  "en": "%@ is protected. Unlock it in Preview first.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@ 打不开。",
+  "en": "%@ can’t be opened.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@ 里没有声音。",
+  "en": "%@ has no sound.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@ 没存上，看看磁盘还有没有空间。",
+  "en": "%@ couldn’t be saved. Check your free space.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@ 个文件",
+  "en": "%@ files",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "做好的放在原文件旁边，原文件不动",
+  "en": "The new file goes next to the original, which stays as it is",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "小一点，720p",
+  "en": "Smaller, 720p",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "清楚一点，1080p",
+  "en": "Sharper, 1080p",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "正在做…",
+  "en": "Working…",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "没有 App 占着它。还是删不掉的话，重新登录一次再试。",
+  "en": "No app is using it. If you still can’t delete it, log out and back in.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "做好了 %@ 个",
+  "en": "%@ done",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "小了 %@%",
+  "en": "%@% smaller",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "压小",
+  "en": "Shrink",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "只留声音",
+  "en": "Keep Only Sound",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "合成一个 PDF",
+  "en": "Combine into One PDF",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "每页存成图片",
+  "en": "Pages to Images",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "打包给 Windows",
+  "en": "Zip for Windows",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "谁占着它",
+  "en": "What’s Using It",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@正开着它",
+  "en": "%@ is using it",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "系统正在用它，等一会儿再试",
+  "en": "macOS is using it. Try again in a moment",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "%@ 正开着它",
+  "en": "%@ is using it",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "请它退出了",
+  "en": "Asked to quit",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "图片压小、换格式、取出文字",
+  "en": "Shrink, Convert or Read Images",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "把图片拖进下面的框",
+  "en": "Drop images in the box below",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "读图里的二维码",
+  "en": "Read a QR Code in an Image",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "把带码的图片或截图拖进下面的框",
+  "en": "Drop an image or screenshot in the box below",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "把文件拖进下面的框",
+  "en": "Drop files in the box below",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "把视频压小",
+  "en": "Shrink a Video",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "只留视频里的声音",
+  "en": "Get the Sound from a Video",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "PDF 和图片合成一个",
+  "en": "Combine PDFs and Images",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "把 PDF 压小",
+  "en": "Shrink a PDF",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "PDF 每页存成图片",
+  "en": "PDF Pages to Images",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "看谁占着文件",
+  "en": "See What’s Using a File",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "想做什么？例如：视频太大、输入法卡住、那边几点",
+  "en": "What do you need? Try “video too big” or “time zone”",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "还没有这样的工具。可以在「设置」里发反馈告诉我们，你想做什么。",
+  "en": "No tool for that yet. Tell us what you need with Send Feedback in Settings.",
+  "file": "ToolDesk.swift"
+ },
+ {
+  "zh": "粘贴或输入一段字",
+  "en": "Paste or type some text",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "翻成",
+  "en": "To",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "正在翻…",
+  "en": "Translating…",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "第一次翻这种语言，要先下载语言包。",
+  "en": "This language needs a one-time download.",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "打开常新下载",
+  "en": "Download in Freshen",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "系统翻不了这种语言。",
+  "en": "macOS can’t translate this language.",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "没翻出来，过一会儿再试。",
+  "en": "Translation failed. Try again in a moment.",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "%@ 秒后让 Mac 睡眠",
+  "en": "Sleeping in %@ s",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "%@ 分钟到了",
+  "en": "Time’s up: %@ min",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "先不睡",
+  "en": "Not Now",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "再来 5 分钟",
+  "en": "5 More Minutes",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "几分钟",
+  "en": "Minutes",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "分钟",
+  "en": "min",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "开始",
+  "en": "Start",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "到点让 Mac 睡眠",
+  "en": "Put the Mac to sleep when time’s up",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "换一个",
+  "en": "Make Another",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "%@ 位",
+  "en": "%@ characters",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "几位",
+  "en": "Length",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "带符号",
+  "en": "Symbols",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "这里只收图片。",
+  "en": "Only images work here.",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "剪贴板图片",
+  "en": "Pasted Image",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "%@ 是动图，这里不处理。",
+  "en": "%@ is animated, so it was skipped.",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "图里没认出字。",
+  "en": "No text was found.",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "图里没找到二维码。",
+  "en": "No QR code was found.",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "把文件拖到这里",
+  "en": "Drop Files Here",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "%@ 张图片",
+  "en": "%@ images",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "图片、视频、PDF 压小或转换，别的文件打包给 Windows。都在本机做，原文件不动",
+  "en": "Shrink or convert images, videos and PDFs, or zip anything for Windows. All on this Mac, originals untouched",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "位置信息不会带进新图",
+  "en": "Location info is left out of the new image",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "选文件",
+  "en": "Choose",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "打开网址",
+  "en": "Open Link",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "转换",
+  "en": "Convert",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "取出文字",
+  "en": "Copy Text Out",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "读二维码",
+  "en": "Read QR Code",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "存成 PDF",
+  "en": "Save as PDF",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "格式自动",
+  "en": "Auto Format",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "尺寸不变",
+  "en": "Same Size",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "最长 %@",
+  "en": "Max %@ px",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "大家装得最多的",
+  "en": "Most Installed Mac Utilities",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "按 Homebrew 一年的安装次数",
+  "en": "By yearly Homebrew installs",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "菜单栏看 CPU 和内存",
+  "en": "CPU and memory in the menu bar",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "窗口一键分屏",
+  "en": "Snap windows side by side",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "找回复制过的东西",
+  "en": "Clipboard history",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "调外接显示器的亮度",
+  "en": "Brightness for external displays",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "和手机、Windows 互传文件",
+  "en": "Send files to phones and PCs",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "切换窗口带预览",
+  "en": "Switch windows with previews",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "鼠标和触控板分开设方向",
+  "en": "Separate mouse and trackpad scrolling",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "解压各种压缩包",
+  "en": "Open any archive",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "收起多余的菜单栏图标",
+  "en": "Tidy the menu bar",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "%@，%@次",
+  "en": "%@, %@ installs",
+  "file": "ToolMore.swift"
+ },
+ {
+  "zh": "能不能用",
+  "en": "What works",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "能连 %@ 家",
+  "en": "%@ reachable",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "干不干净",
+  "en": "Clean or not",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "正在一家家连…",
+  "en": "Connecting to each one…",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "查一下",
+  "en": "Check Now",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "看我的 IP",
+  "en": "Check My IP",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "从这台 Mac 连一次它们的网站，几秒看完。不用登录。",
+  "en": "Connects to each site once from this Mac. Takes seconds, no sign‑in.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "一家都没连上，先看看网络通不通。",
+  "en": "None could be reached. Check your connection first.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "各家看到的你不在同一个国家，多半是代理把网站分开走了。",
+  "en": "They see you in different countries, usually because your proxy routes sites separately.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "%@ 的官方名单里没有你现在的地区，可能不让登录。",
+  "en": "Your current region isn’t on the official list for %@, so sign‑in may be refused.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "连得上不等于账号一定能用，还要看注册地区。",
+  "en": "Reachable doesn’t guarantee your account works. That also depends on where it was registered.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "正在连…",
+  "en": "Connecting…",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "还没查",
+  "en": "Not checked",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "在浏览器里打开",
+  "en": "Open in Browser",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "，回应用了 %@ 毫秒",
+  "en": ". Answered in %@ ms",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "连不上",
+  "en": "Can’t reach",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "不支持这个地区",
+  "en": "Region not supported",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "官方说正在出故障",
+  "en": "Outage reported",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "官方说部分不稳",
+  "en": "Partial issues",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "可以用",
+  "en": "Available",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "连得上",
+  "en": "Reachable",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "豆包",
+  "en": "Doubao",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "正在查…",
+  "en": "Checking…",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "有的网站会先看你的 IP：机房、VPN 或有过坏记录的，容易要你反复验证，甚至打不开。",
+  "en": "Some sites look at your IP first. Addresses from data centers, VPNs or with a bad record get extra checks or are turned away.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "只会把这个 IP 发给 proxycheck.io。这是它一家的记录，别家可能不同。",
+  "en": "Only the IP address is sent to proxycheck.io. This is one service’s record, and others may differ.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "你的 IP",
+  "en": "Your IP",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "国家或地区",
+  "en": "Country or Region",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "类型",
+  "en": "Type",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "网络归属",
+  "en": "Network",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "被记过",
+  "en": "Flagged As",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "风险分",
+  "en": "Risk Score",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "%@（满分 100，越低越好）",
+  "en": "%@ of 100, lower is better",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "这不是一个完整的 IP 地址。",
+  "en": "That isn’t a complete IP address.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "这是内网地址，只在你家或公司里用，外面没有它的记录。",
+  "en": "That’s a private address used only inside your own network, so there’s no public record of it.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "今天的免费次数用完了。明天再查，或在设置里填一个你自己的密钥。",
+  "en": "Today’s free lookups are used up. Try tomorrow, or add your own key in Settings.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "设置里填的密钥不能用，改一下或清空它。",
+  "en": "The key in Settings doesn’t work. Fix it or clear it.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "打开网络设置",
+  "en": "Open Network Settings",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "没查到，先看看有没有连上网。",
+  "en": "The lookup didn’t finish. Check that you’re online.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "查我的 IP",
+  "en": "Check My IP",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "我的 IP",
+  "en": "My IP",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "或填别的 IP",
+  "en": "Or enter another IP",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "干净",
+  "en": "Clean",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "没有坏记录",
+  "en": "No bad record",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "容易被多问",
+  "en": "Extra checks",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "容易被拦",
+  "en": "Often blocked",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "这个 IP 很干净",
+  "en": "This IP Looks Clean",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "没有查到坏记录",
+  "en": "No Bad Record Found",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "有的网站会多问一步",
+  "en": "Some Sites May Add Checks",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "这个 IP 容易被拦",
+  "en": "This IP Is Often Blocked",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "看起来是普通人在用的网络，也没有坏记录。",
+  "en": "It looks like an ordinary connection with no bad record.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "不过它也看不出这是家里的网还是机房。",
+  "en": "The service can’t tell if it’s a home line or a data center, though.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "它被认成 VPN 或代理，登录、付款时可能要多验证。",
+  "en": "It’s recognized as a VPN or proxy, so sign‑in and payment may ask for more proof.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "它属于机房，不像家里的网，登录、付款时可能要多验证。",
+  "en": "It belongs to a data center, not a home, so sign‑in and payment may ask for more proof.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "它的风险分偏高，登录、付款时可能要多验证。",
+  "en": "Its risk score is on the high side, so sign‑in and payment may ask for more proof.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "有过坏记录，多半是和你共用它的别人留下的。换一个网络或重启路由器，再查一次。",
+  "en": "It has a bad record, most likely from others sharing it. Try another network or restart your router, then check again.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "家庭宽带",
+  "en": "Home broadband",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "手机网络",
+  "en": "Mobile network",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "公司或机构",
+  "en": "Business",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "机房",
+  "en": "Data center",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "被入侵的设备",
+  "en": "Compromised device",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "爬虫",
+  "en": "Scraper",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "攻击过别的网站",
+  "en": "Past attacks",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "查",
+  "en": "Check",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "打不开的网址，例如 example.com",
+  "en": "The site that won’t open, like example.com",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "正在连它…",
+  "en": "Connecting…",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "%@ 是好的",
+  "en": "%@ Is Up",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "%@ 毫秒就回应了。浏览器里还打不开，就清一下它的缓存，或关掉浏览器插件再试。",
+  "en": "It answered in %@ ms. If your browser still can’t open it, clear that site’s cache or turn off extensions.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "网站在，这一页没有了",
+  "en": "The Site Is Up, This Page Is Gone",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "网址可能写错了，或者它把这页删了。",
+  "en": "The address may be wrong, or they removed the page.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "它不让你进",
+  "en": "It Turned You Away",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "网站是好的，但拒绝了这次访问（%@）。可能要先登录，也可能是不认你的 IP 或地区。",
+  "en": "The site is up but refused this visit (%@). It may need sign‑in, or it doesn’t accept your IP or region.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "是它那边坏了",
+  "en": "The Problem Is on Their End",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "%@ 的服务器出错了（%@），你这边没问题，过一会儿再来。",
+  "en": "%@’s server returned an error (%@). Nothing is wrong on your side. Try again later.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "找不到这个网站",
+  "en": "No Such Site Found",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "先看看网址有没有写错。写对了的话，是它的域名停用了，或你的 DNS 查不到它。",
+  "en": "Check the spelling first. If it’s right, the domain is gone or your DNS can’t find it.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "它的安全证书有问题",
+  "en": "Its Security Certificate Has a Problem",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "可能是它忘了续期，也可能有人在中间拦着。先别在上面输密码。",
+  "en": "They may have let it expire, or something is intercepting the connection. Don’t enter passwords there for now.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "它没有回应",
+  "en": "It Didn’t Answer",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "别的网站能开，你的网是通的。先看看网址有没有写错；写对了，就是它停了，或从你这个网络到不了它。",
+  "en": "Other sites open, so your network works. Check the spelling. If it’s right, the site is down or can’t be reached from your network.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "是你这边没网",
+  "en": "You’re Offline",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "别的网站现在也打不开，先把网络弄通。",
+  "en": "Other sites won’t open either. Fix your connection first.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "这不像一个网址",
+  "en": "That Doesn’t Look Like a Site",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "写成 example.com 这样就行。",
+  "en": "Type it like example.com.",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "不再提这件",
+  "en": "Don’t Show This Again",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "这里 Wi‑Fi 信号弱，测一下够不够用",
+  "en": "Wi‑Fi is weak here. See if it’s fast enough",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "你开着代理或 VPN，看看哪些 AI 服务能用",
+  "en": "A proxy or VPN is on. See which AI services work through it",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "看看代理的出口 IP 会不会被网站拦",
+  "en": "See if sites are likely to block your proxy’s IP",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "插着外接磁盘，走之前一次推出",
+  "en": "External disks are connected. Eject them all before you go",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "开着的 App 不少，下班一次退完，明天一起开回来",
+  "en": "Many apps are open. Quit them all now and bring them back tomorrow",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "这些在菜单栏里也有：点屏幕右上角的常新图标，不用开窗口",
+  "en": "These are in the menu bar too. Click the Freshen icon at the top right, no window needed",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "挑一下",
+  "en": "Choose Apps",
+  "file": "ToolNet.swift"
+ },
+ {
+  "zh": "开会和离开时",
+  "en": "Meetings and Breaks",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "测一下",
+  "en": "Test",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "兆 下载",
+  "en": "Mbps down",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "兆 上传",
+  "en": "Mbps up",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "正在测…",
+  "en": "Testing…",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "还没测过",
+  "en": "Not tested yet",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "看一下",
+  "en": "Look Up",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "正在看网络…",
+  "en": "Checking your network…",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "合成一个",
+  "en": "Combine",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "都在本机做，原文件不动",
+  "en": "Done on this Mac. Your originals stay as they are",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "%@ 也在切输入法，两个留一个就好。",
+  "en": "%@ also switches input sources. Keep only one of them on.",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "设置",
+  "en": "Settings",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "现在没有 App 在大量用网。",
+  "en": "No app is using much bandwidth right now.",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "这次没读出来。",
+  "en": "Couldn’t read this right now.",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "还有 %@ 个虚拟声卡",
+  "en": "%@ virtual devices",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "网址或文字",
+  "en": "Link or Text",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "Wi‑Fi 名称",
+  "en": "Wi‑Fi name",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "密码，没有就空着",
+  "en": "Password, if it has one",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "网址或一段字",
+  "en": "A link or some text",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "客人用手机相机扫一下就连上，不用念密码。内容不经过网络，也不保存。",
+  "en": "Guests scan it to join, no need to read out the password. Nothing is sent or saved.",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "用手机相机扫一下，内容不经过网络。",
+  "en": "Scan it with your phone’s camera. Nothing is sent online.",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "太长了，手机扫不清。",
+  "en": "That’s too long to scan reliably.",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "充满还要 %@",
+  "en": "Full in %@",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "还能用 %@",
+  "en": "Battery lasts %@",
+  "file": "ToolPage.swift"
+ },
+ {
+  "zh": "简体拼音",
+  "en": "Pinyin – Simplified",
+  "file": "ToolTyping.swift"
+ },
+ {
+  "zh": "平时用",
+  "en": "Normally",
+  "file": "ToolTyping.swift"
+ },
+ {
+  "zh": "选一个",
+  "en": "Choose",
+  "file": "ToolTyping.swift"
+ },
+ {
+  "zh": "原来选的输入法不在了，重新选一个。",
+  "en": "That input source is gone. Choose another.",
+  "file": "ToolTyping.swift"
+ },
+ {
+  "zh": "不管它",
+  "en": "Leave as is",
+  "file": "ToolTyping.swift"
+ },
+ {
+  "zh": "给某个 App 单独指定",
+  "en": "Set One App Differently",
+  "file": "ToolTyping.swift"
+ },
+ {
+  "zh": "选别的 App…",
+  "en": "Choose Another App…",
+  "file": "ToolTyping.swift"
+ },
+ {
+  "zh": "请它退出",
+  "en": "Quit %@",
+  "file": "ToolTyping.swift"
+ },
+ {
+  "zh": "换了就在鼠标旁显示一下",
+  "en": "Show the change next to the pointer",
+  "file": "ToolTyping.swift"
+ },
+ {
+  "zh": "同一个 App 里你自己换了就听你的。常新开着时有效。",
+  "en": "If you switch by hand within an app, that stays. Works while Freshen is running.",
+  "file": "ToolTyping.swift"
  },
  {
   "zh": "最近用过的",

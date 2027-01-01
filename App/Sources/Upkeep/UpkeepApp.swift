@@ -58,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+        LaunchClock.mark("app_begin"); defer { LaunchClock.mark("app_ready") }
         // 先看安装 ID 在不在，才知道是不是第一次打开；装 sink 会生成它
         let d = UserDefaults.standard
         let first = d.string(forKey: "installId") == nil
@@ -159,7 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     /// 常新退出后没人再放它们回来，走之前先放
     func applicationWillTerminate(_ notification: Notification) {
-        KeepAwake.shared.stop(); Mic.leave()
+        KeepAwake.shared.stop(); ScreenOff.shared.release(); DeskIcons.release(); AudioWork.queue.sync { Mic.leave() }
         let left = AppAside.saved
         if !left.isEmpty { _ = AppAside.move(left, aside: false); AppAside.saved = [] }
     }

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SQLite3
 
@@ -301,6 +302,8 @@ public enum PermissionStore {
 
     // MARK: 归到 App 名下
 
+    /// 现在开着的 App。每个都要隔着进程问路径，别在主线程调
+    public static func openApps() -> Set<String> { Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.path }.compactMap(topApp)) }
     /// 路径所在的最外层 App（/Applications/A.app/Contents/…/B.app → /Applications/A.app）；不在哪个 App 里返回 nil
     public static func topApp(_ path: String) -> String? {
         if let r = path.range(of: ".app/") { return String(path[..<r.lowerBound]) + ".app" }
